@@ -19,9 +19,16 @@ use App\Http\Controllers\InventoryQrController;
 use App\Http\Controllers\PublicComplaintController;
 use App\Http\Controllers\PublicIntakeRequestController;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::redirect('/index.html', '/', 301);
-Route::inertia('/', 'home')->name('home');
+Route::get('/', function () {
+    if (request()->getHost() === config('colonies.domain')) {
+        return to_route('colonies.index');
+    }
+
+    return Inertia::render('home');
+})->name('home');
 Route::inertia('/boletin', 'boletin')->name('boletin');
 Route::inertia('/juzgado-faltas', 'juzgado-faltas')->name('juzgado-faltas');
 Route::inertia('/rentas', 'rentas')->name('rentas');
@@ -60,7 +67,15 @@ Route::post('/mesa-de-entrada/solicitudes/{type:slug}', [PublicIntakeRequestCont
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('mesa-de-entrada/adjuntos/{attachment}', [IntakeDepartmentWorkController::class, 'downloadAttachment'])->name('intake.attachments.download');
 
-    Route::get('dashboard', fn () => redirect()->route(request()->user()->canUseCrewWork() ? 'crew.work.index' : 'admin.complaints.dashboard'))->name('dashboard');
+    Route::get('dashboard', function () {
+        $user = request()->user();
+
+        return to_route(match (true) {
+            $user->canUseCrewWork() => 'crew.work.index',
+            $user->can('manage-colonies') => 'admin.colonies.index',
+            default => 'admin.complaints.dashboard',
+        });
+    })->name('dashboard');
 
     Route::get('i/{code}', [InventoryQrController::class, 'show'])
         ->where('code', '[A-Za-z0-9\-]+')
@@ -134,4 +149,5 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('cuadrilla/reclamos/{complaint}', [CrewWorkController::class, 'show'])->name('crew.work.show');
 });
 
+require __DIR__.'/colonies.php';
 require __DIR__.'/settings.php';

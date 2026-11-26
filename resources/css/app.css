@@ -204,3 +204,16 @@
 .municipal-leaflet-map .leaflet-bottom {
     z-index: 10;
 }
+
+@media print {
+    body:has([data-colony-print]) [data-slot='sidebar'],
+    body:has([data-colony-print]) [data-slot='sidebar-inset'] > header {
+        display: none;
+    }
+
+    body:has([data-colony-print]) [data-slot='sidebar-inset'] {
+        margin: 0;
+        background: white;
+        box-shadow: none;
+    }
+}

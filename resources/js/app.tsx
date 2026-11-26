@@ -19,7 +19,9 @@ createInertiaApp({
                 name === 'juzgado-faltas' ||
                 name === 'rentas' ||
                 name.startsWith('complaints/public/') ||
-                name.startsWith('intake/public/'):
+                name.startsWith('intake/public/') ||
+                name === 'colonies/public' ||
+                name === 'colonies/credentials':
                 return null;
             case name.startsWith('inventory/quick/'):
                 return null;

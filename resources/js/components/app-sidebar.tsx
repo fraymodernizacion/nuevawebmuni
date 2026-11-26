@@ -7,6 +7,7 @@ import {
     LayoutGrid,
     Package2,
     RadioTower,
+    Sun,
     Users,
     Wrench,
 } from 'lucide-react';
@@ -23,6 +24,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as coloniesIndex } from '@/routes/admin/colonies';
 import {
     dashboard as complaintsDashboard,
     index as complaintsIndex,
@@ -69,6 +71,11 @@ const mainNavItems: NavItem[] = [
         title: 'Inventario',
         href: inventoryIndex(),
         icon: Package2,
+    },
+    {
+        title: 'Colonias de Verano',
+        href: coloniesIndex(),
+        icon: Sun,
     },
     {
         title: 'Usuarios',
@@ -123,6 +130,8 @@ export function AppSidebar() {
                 canConfigureIntakeDerivations) &&
             (item.title !== 'Inventario' || canManageInventory) &&
             (item.title !== 'Usuarios' || canManageUsers) &&
+            (item.title !== 'Colonias de Verano' ||
+                canUseModule(auth.user, 'colonies_management')) &&
             (item.title !== 'Mis trabajos' || canViewCrewWork) &&
             (item.title !== 'Mis derivaciones' || canViewIntakeDerivations),
     );
