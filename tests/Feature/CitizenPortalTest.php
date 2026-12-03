@@ -2,27 +2,58 @@
 
 use App\Models\ColonySeason;
 use App\Models\User;
-use Illuminate\Http\Client\Request;
+use Chmereles\MiCatamarca\Socialite\MiCatamarcaProvider;
+use Chmereles\MiCatamarca\Socialite\MiCatamarcaUser;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 
 beforeEach(function () {
     $this->withoutVite();
 
     config([
-        'services.mi_catamarca.client_id' => 'municipal-test-client',
-        'services.mi_catamarca.client_secret' => 'test-secret',
-        'services.mi_catamarca.redirect_uri' => 'https://auth.example.test/callback',
-        'services.mi_catamarca.authorize_url' => 'https://identity.example.test/authorize',
-        'services.mi_catamarca.token_url' => 'https://identity.example.test/token',
-        'services.mi_catamarca.userinfo_url' => 'https://identity.example.test/userinfo',
-        'services.mi_catamarca.scopes' => 'openid profile',
-        'services.mi_catamarca.token_auth_method' => 'client_secret_post',
-        'services.mi_catamarca.pkce' => true,
+        'mi-catamarca.client_id' => 'municipal-test-client',
+        'mi-catamarca.client_secret' => 'test-secret',
+        'mi-catamarca.redirect' => 'https://auth.example.test/callback',
+        'mi-catamarca.base_url' => 'https://identity.example.test/openid',
+        'mi-catamarca.logout_from_provider' => false,
     ]);
 
     Http::preventStrayRequests();
 });
+
+/**
+ * Replace the Mi Catamarca driver; the protocol itself is covered by the package tests.
+ */
+function fakeMiCatamarcaDriver(): MiCatamarcaProvider
+{
+    $provider = Mockery::mock(MiCatamarcaProvider::class);
+    $provider->shouldReceive('redirect')->andReturn(new RedirectResponse('https://identity.example.test/openid/authorize/'))->byDefault();
+
+    Socialite::shouldReceive('driver')->with('mi-catamarca')->andReturn($provider);
+
+    return $provider;
+}
+
+/**
+ * @param  array<string, mixed>  $claims
+ */
+function miCatamarcaUser(array $claims = []): MiCatamarcaUser
+{
+    $claims = array_merge([
+        'sub' => '101',
+        'given_name' => 'Ana',
+        'family_name' => 'Pérez',
+        'documento_identidad' => '99123456',
+        'email' => 'ana@example.test',
+    ], $claims);
+
+    $user = (new MiCatamarcaUser)->setRaw($claims)->map(['id' => $claims['sub'], 'email' => $claims['email']]);
+
+    return $user->setIdToken('id-token-value', ['sub' => $claims['sub']]);
+}
 
 test('the municipal portal opens on the callback host when Mi Catamarca is configured', function () {
     $this->get('https://municipio.example.test/tramites')
@@ -38,13 +69,14 @@ test('the municipal portal opens on the callback host when Mi Catamarca is confi
 });
 
 test('the portal remains available without provider settings', function () {
-    config(['services.mi_catamarca.client_secret' => null]);
+    config(['mi-catamarca.client_secret' => null]);
 
     $this->get(route('citizen.portal'))->assertInertia(fn (Assert $page) => $page
         ->component('citizen-portal')
         ->where('signInAvailable', false));
 
     $this->get(route('citizen.login'))->assertNotFound();
+    $this->get(route('login.mi-catamarca'))->assertNotFound();
     Http::assertNothingSent();
 });
 
@@ -61,34 +93,22 @@ test('colonies can be browsed publicly and requires a citizen session for submis
 });
 
 test('one Mi Catamarca session unlocks the school and colony procedures', function (string $procedure, string $destination) {
-    Http::fake([
-        'https://identity.example.test/token' => Http::response(['access_token' => 'test-token', 'refresh_token' => 'unused-token']),
-        'https://identity.example.test/userinfo' => Http::response(['user' => [
-            'sub' => '101',
-            'given_name' => 'Ana',
-            'family_name' => 'Pérez',
-            'documento_identidad' => '99123456',
-            'email' => 'ana@example.test',
-        ]]),
-    ]);
+    $provider = fakeMiCatamarcaDriver();
+    $provider->shouldReceive('user')->once()->andReturn(miCatamarcaUser());
 
-    $authorize = $this->get('https://auth.example.test/tramites/ingresar?tramite='.$procedure);
-    parse_str(parse_url($authorize->headers->get('Location'), PHP_URL_QUERY), $query);
-    expect($query)->toMatchArray([
-        'client_id' => 'municipal-test-client',
-        'redirect_uri' => 'https://auth.example.test/callback',
-        'response_type' => 'code',
-        'scope' => 'openid profile',
-        'code_challenge_method' => 'S256',
-    ]);
+    $this->get('https://auth.example.test/tramites/ingresar?tramite='.$procedure)
+        ->assertRedirect('https://identity.example.test/openid/authorize/')
+        ->assertSessionHas('mi_catamarca.authorization.audience', 'citizen');
 
-    $this->get('https://auth.example.test/callback?'.http_build_query(['state' => $query['state'], 'code' => 'test-code']))
+    $this->get('https://auth.example.test/callback?code=test-code&state=test-state')
         ->assertRedirect('https://auth.example.test'.$destination)
         ->assertSessionHas('citizen_identity.dni', '99123456')
+        ->assertSessionHas('mi_catamarca.id_token', 'id-token-value')
         ->assertSessionMissing('mi_catamarca.authorization');
 
     $citizen = User::query()->where('dni', '99123456')->sole();
     expect($citizen->role)->toBe('citizen')
+        ->and($citizen->name)->toBe('Ana Pérez')
         ->and($citizen->email)->toEndWith('@mi-catamarca.invalid');
     $this->assertAuthenticatedAs($citizen);
 
@@ -99,18 +119,15 @@ test('one Mi Catamarca session unlocks the school and colony procedures', functi
     $this->get('https://auth.example.test/tramites')->assertInertia(fn (Assert $page) => $page
         ->where('signInAvailable', false)
         ->where('citizenName', 'Ana Pérez'));
-
-    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://identity.example.test/token'
-        && $request['code'] === 'test-code'
-        && rtrim(strtr(base64_encode(hash('sha256', $request['code_verifier'], true)), '+/', '-_'), '=') === $query['code_challenge']);
-    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://identity.example.test/userinfo'
-        && $request->hasHeader('Authorization', 'Bearer test-token'));
 })->with([
     'Escuela Municipal' => ['escuela', '/escuela-municipal/inscripciones'],
     'Colonias de Verano' => ['colonias', '/colonias'],
 ]);
 
-test('an invalid OAuth state is consumed without calling the provider', function () {
+test('an invalid OAuth state is consumed without signing in', function () {
+    $provider = fakeMiCatamarcaDriver();
+    $provider->shouldReceive('user')->once()->andThrow(new InvalidStateException);
+
     $this->get('https://auth.example.test/tramites/ingresar');
 
     $this->get('https://auth.example.test/callback?state=invalid&code=test-code')
@@ -122,25 +139,156 @@ test('an invalid OAuth state is consumed without calling the provider', function
     Http::assertNothingSent();
 });
 
-test('Mi Catamarca cannot sign in to a municipal staff account by DNI', function () {
+test('a callback without a pending sign in never reaches the provider', function () {
+    $provider = fakeMiCatamarcaDriver();
+    $provider->shouldNotReceive('user');
+
+    $this->get('https://auth.example.test/callback?state=test-state&code=test-code')
+        ->assertRedirect('https://auth.example.test/tramites')
+        ->assertSessionHas('mi_catamarca.error');
+
+    $this->assertGuest();
+});
+
+test('an expired sign in is rejected before reaching the provider', function () {
+    $provider = fakeMiCatamarcaDriver();
+    $provider->shouldNotReceive('user');
+
+    $this->get('https://auth.example.test/tramites/ingresar');
+    $this->travel(11)->minutes();
+
+    $this->get('https://auth.example.test/callback?state=test-state&code=test-code')
+        ->assertRedirect('https://auth.example.test/tramites')
+        ->assertSessionHas('mi_catamarca.error');
+
+    $this->assertGuest();
+});
+
+test('identities without a valid DNI or full name are rejected', function (array $claims) {
+    $provider = fakeMiCatamarcaDriver();
+    $provider->shouldReceive('user')->once()->andReturn(miCatamarcaUser($claims));
+
+    $this->get('https://auth.example.test/tramites/ingresar');
+
+    $this->get('https://auth.example.test/callback?state=test-state&code=test-code')
+        ->assertRedirect('https://auth.example.test/tramites')
+        ->assertSessionHas('mi_catamarca.error');
+
+    $this->assertGuest();
+    expect(User::query()->count())->toBe(0);
+})->with([
+    'missing DNI' => [['documento_identidad' => null]],
+    'malformed DNI' => [['documento_identidad' => '99.123.456']],
+    'missing family name' => [['family_name' => '']],
+]);
+
+test('Mi Catamarca cannot sign in to a municipal staff account by DNI from the citizen portal', function () {
     $staff = User::factory()->create(['dni' => '99123456', 'role' => 'citizen', 'module_permissions' => ['education_management' => true]]);
-    Http::fake([
-        'https://identity.example.test/token' => Http::response(['access_token' => 'test-token']),
-        'https://identity.example.test/userinfo' => Http::response([
-            'sub' => '101',
-            'given_name' => 'Ana',
-            'family_name' => 'Pérez',
-            'documento_identidad' => $staff->dni,
-        ]),
-    ]);
+    $provider = fakeMiCatamarcaDriver();
+    $provider->shouldReceive('user')->once()->andReturn(miCatamarcaUser(['documento_identidad' => $staff->dni]));
 
-    $authorize = $this->get('https://auth.example.test/tramites/ingresar');
-    parse_str(parse_url($authorize->headers->get('Location'), PHP_URL_QUERY), $query);
+    $this->get('https://auth.example.test/tramites/ingresar');
 
-    $this->get('https://auth.example.test/callback?'.http_build_query(['state' => $query['state'], 'code' => 'test-code']))
+    $this->get('https://auth.example.test/callback?state=test-state&code=test-code')
         ->assertRedirect('https://auth.example.test/tramites')
         ->assertSessionHas('mi_catamarca.error')
         ->assertSessionMissing('citizen_identity');
 
     $this->assertGuest();
+});
+
+test('the staff login page offers Mi Catamarca only when it is configured', function () {
+    $this->get('https://auth.example.test/login')->assertInertia(fn (Assert $page) => $page
+        ->component('auth/login')
+        ->where('miCatamarcaLogin', true));
+
+    config(['mi-catamarca.client_secret' => null]);
+
+    $this->get('https://auth.example.test/login')->assertInertia(fn (Assert $page) => $page
+        ->where('miCatamarcaLogin', false));
+});
+
+test('staff sign in with Mi Catamarca starts on the callback host', function () {
+    fakeMiCatamarcaDriver();
+
+    $this->get('https://municipio.example.test/ingresar/mi-catamarca')
+        ->assertRedirect('https://auth.example.test/ingresar/mi-catamarca');
+
+    $this->get('https://auth.example.test/ingresar/mi-catamarca')
+        ->assertRedirect('https://identity.example.test/openid/authorize/')
+        ->assertSessionHas('mi_catamarca.authorization.audience', 'staff');
+});
+
+test('municipal staff sign in with Mi Catamarca through the DNI on their account', function () {
+    $staff = User::factory()->admin()->create(['dni' => '99123456']);
+    $provider = fakeMiCatamarcaDriver();
+    $provider->shouldReceive('user')->once()->andReturn(miCatamarcaUser(['email' => 'personal@example.test']));
+
+    $this->get('https://auth.example.test/ingresar/mi-catamarca');
+
+    $this->get('https://auth.example.test/callback?state=test-state&code=test-code')
+        ->assertRedirect(config('fortify.home'))
+        ->assertSessionHas('mi_catamarca.id_token', 'id-token-value')
+        ->assertSessionMissing('citizen_identity');
+
+    $this->assertAuthenticatedAs($staff);
+    expect($staff->fresh()->email)->not->toBe('personal@example.test')
+        ->and(User::query()->count())->toBe(1);
+});
+
+test('staff sign in with Mi Catamarca is rejected without an active municipal account for the DNI', function (?Closure $makeUser) {
+    $makeUser?->__invoke();
+    $provider = fakeMiCatamarcaDriver();
+    $provider->shouldReceive('user')->once()->andReturn(miCatamarcaUser());
+    $usersBefore = User::query()->count();
+
+    $this->get('https://auth.example.test/ingresar/mi-catamarca');
+
+    $this->get('https://auth.example.test/callback?state=test-state&code=test-code')
+        ->assertRedirect('https://auth.example.test/login')
+        ->assertSessionHas('mi_catamarca.error');
+
+    $this->assertGuest();
+    expect(User::query()->count())->toBe($usersBefore);
+})->with([
+    'unknown DNI' => [null],
+    'citizen account' => [fn () => User::factory()->create(['dni' => '99123456', 'role' => 'citizen'])],
+    'inactive staff account' => [fn () => User::factory()->admin()->create(['dni' => '99123456', 'active' => false])],
+]);
+
+test('logout stays local unless provider logout is enabled', function () {
+    $staff = User::factory()->admin()->create();
+
+    $this->actingAs($staff)
+        ->withSession(['mi_catamarca.id_token' => 'id-token-value'])
+        ->post(route('logout'))
+        ->assertRedirect('/');
+
+    $this->assertGuest();
+});
+
+test('logout also ends the Mi Catamarca session when enabled', function () {
+    config(['mi-catamarca.logout_from_provider' => true]);
+    $provider = fakeMiCatamarcaDriver();
+    $provider->shouldReceive('logoutUrl')
+        ->once()
+        ->with('id-token-value', url('/'))
+        ->andReturn('https://identity.example.test/openid/end-session/?id_token_hint=id-token-value');
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->withSession(['mi_catamarca.id_token' => 'id-token-value'])
+        ->post(route('logout'))
+        ->assertRedirect('https://identity.example.test/openid/end-session/?id_token_hint=id-token-value');
+
+    $this->assertGuest();
+});
+
+test('password sessions log out locally even when provider logout is enabled', function () {
+    config(['mi-catamarca.logout_from_provider' => true]);
+    $provider = fakeMiCatamarcaDriver();
+    $provider->shouldNotReceive('logoutUrl');
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->post(route('logout'))
+        ->assertRedirect('/');
 });

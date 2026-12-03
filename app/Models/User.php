@@ -21,6 +21,9 @@ use Illuminate\Support\Carbon;
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string $password
+ * @property string $role
+ * @property array<string, bool>|null $module_permissions
+ * @property bool $active
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -48,6 +51,14 @@ class User extends Authenticatable
     public function intakeDepartment(): BelongsTo
     {
         return $this->belongsTo(IntakeDepartment::class);
+    }
+
+    /**
+     * Determine whether this is an internal municipal account rather than a citizen account.
+     */
+    public function isMunicipalStaff(): bool
+    {
+        return $this->role !== 'citizen' || array_filter($this->module_permissions ?? []) !== [];
     }
 
     public function canManageComplaints(): bool

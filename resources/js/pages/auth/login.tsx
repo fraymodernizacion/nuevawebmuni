@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import AlertError from '@/components/alert-error';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -8,18 +9,34 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { register } from '@/routes';
-import { store } from '@/routes/login';
+import { miCatamarca, store } from '@/routes/login';
 import { request } from '@/routes/password';
 
 type Props = {
     status?: string;
     canResetPassword: boolean;
+    miCatamarcaLogin: boolean;
+    miCatamarcaError?: string | null;
 };
 
-export default function Login({ status, canResetPassword }: Props) {
+export default function Login({
+    status,
+    canResetPassword,
+    miCatamarcaLogin,
+    miCatamarcaError,
+}: Props) {
     return (
         <>
             <Head title="Ingresar" />
+
+            {miCatamarcaError && (
+                <div className="mb-6">
+                    <AlertError
+                        title="No se pudo ingresar con Mi Catamarca"
+                        errors={[miCatamarcaError]}
+                    />
+                </div>
+            )}
 
             <Form
                 {...store.form()}
@@ -89,6 +106,30 @@ export default function Login({ status, canResetPassword }: Props) {
                                 {processing && <Spinner />}
                                 Ingresar
                             </Button>
+
+                            {miCatamarcaLogin && (
+                                <>
+                                    <div className="flex items-center gap-3 text-xs text-muted-foreground uppercase">
+                                        <span className="h-px flex-1 bg-border" />
+                                        o
+                                        <span className="h-px flex-1 bg-border" />
+                                    </div>
+
+                                    <Button
+                                        asChild
+                                        variant="outline"
+                                        className="w-full"
+                                        tabIndex={6}
+                                    >
+                                        <a
+                                            href={miCatamarca.url()}
+                                            data-test="mi-catamarca-login-button"
+                                        >
+                                            Ingresar con Mi Catamarca
+                                        </a>
+                                    </Button>
+                                </>
+                            )}
                         </div>
 
                         <div className="text-center text-sm text-muted-foreground">

@@ -2,24 +2,30 @@
 
 namespace App\Services;
 
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Http;
+use Chmereles\MiCatamarca\MiCatamarca as MiCatamarcaPackage;
+use Chmereles\MiCatamarca\Socialite\MiCatamarcaProvider;
 use Illuminate\Support\Str;
+use Laravel\Socialite\Facades\Socialite;
+use LogicException;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Throwable;
 
+/**
+ * Application rules on top of the chmereles/laravel-mi-catamarca driver, which
+ * handles the protocol: state, PKCE, nonce and ID token validation.
+ */
 class MiCatamarca
 {
     public function portalOrigin(): ?string
     {
-        $settings = config()->array('services.mi_catamarca');
+        $settings = config()->array('mi-catamarca');
 
-        if (blank($settings['client_id']) || blank($settings['client_secret'])
-            || ! in_array($settings['token_auth_method'], ['client_secret_post', 'client_secret_basic'], true)) {
+        if (blank($settings['client_id'] ?? null) || blank($settings['client_secret'] ?? null)) {
             return null;
         }
 
-        foreach (['redirect_uri', 'authorize_url', 'token_url', 'userinfo_url'] as $key) {
-            $url = $settings[$key];
+        foreach (['redirect', 'base_url'] as $key) {
+            $url = $settings[$key] ?? null;
 
             if (! is_string($url) || ! filter_var($url, FILTER_VALIDATE_URL)
                 || parse_url($url, PHP_URL_SCHEME) !== 'https'
@@ -28,7 +34,7 @@ class MiCatamarca
             }
         }
 
-        $callback = parse_url($settings['redirect_uri']);
+        $callback = parse_url($settings['redirect']);
 
         if (($callback['path'] ?? null) !== route('citizen.callback', absolute: false) || isset($callback['query'])) {
             return null;
@@ -37,81 +43,72 @@ class MiCatamarca
         return 'https://'.$callback['host'].(isset($callback['port']) && $callback['port'] !== 443 ? ':'.$callback['port'] : '');
     }
 
-    public function authorizationUrl(string $state, ?string $verifier): string
+    public function redirect(): RedirectResponse
     {
-        $params = [
-            'response_type' => 'code',
-            'client_id' => config('services.mi_catamarca.client_id'),
-            'redirect_uri' => config('services.mi_catamarca.redirect_uri'),
-            'state' => $state,
-        ];
-
-        if (filled(config('services.mi_catamarca.scopes'))) {
-            $params['scope'] = config('services.mi_catamarca.scopes');
-        }
-
-        if ($verifier !== null) {
-            $params['code_challenge'] = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
-            $params['code_challenge_method'] = 'S256';
-        }
-
-        $url = config()->string('services.mi_catamarca.authorize_url');
-
-        return $url.(str_contains($url, '?') ? '&' : '?').Arr::query($params);
+        return $this->driver()->redirect();
     }
 
-    /** @return array{dni: string, name: string}|null */
-    public function identity(string $code, ?string $verifier): ?array
+    /**
+     * Complete the sign in and return the validated identity, or null when the
+     * provider response, the ID token or the citizen data are not acceptable.
+     *
+     * @return array{dni: string, name: string, id_token: string}|null
+     */
+    public function identity(): ?array
     {
-        $settings = config()->array('services.mi_catamarca');
-        $http = Http::acceptJson()->connectTimeout(3)->timeout(8)->withoutRedirecting();
-        $tokenRequest = (clone $http)->asForm();
-        $params = [
-            'grant_type' => 'authorization_code',
-            'code' => $code,
-            'redirect_uri' => $settings['redirect_uri'],
-        ];
-
-        if ($settings['token_auth_method'] === 'client_secret_basic') {
-            $tokenRequest->withBasicAuth(urlencode($settings['client_id']), urlencode($settings['client_secret']));
-        } else {
-            $params['client_id'] = $settings['client_id'];
-            $params['client_secret'] = $settings['client_secret'];
-        }
-
-        if ($verifier !== null) {
-            $params['code_verifier'] = $verifier;
-        }
-
         try {
-            $token = $tokenRequest->post($settings['token_url'], $params);
-            $accessToken = $token->json('access_token');
+            $providerUser = $this->driver()->user();
+        } catch (Throwable $exception) {
+            report($exception);
 
-            if (! $token->successful() || ! is_string($accessToken) || preg_match('/\A[A-Za-z0-9._~+\/=\-]+\z/', $accessToken) !== 1) {
-                return null;
-            }
-
-            $response = $http->withToken($accessToken)->get($settings['userinfo_url']);
-        } catch (ConnectionException) {
             return null;
         }
 
-        if (! $response->successful()) {
+        $dni = $providerUser->claim('documento_identidad');
+        $givenName = $providerUser->claim('given_name');
+        $familyName = $providerUser->claim('family_name');
+
+        if (blank($providerUser->getId()) || ! is_string($providerUser->idToken)
+            || $dni === null || preg_match('/\A[0-9]{7,8}\z/', $dni) !== 1
+            || $givenName === null || $familyName === null) {
             return null;
         }
 
-        $claims = $response->json('user') ?? $response->json();
-        $subject = $claims['sub'] ?? null;
-        $dni = $claims['documento_identidad'] ?? null;
-        $givenName = $claims['given_name'] ?? null;
-        $familyName = $claims['family_name'] ?? null;
+        return [
+            'dni' => $dni,
+            'name' => Str::limit(Str::squish($givenName.' '.$familyName), 255, ''),
+            'id_token' => $providerUser->idToken,
+        ];
+    }
 
-        if ((! is_string($subject) && ! is_int($subject)) || blank($subject)
-            || (! is_string($dni) && ! is_int($dni)) || preg_match('/\A[0-9]{7,8}\z/', (string) $dni) !== 1
-            || ! is_string($givenName) || ! is_string($familyName) || blank($givenName) || blank($familyName)) {
+    /**
+     * Build the RP-initiated logout URL, when provider logout is enabled.
+     */
+    public function logoutUrl(?string $idToken, string $postLogoutRedirect): ?string
+    {
+        if ($idToken === null || ! config('mi-catamarca.logout_from_provider') || $this->portalOrigin() === null) {
             return null;
         }
 
-        return ['dni' => (string) $dni, 'name' => Str::limit(Str::squish($givenName.' '.$familyName), 255, '')];
+        return $this->driver()->logoutUrl($idToken, $postLogoutRedirect);
+    }
+
+    /**
+     * Discard the protocol data of an unfinished sign in.
+     */
+    public function forgetPendingSignIn(): void
+    {
+        session()->forget(['state', 'code_verifier', 'mi_catamarca.nonce']);
+    }
+
+    private function driver(): MiCatamarcaProvider
+    {
+        $driver = Socialite::driver(MiCatamarcaPackage::DRIVER);
+
+        if (! $driver instanceof MiCatamarcaProvider) {
+            throw new LogicException('The Mi Catamarca Socialite driver is not registered.');
+        }
+
+        return $driver;
     }
 }

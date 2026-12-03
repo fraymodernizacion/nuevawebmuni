@@ -51,11 +51,8 @@ class CitizenAccessController extends Controller
         ]);
     }
 
-    public function redirectToProvider(Request $request, MiCatamarca $provider): RedirectResponse
+    public function redirectToProvider(Request $request, MiCatamarca $provider): HttpResponse
     {
-        $origin = $provider->portalOrigin();
-        abort_if($origin === null, 404);
-
         $procedure = $request->query('tramite');
         $destination = match ($procedure) {
             'colonias' => 'colonies.index',
@@ -63,26 +60,27 @@ class CitizenAccessController extends Controller
             default => 'citizen.portal',
         };
 
-        if ($request->getSchemeAndHttpHost() !== $origin) {
-            $parameters = $destination === 'citizen.portal' ? [] : ['tramite' => $procedure];
-
-            return redirect()->away($origin.route('citizen.login', $parameters, absolute: false));
-        }
-
-        if ($request->user() !== null) {
+        if ($request->user() !== null && $provider->portalOrigin() !== null
+            && $request->getSchemeAndHttpHost() === $provider->portalOrigin()) {
             return to_route($request->user()->can('use-citizen-identity') ? $destination : 'citizen.portal');
         }
 
-        $state = Str::random(64);
-        $verifier = config('services.mi_catamarca.pkce') ? Str::random(64) : null;
-        $request->session()->put('mi_catamarca.authorization', [
-            'state' => $state,
-            'verifier' => $verifier,
-            'destination' => $destination,
-            'expires' => now()->addMinutes(10)->timestamp,
-        ]);
+        $parameters = $destination === 'citizen.portal' ? [] : ['tramite' => $procedure];
 
-        return redirect()->away($provider->authorizationUrl($state, $verifier));
+        return $this->startSignIn($request, $provider, 'citizen', $destination, route('citizen.login', $parameters, absolute: false));
+    }
+
+    /**
+     * Start a Mi Catamarca sign in for municipal staff, matched by the DNI on their account.
+     */
+    public function redirectStaffToProvider(Request $request, MiCatamarca $provider): HttpResponse
+    {
+        if ($request->user() !== null && $provider->portalOrigin() !== null
+            && $request->getSchemeAndHttpHost() === $provider->portalOrigin()) {
+            return redirect(config()->string('fortify.home'));
+        }
+
+        return $this->startSignIn($request, $provider, 'staff', null, route('login.mi-catamarca', absolute: false));
     }
 
     public function callback(Request $request, MiCatamarca $provider): RedirectResponse
@@ -90,24 +88,32 @@ class CitizenAccessController extends Controller
         abort_unless($request->getSchemeAndHttpHost() === $provider->portalOrigin(), 404);
 
         $flow = $request->session()->pull('mi_catamarca.authorization');
-        $state = $request->query('state');
-        $code = $request->query('code');
-        $failure = to_route('citizen.portal')->withHeaders(['Referrer-Policy' => 'no-referrer']);
+        $isStaff = is_array($flow) && ($flow['audience'] ?? null) === 'staff';
+        $failure = to_route($isStaff ? 'login' : 'citizen.portal')->withHeaders(['Referrer-Policy' => 'no-referrer']);
 
         if ($request->user() !== null) {
+            $provider->forgetPendingSignIn();
+
             return $failure;
         }
 
-        if (! is_array($flow) || ! is_string($state) || ! hash_equals($flow['state'], $state)
-            || $flow['expires'] <= now()->timestamp || $request->query->has('error')
+        $code = $request->query('code');
+
+        if (! is_array($flow) || $flow['expires'] <= now()->timestamp || $request->query->has('error')
             || ! is_string($code) || blank($code) || strlen($code) > 4096) {
+            $provider->forgetPendingSignIn();
+
             return $failure->with('mi_catamarca.error', 'No se completó el acceso con Mi Catamarca. Volvé a intentar desde el portal.');
         }
 
-        $identity = $provider->identity($code, $flow['verifier']);
+        $identity = $provider->identity();
 
         if ($identity === null) {
             return $failure->with('mi_catamarca.error', 'No pudimos verificar tus datos con Mi Catamarca. Volvé a intentar.');
+        }
+
+        if ($isStaff) {
+            return $this->signInStaff($request, $identity, $failure);
         }
 
         $user = User::query()->firstOrCreate(['dni' => $identity['dni']], [
@@ -118,11 +124,12 @@ class CitizenAccessController extends Controller
             'active' => true,
         ]);
 
-        if (! $user->active || $user->role !== 'citizen' || array_filter($user->module_permissions ?? [])) {
+        if (! $user->active || $user->isMunicipalStaff()) {
             return $failure->with('mi_catamarca.error', 'Esta cuenta municipal no está habilitada para ingresar con Mi Catamarca.');
         }
 
         $this->startCitizenSession($request, $user, $identity['dni']);
+        $request->session()->put('mi_catamarca.id_token', $identity['id_token']);
 
         return to_route($flow['destination'])->withHeaders(['Referrer-Policy' => 'no-referrer']);
     }
@@ -139,6 +146,48 @@ class CitizenAccessController extends Controller
         $this->startCitizenSession($request, $user, $dni);
 
         return to_route($request->routeIs('colonies.local-login') ? 'colonies.index' : 'education.enrollment.index');
+    }
+
+    /**
+     * Send the browser to the callback host, then to Mi Catamarca, remembering who started the sign in.
+     */
+    private function startSignIn(Request $request, MiCatamarca $provider, string $audience, ?string $destination, string $startPath): HttpResponse
+    {
+        $origin = $provider->portalOrigin();
+        abort_if($origin === null, 404);
+
+        if ($request->getSchemeAndHttpHost() !== $origin) {
+            return redirect()->away($origin.$startPath);
+        }
+
+        $request->session()->put('mi_catamarca.authorization', [
+            'audience' => $audience,
+            'destination' => $destination,
+            'expires' => now()->addMinutes(10)->timestamp,
+        ]);
+
+        return $provider->redirect();
+    }
+
+    /**
+     * Sign in the active municipal account that holds the verified DNI. Never creates accounts.
+     *
+     * @param  array{dni: string, name: string, id_token: string}  $identity
+     */
+    private function signInStaff(Request $request, array $identity, RedirectResponse $failure): RedirectResponse
+    {
+        $user = User::query()->where('dni', $identity['dni'])->first();
+
+        if ($user === null || ! $user->active || ! $user->isMunicipalStaff()) {
+            return $failure->with('mi_catamarca.error', 'Tu DNI no está asociado a una cuenta municipal activa. Pedí al administrador que lo cargue en tu usuario.');
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate(true);
+        $request->session()->forget(['citizen_identity', 'mi_catamarca.authorization']);
+        $request->session()->put('mi_catamarca.id_token', $identity['id_token']);
+
+        return redirect()->intended(config()->string('fortify.home'))->withHeaders(['Referrer-Policy' => 'no-referrer']);
     }
 
     private function startCitizenSession(Request $request, User $user, string $dni): void

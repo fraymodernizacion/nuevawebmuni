@@ -42,6 +42,11 @@ Route::middleware('cache.headers:private;no_store')->name('citizen.')->group(fun
     Route::get('/callback', [CitizenAccessController::class, 'callback'])->middleware('throttle:30,1,mi-catamarca-callback')->block(25)->name('callback');
 });
 
+Route::get('/ingresar/mi-catamarca', [CitizenAccessController::class, 'redirectStaffToProvider'])
+    ->middleware(['cache.headers:private;no_store', 'throttle:15,1,mi-catamarca-login'])
+    ->block()
+    ->name('login.mi-catamarca');
+
 Route::get('/reclamos/recibido/{complaint}', [PublicComplaintController::class, 'received'])->name('complaints.public.received');
 Route::get('/reclamos/seguimiento/{complaint}', [PublicComplaintController::class, 'publicStatus'])
     ->middleware('signed')
