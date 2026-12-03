@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useEffect } from 'react';
+import { portal } from '@/routes/citizen';
 
 const homeMarkup = `
   <header class="site-header">
@@ -10,6 +11,7 @@ const homeMarkup = `
       <span></span><span></span><span></span>
     </button>
     <nav class="main-nav" aria-label="Menu principal">
+      <a href="${portal.url()}">Trámites</a>
       <a href="#gobierno-abierto">Gobierno Abierto</a>
       <a href="/juzgado-faltas">Juzgado de Faltas</a>
       <a href="#parque-botanico">Parque Botánico</a>
@@ -27,6 +29,14 @@ const homeMarkup = `
         <h1>Tu municipio, más cerca.</h1>
         <p>Hacé trámites, consultá servicios y encontrá información municipal de forma simple y rápida.</p>
       </div>
+    </section>
+
+    <section class="service-banner" aria-labelledby="registration-banner-title">
+      <div>
+        <h2 id="registration-banner-title">Inscripciones municipales 2027</h2>
+        <p>Consultá fechas y requisitos de Escuela Municipal y Colonias de Verano.</p>
+      </div>
+      <a class="button" href="${portal.url()}">Ir al Portal de Trámites</a>
     </section>
 
     <section class="useful-phones" aria-label="Teléfonos útiles de WhatsApp">

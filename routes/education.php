@@ -1,0 +1,36 @@
+<?php
+
+use App\Http\Controllers\CitizenAccessController;
+use App\Http\Controllers\EnrollmentController;
+use App\Http\Controllers\SchoolAccessController;
+use App\Http\Controllers\SecretaryController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('escuela-municipal')->name('education.')->middleware('cache.headers:private;no_store')->group(function (): void {
+    Route::get('/', [SchoolAccessController::class, 'index'])->name('index');
+    Route::post('acceso-local', [CitizenAccessController::class, 'loginLocally'])
+        ->middleware(['throttle:15,1', 'inertia.encrypt'])->name('local-login');
+
+    Route::middleware('inertia.encrypt')->group(function (): void {
+        Route::prefix('inscripciones')->name('enrollment.')->middleware('can:use-citizen-identity')->group(function (): void {
+            Route::get('/', [EnrollmentController::class, 'index'])->name('index');
+            Route::post('/', [EnrollmentController::class, 'store'])->name('store');
+            Route::post('{enrollment:reference}/preinscripcion', [EnrollmentController::class, 'submit'])->name('submit');
+            Route::post('{enrollment:reference}/pago', [EnrollmentController::class, 'payment'])->name('payment');
+            Route::post('{enrollment:reference}/modalidad', [EnrollmentController::class, 'choose'])->name('choose');
+        });
+
+        Route::middleware('auth')->group(function (): void {
+            Route::get('inscripciones/{enrollment:reference}/documento/{kind}', [EnrollmentController::class, 'download'])
+                ->whereIn('kind', ['debt', 'payment'])->name('enrollment.download');
+            Route::get('inscripciones/{enrollment:reference}/documento/{kind}/vista-previa', [EnrollmentController::class, 'previewDocument'])
+                ->whereIn('kind', ['debt', 'payment'])->name('enrollment.preview-document');
+        });
+
+        Route::prefix('secretaria')->name('secretary.')->middleware(['auth', 'verified', 'can:manage-education'])->group(function (): void {
+            Route::get('/', [SecretaryController::class, 'index'])->name('index');
+            Route::post('presencial', [SecretaryController::class, 'store'])->name('store');
+            Route::post('{enrollment:reference}/asignacion', [SecretaryController::class, 'assign'])->name('assign');
+        });
+    });
+});

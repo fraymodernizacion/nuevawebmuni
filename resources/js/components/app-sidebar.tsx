@@ -3,10 +3,12 @@ import {
     BarChart3,
     ClipboardList,
     Cog,
+    GraduationCap,
     Inbox,
     LayoutGrid,
     Package2,
     RadioTower,
+    Sun,
     Users,
     Wrench,
 } from 'lucide-react';
@@ -23,6 +25,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as coloniesIndex } from '@/routes/admin/colonies';
 import {
     dashboard as complaintsDashboard,
     index as complaintsIndex,
@@ -33,8 +36,10 @@ import {
     index as intakeIndex,
 } from '@/routes/admin/intake';
 import { index as inventoryIndex } from '@/routes/admin/inventory';
+import { index as procedureIndex } from '@/routes/admin/procedures';
 import { index as usersIndex } from '@/routes/admin/users';
 import { index as crewWorkIndex } from '@/routes/crew/work';
+import { index as secretaryIndex } from '@/routes/education/secretary';
 import { index as intakeDepartmentIndex } from '@/routes/intake/department';
 import type { NavItem } from '@/types';
 import type { Auth } from '@/types/auth';
@@ -69,6 +74,21 @@ const mainNavItems: NavItem[] = [
         title: 'Inventario',
         href: inventoryIndex(),
         icon: Package2,
+    },
+    {
+        title: 'Colonias de Verano',
+        href: coloniesIndex(),
+        icon: Sun,
+    },
+    {
+        title: 'Secretaría Escolar',
+        href: secretaryIndex(),
+        icon: GraduationCap,
+    },
+    {
+        title: 'Portal de Trámites',
+        href: procedureIndex(),
+        icon: Cog,
     },
     {
         title: 'Usuarios',
@@ -122,7 +142,14 @@ export function AppSidebar() {
             (item.title !== 'Config. derivaciones' ||
                 canConfigureIntakeDerivations) &&
             (item.title !== 'Inventario' || canManageInventory) &&
+            (item.title !== 'Portal de Trámites' ||
+                auth.user?.role === 'admin' ||
+                auth.user?.role === 'superadmin') &&
             (item.title !== 'Usuarios' || canManageUsers) &&
+            (item.title !== 'Secretaría Escolar' ||
+                canUseModule(auth.user, 'education_management')) &&
+            (item.title !== 'Colonias de Verano' ||
+                canUseModule(auth.user, 'colonies_management')) &&
             (item.title !== 'Mis trabajos' || canViewCrewWork) &&
             (item.title !== 'Mis derivaciones' || canViewIntakeDerivations),
     );

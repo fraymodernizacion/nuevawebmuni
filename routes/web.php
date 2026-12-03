@@ -11,20 +11,36 @@ use App\Http\Controllers\Admin\IntakeRequestController as AdminIntakeRequestCont
 use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\InventoryLabelController;
 use App\Http\Controllers\Admin\InventoryQrMovementController;
+use App\Http\Controllers\Admin\ProcedureController;
 use App\Http\Controllers\Admin\RoutePlanningController;
 use App\Http\Controllers\Admin\UserManagementController;
+use App\Http\Controllers\CitizenAccessController;
 use App\Http\Controllers\CrewWorkController;
 use App\Http\Controllers\IntakeDepartmentWorkController;
 use App\Http\Controllers\InventoryQrController;
 use App\Http\Controllers\PublicComplaintController;
 use App\Http\Controllers\PublicIntakeRequestController;
+use App\Services\ProcedureCatalog;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 Route::redirect('/index.html', '/', 301);
-Route::inertia('/', 'home')->name('home');
+Route::get('/', function () {
+    if (request()->getHost() === config('colonies.domain')) {
+        return to_route('colonies.index');
+    }
+
+    return Inertia::render('home');
+})->name('home');
 Route::inertia('/boletin', 'boletin')->name('boletin');
 Route::inertia('/juzgado-faltas', 'juzgado-faltas')->name('juzgado-faltas');
 Route::inertia('/rentas', 'rentas')->name('rentas');
+
+Route::middleware('cache.headers:private;no_store')->name('citizen.')->group(function (): void {
+    Route::get('/tramites', [CitizenAccessController::class, 'portal'])->middleware('inertia.encrypt')->name('portal');
+    Route::get('/tramites/ingresar', [CitizenAccessController::class, 'redirectToProvider'])->middleware('throttle:15,1,mi-catamarca-login')->block()->name('login');
+    Route::get('/callback', [CitizenAccessController::class, 'callback'])->middleware('throttle:30,1,mi-catamarca-callback')->block(25)->name('callback');
+});
 
 Route::get('/reclamos/recibido/{complaint}', [PublicComplaintController::class, 'received'])->name('complaints.public.received');
 Route::get('/reclamos/seguimiento/{complaint}', [PublicComplaintController::class, 'publicStatus'])
@@ -60,7 +76,16 @@ Route::post('/mesa-de-entrada/solicitudes/{type:slug}', [PublicIntakeRequestCont
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('mesa-de-entrada/adjuntos/{attachment}', [IntakeDepartmentWorkController::class, 'downloadAttachment'])->name('intake.attachments.download');
 
-    Route::get('dashboard', fn () => redirect()->route(request()->user()->canUseCrewWork() ? 'crew.work.index' : 'admin.complaints.dashboard'))->name('dashboard');
+    Route::get('dashboard', function () {
+        $user = request()->user();
+
+        return to_route(match (true) {
+            $user->canUseCrewWork() => 'crew.work.index',
+            $user->can('manage-colonies') => 'admin.colonies.index',
+            $user->can('manage-education') => 'education.secretary.index',
+            default => 'admin.complaints.dashboard',
+        });
+    })->name('dashboard');
 
     Route::get('i/{code}', [InventoryQrController::class, 'show'])
         ->where('code', '[A-Za-z0-9\-]+')
@@ -101,6 +126,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('{inventoryItem}', [InventoryController::class, 'update'])->name('update');
     });
 
+    Route::prefix('admin/tramites')->name('admin.procedures.')->middleware('can:manage-procedure-catalog')->group(function (): void {
+        Route::get('/', [ProcedureController::class, 'index'])->name('index');
+        Route::patch('{procedure}', [ProcedureController::class, 'update'])->whereIn('procedure', array_keys(ProcedureCatalog::LABELS))->name('update');
+    });
+
     Route::prefix('admin/usuarios')->name('admin.users.')->group(function () {
         Route::get('/', [UserManagementController::class, 'index'])->name('index');
         Route::post('/', [UserManagementController::class, 'store'])->name('store');
@@ -134,4 +164,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('cuadrilla/reclamos/{complaint}', [CrewWorkController::class, 'show'])->name('crew.work.show');
 });
 
+require __DIR__.'/colonies.php';
+require __DIR__.'/education.php';
 require __DIR__.'/settings.php';

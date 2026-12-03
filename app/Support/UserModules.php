@@ -19,6 +19,8 @@ class UserModules
             'inventory_management' => 'Inventario',
             'inventory_movements' => 'Movimientos de inventario',
             'route_planning' => 'Planificación de recorridos',
+            'colonies_management' => 'Colonias de verano',
+            'education_management' => 'Escuela Municipal — Secretaría',
             'user_management' => 'Gestión de usuarios',
         ];
     }

@@ -3,11 +3,13 @@
 namespace App\Providers;
 
 use App\Contracts\WhatsAppNotificationService;
+use App\Models\User;
 use App\Services\Notifications\BuilderBotWhatsAppNotificationService;
 use App\Services\Notifications\NullWhatsAppNotificationService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -33,6 +35,16 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        Gate::define('manage-procedure-catalog', fn (User $user): bool => $user->active && ($user->role === 'admin' || $user->isSuperAdmin()));
+
+        Gate::define('manage-colonies', fn (User $user): bool => $user->active && $user->hasAnyModulePermission(['colonies_management']));
+
+        Gate::define('manage-education', fn (User $user): bool => $user->active && $user->hasAnyModulePermission(['education_management']));
+        Gate::define('use-citizen-identity', fn (User $user): bool => $user->active
+            && $user->dni !== null
+            && session('citizen_identity.user_id') === $user->getKey()
+            && session('citizen_identity.dni') === $user->dni);
 
         Inertia::disableSsr(fn (): bool => ! config('inertia.ssr.enabled'));
     }

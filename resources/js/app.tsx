@@ -18,8 +18,12 @@ createInertiaApp({
                 name === 'boletin' ||
                 name === 'juzgado-faltas' ||
                 name === 'rentas' ||
+                name === 'citizen-portal' ||
                 name.startsWith('complaints/public/') ||
-                name.startsWith('intake/public/'):
+                name.startsWith('intake/public/') ||
+                name.startsWith('education/') ||
+                name === 'colonies/public' ||
+                name === 'colonies/credentials':
                 return null;
             case name.startsWith('inventory/quick/'):
                 return null;

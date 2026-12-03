@@ -1,0 +1,249 @@
+<?php
+
+use App\Models\Enrollment;
+use App\Models\User;
+use App\Services\EducationCalendar;
+use Carbon\Carbon;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->withoutVite();
+    Storage::fake('local');
+});
+
+function schoolDate(string $date): Carbon
+{
+    return Carbon::parse($date, EducationCalendar::TIMEZONE);
+}
+
+function schoolPdf(): UploadedFile
+{
+    return UploadedFile::fake()->create('documento.pdf', 50, 'application/pdf');
+}
+
+it('opens pre-enrollment December 14 and requires a reviewed fiche with Libre Deuda', function (?string $phone) {
+    $guardian = User::factory()->create(['dni' => '99000101']);
+    $entry = Enrollment::factory()->create(['guardian_dni' => $guardian->dni, 'guardian_phone' => $phone]);
+    $this->withSession(['citizen_identity' => ['user_id' => $guardian->id, 'dni' => $guardian->dni]])->actingAs($guardian);
+
+    $this->travelTo(schoolDate('2026-12-13 23:59:59'));
+    $this->post(route('education.enrollment.submit', $entry), ['debt' => schoolPdf()])->assertForbidden();
+    $this->travelTo(schoolDate('2026-12-14 00:00:00'));
+
+    $this->post(route('education.enrollment.submit', $entry), [])->assertSessionHasErrors('debt');
+    $this->post(route('education.enrollment.submit', $entry), ['debt' => schoolPdf(), 'contact_reviewed' => '1'])->assertSessionHasNoErrors();
+    expect($entry->refresh()->submitted_at)->not->toBeNull();
+    expect($entry->modality)->toBeNull()
+        ->and($entry->guardian_phone)->toBe($phone);
+    Storage::disk('local')->assertExists($entry->debt_path);
+})->with([[null], ['3834000000']]);
+
+it('only shows linked students and protects private documents and actions', function () {
+    $guardian = User::factory()->create(['dni' => '99000102']);
+    $linked = Enrollment::factory()->create(['alternate_guardian_dni' => $guardian->dni]);
+    $unlinked = Enrollment::factory()->create();
+    Storage::disk('local')->put('school-documents/private.pdf', 'test');
+    $linked->forceFill(['debt_path' => 'school-documents/private.pdf'])->save();
+
+    $this->get(route('education.enrollment.index'))->assertForbidden();
+    $this->actingAs($guardian)->get(route('education.enrollment.index'))->assertForbidden();
+    $this->withSession(['citizen_identity' => ['user_id' => $guardian->id, 'dni' => $unlinked->guardian_dni]])
+        ->get(route('education.enrollment.index'))->assertForbidden();
+    $this->withSession(['citizen_identity' => ['user_id' => $guardian->id, 'dni' => $guardian->dni]])->actingAs($guardian)->get(route('education.enrollment.index'))->assertInertia(fn (Assert $page) => $page
+        ->component('education/enrollments')->has('enrollments', 1)->where('enrollments.0.reference', $linked->reference)
+        ->missing('enrollments.0.guardian_dni'));
+    $this->get(route('education.enrollment.download', ['enrollment' => $linked, 'kind' => 'debt']))->assertDownload('libre-deuda-2026.pdf');
+    $this->get(route('education.enrollment.download', ['enrollment' => $unlinked, 'kind' => 'debt']))->assertForbidden();
+    $this->post(route('education.enrollment.submit', $unlinked), ['debt' => schoolPdf()])->assertForbidden();
+    $this->get(route('education.secretary.index'))->assertForbidden();
+});
+
+it('accepts one application per cycle and never lets applicants assign themselves a modality', function () {
+    $guardian = User::factory()->create(['dni' => '99000103']);
+    $this->travelTo(schoolDate('2026-12-14'));
+    $this->withSession(['citizen_identity' => ['user_id' => $guardian->id, 'dni' => $guardian->dni]])->actingAs($guardian);
+    $data = [
+        'student_name' => 'Estudiante de prueba',
+        'student_dni' => '99100201',
+        'guardian_phone' => '3834000000',
+        'level' => 'secundario',
+        'grade' => 1,
+        'modality' => 'AGRO',
+    ];
+
+    $this->post(route('education.enrollment.store'), [...$data, 'debt' => schoolPdf()])->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('enrollments', ['student_dni' => $data['student_dni'], 'modality' => null, 'guardian_dni' => $guardian->dni]);
+    $this->post(route('education.enrollment.store'), [...$data, 'debt' => schoolPdf()])->assertSessionHasErrors('student_dni');
+    expect(Storage::disk('local')->allFiles())->toHaveCount(1);
+});
+
+it('unlocks modality at midnight after an upload without a review and preserves a confirmed choice', function () {
+    $guardian = User::factory()->create(['dni' => '99000104']);
+    $entry = Enrollment::factory()->create(['guardian_dni' => $guardian->dni]);
+    $entry->forceFill(['submitted_at' => schoolDate('2026-12-14'), 'debt_path' => 'previous.pdf'])->save();
+    $this->withSession(['citizen_identity' => ['user_id' => $guardian->id, 'dni' => $guardian->dni]])->actingAs($guardian);
+
+    $this->travelTo(schoolDate('2027-02-14 23:59:59'));
+    $this->post(route('education.enrollment.payment', $entry), ['payment' => schoolPdf()])->assertForbidden();
+    $this->post(route('education.enrollment.choose', $entry), ['modality' => 'MMO'])->assertForbidden();
+
+    $this->travelTo(schoolDate('2027-02-15 00:00:00'));
+    $this->post(route('education.enrollment.choose', $entry), ['modality' => 'MMO'])->assertSessionHasErrors('modality');
+    $this->post(route('education.enrollment.payment', $entry), ['payment' => schoolPdf()])->assertSessionHasNoErrors();
+    $oldPayment = $entry->refresh()->payment_path;
+    $this->post(route('education.enrollment.payment', $entry), ['payment' => schoolPdf()])->assertSessionHasNoErrors();
+    Storage::disk('local')->assertMissing($oldPayment);
+    $this->post(route('education.enrollment.choose', $entry), ['modality' => 'MMO'])->assertSessionHasNoErrors();
+    $this->post(route('education.enrollment.choose', $entry), ['modality' => 'MMO'])->assertSessionHasNoErrors();
+    $this->post(route('education.enrollment.choose', $entry), ['modality' => 'AGRO'])->assertSessionHasErrors('modality');
+    $this->assertDatabaseHas('modality_quotas', ['cycle' => 2027, 'modality' => 'MMO', 'reserved' => 1]);
+});
+
+it('reserves the 25th place then refuses overbooking, with independent modality limits', function () {
+    $guardian = User::factory()->create(['dni' => '99000105']);
+    [$first, $next] = Enrollment::factory()->count(2)->create(['guardian_dni' => $guardian->dni])->all();
+    foreach ([$first, $next] as $entry) {
+        $entry->forceFill(['submitted_at' => schoolDate('2026-12-14'), 'payment_path' => 'payment.pdf'])->save();
+    }
+    DB::table('modality_quotas')->insert(['cycle' => 2027, 'modality' => 'MMO', 'reserved' => 24]);
+
+    $this->withSession(['citizen_identity' => ['user_id' => $guardian->id, 'dni' => $guardian->dni]])->actingAs($guardian)->travelTo(schoolDate('2027-02-15'));
+    $this->post(route('education.enrollment.choose', $first), ['modality' => 'MMO'])->assertSessionHasNoErrors();
+    $this->post(route('education.enrollment.choose', $next), ['modality' => 'MMO'])->assertSessionHasErrors('modality');
+    $this->post(route('education.enrollment.choose', $next), ['modality' => 'AGRO'])->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('modality_quotas', ['cycle' => 2027, 'modality' => 'MMO', 'reserved' => 25]);
+    $this->assertDatabaseHas('modality_quotas', ['cycle' => 2027, 'modality' => 'AGRO', 'reserved' => 1]);
+});
+
+it('preserves modality for continuing students and identifies missing assignments', function () {
+    $guardian = User::factory()->create(['dni' => '99000106']);
+    $entry = Enrollment::factory()->create(['guardian_dni' => $guardian->dni, 'grade' => 2, 'modality' => 'AGRO']);
+    $missing = Enrollment::factory()->create(['guardian_dni' => $guardian->dni, 'grade' => 2]);
+    $entry->forceFill(['submitted_at' => schoolDate('2026-12-14'), 'payment_path' => 'payment.pdf'])->save();
+
+    $this->withSession(['citizen_identity' => ['user_id' => $guardian->id, 'dni' => $guardian->dni]])->actingAs($guardian)->travelTo(schoolDate('2027-02-15'));
+    $this->post(route('education.enrollment.choose', $entry), ['modality' => 'MMO'])->assertSessionHasErrors('modality');
+    expect($entry->refresh()->modality)->toBe('AGRO')
+        ->and($missing->hasAcademicReview())->toBeTrue();
+    $this->assertDatabaseCount('modality_quotas', 0);
+});
+
+it('lets authorized secretaries enter a presential application', function () {
+    $staff = User::factory()->create(['dni' => '99000107', 'module_permissions' => ['education_management' => true]]);
+    $this->actingAs($staff)->travelTo(schoolDate('2026-12-14'));
+    $this->get(route('education.secretary.index'))->assertOk();
+    $this->post(route('education.secretary.store'), [
+        'student_name' => 'Estudiante de prueba',
+        'student_dni' => '99100203',
+        'guardian_dni' => '99000120',
+        'guardian_phone' => '3834000000',
+        'level' => 'secundario',
+        'grade' => 1,
+        'debt' => schoolPdf(),
+    ])->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('enrollments', ['guardian_dni' => '99000120', 'source' => 'presential']);
+});
+
+it('only simulates the configured tutor in the local environment', function () {
+    $guardian = User::factory()->create(['dni' => '99000108', 'role' => 'citizen']);
+    $otherUser = User::factory()->create(['dni' => '99000109']);
+    config(['education.local_login' => true, 'education.local_tutor_dni' => $guardian->dni]);
+
+    $this->post(route('education.local-login'))->assertNotFound();
+    $previousEnvironment = app()->environment();
+    $this->withoutMiddleware(PreventRequestForgery::class);
+    app()->instance('env', 'local');
+    try {
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.10'])->post(route('education.local-login'))->assertNotFound();
+
+        if (config('database.default') !== 'sqlite') {
+            $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])->post(route('education.local-login'))->assertNotFound();
+
+            return;
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])->post(route('education.local-login'), ['dni' => $otherUser->dni, 'profile' => 'secretary'])
+            ->assertRedirect(route('education.enrollment.index'));
+        $this->assertAuthenticatedAs($guardian);
+        $this->post(route('logout'))->assertRedirect()->assertSessionMissing('citizen_identity');
+        $this->assertGuest();
+    } finally {
+        app()->instance('env', $previousEnvironment);
+    }
+});
+
+it('allows secretaries to reconcile a missing continuing modality without using an incoming seat', function () {
+    $staff = User::factory()->create(['dni' => '99000111', 'module_permissions' => ['education_management' => true]]);
+    $entry = Enrollment::factory()->create(['grade' => 2]);
+    $entry->forceFill(['submitted_at' => now(), 'debt_path' => 'debt.pdf'])->save();
+
+    $this->actingAs($staff)->post(route('education.secretary.assign', $entry), [
+        'level' => 'secundario', 'grade' => 2, 'modality' => 'AGRO',
+    ])->assertSessionHasNoErrors();
+
+    expect($entry->refresh()->modality)->toBe('AGRO');
+    $this->assertDatabaseCount('modality_quotas', 0);
+});
+
+it('uses municipal permissions for access to the school office', function () {
+    $staff = User::factory()->warehouseManager()->create(['module_permissions' => ['education_management' => true]]);
+    $colonies = User::factory()->create(['module_permissions' => ['colonies_management' => true]]);
+    $office = route('education.secretary.index');
+
+    $this->get($office)->assertRedirect(route('login'));
+    $this->actingAs($colonies)->get($office)->assertForbidden();
+    $this->actingAs($staff)->get($office)->assertOk();
+    $this->get(route('dashboard'))->assertRedirect($office);
+
+    $staff->update(['active' => false]);
+    $this->get($office)->assertForbidden();
+});
+
+it('only lets authorized users preview supported attachments inline and keeps the download available', function () {
+    $staff = User::factory()->create(['module_permissions' => ['education_management' => true]]);
+    $guardian = User::factory()->create(['dni' => '99000112']);
+    $unlinked = User::factory()->create(['dni' => '99000113']);
+    $entry = Enrollment::factory()->create(['guardian_dni' => $guardian->dni]);
+    Storage::disk('local')->put('school-documents/debt.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n");
+    Storage::disk('local')->put('school-documents/payment.png', base64_decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==',
+    ));
+    $entry->forceFill(['debt_path' => 'school-documents/debt.pdf', 'payment_path' => 'school-documents/payment.png'])->save();
+    $debt = ['enrollment' => $entry, 'kind' => 'debt'];
+    $payment = ['enrollment' => $entry, 'kind' => 'payment'];
+
+    $this->get(route('education.enrollment.preview-document', $debt))->assertRedirect(route('login'));
+    $this->withSession(['citizen_identity' => ['user_id' => $unlinked->id, 'dni' => $unlinked->dni]])->actingAs($unlinked)->get(route('education.enrollment.preview-document', $debt))->assertForbidden();
+    $this->actingAs($staff)->get(route('education.enrollment.preview-document', $debt))->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf')
+        ->assertHeader('Content-Disposition', 'inline; filename=libre-deuda-2026.pdf')
+        ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertHeader('Cache-Control', 'no-store, private');
+    $this->get(route('education.enrollment.download', $debt))->assertDownload('libre-deuda-2026.pdf');
+    $this->withSession(['citizen_identity' => ['user_id' => $guardian->id, 'dni' => $guardian->dni]])->actingAs($guardian)->get(route('education.enrollment.preview-document', $payment))->assertOk()
+        ->assertHeader('Content-Type', 'image/png');
+
+    Storage::disk('local')->put('school-documents/debt.pdf', '<html><script>void 0</script></html>');
+    $this->get(route('education.enrollment.preview-document', $debt))->assertUnsupportedMediaType();
+    Storage::disk('local')->delete('school-documents/debt.pdf');
+    $this->get(route('education.enrollment.preview-document', $debt))->assertNotFound();
+});
+
+it('shows the school service from the municipal portal and keeps enrollment private', function () {
+    $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->component('home'));
+    $this->get(route('education.index'))->assertInertia(fn (Assert $page) => $page
+        ->component('education/home')
+        ->where('localLogin', false)
+        ->where('canEnroll', false)
+        ->where('canManageEducation', false)
+    );
+    $this->post(route('education.enrollment.store'))->assertForbidden();
+});
