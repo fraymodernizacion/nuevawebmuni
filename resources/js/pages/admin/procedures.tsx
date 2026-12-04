@@ -1,5 +1,7 @@
 import { Head, useForm, setLayoutProps } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { IntakeCatalogEditor } from '@/components/intake-catalog-editor';
+import type { IntakeCategory } from '@/components/intake-catalog-editor';
 import { ProcedureFields } from '@/components/procedure-fields';
 import type {
     ProcedureField,
@@ -299,8 +301,10 @@ function ProcedureEditor({ procedure }: { procedure: Procedure }) {
 
 export default function Procedures({
     procedures,
+    intake,
 }: {
     procedures: Procedure[];
+    intake: IntakeCategory[];
 }) {
     setLayoutProps({
         breadcrumbs: [{ title: 'Portal de Trámites', href: index() }],
@@ -319,6 +323,12 @@ export default function Procedures({
                         nuevas solicitudes. Los cupos y fechas se configuran en
                         cada trámite.
                     </p>
+                    <a
+                        href="#catalogo-mesa-de-entrada"
+                        className="mt-3 inline-block text-sm font-medium underline underline-offset-4"
+                    >
+                        Ir al catálogo de Mesa de Entrada
+                    </a>
                 </header>
                 {procedures.map((procedure) => (
                     <ProcedureEditor
@@ -326,6 +336,7 @@ export default function Procedures({
                         procedure={procedure}
                     />
                 ))}
+                <IntakeCatalogEditor categories={intake} />
             </div>
         </>
     );

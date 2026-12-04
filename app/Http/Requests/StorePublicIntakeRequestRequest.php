@@ -16,6 +16,9 @@ class StorePublicIntakeRequestRequest extends FormRequest
      */
     public function authorize(): bool
     {
+        $type = $this->route('type');
+        abort_if($type instanceof IntakeRequestType && ! $type->active, 404);
+
         return true;
     }
 
@@ -41,7 +44,7 @@ class StorePublicIntakeRequestRequest extends FormRequest
         ];
 
         $type = $this->route('type');
-        $schema = $this->selectedSubtype()?->schema ?? ($type instanceof IntakeRequestType ? $type->schema : []);
+        $schema = $this->selectedSubtype()->schema ?? ($type instanceof IntakeRequestType ? $type->schema : []);
 
         foreach ($schema ?? [] as $field) {
             $rules["fields.{$field['name']}"] = [
@@ -89,7 +92,7 @@ class StorePublicIntakeRequestRequest extends FormRequest
                     $validator->errors()->add('intake_request_subtype_id', 'El tramite especifico seleccionado no corresponde a esta categoria.');
                 }
 
-                if ($type instanceof IntakeRequestType && $type->subtypes()->where('active', true)->where('publication_status', 'published')->exists() && ! $this->selectedSubtype()) {
+                if ($type instanceof IntakeRequestType && $type->subtypes()->exists() && ! $this->selectedSubtype()) {
                     $validator->errors()->add('intake_request_subtype_id', 'Selecciona el tramite especifico.');
                 }
 
@@ -97,7 +100,7 @@ class StorePublicIntakeRequestRequest extends FormRequest
         ];
     }
 
-    public function selectedSubtype(): ?IntakeRequestSubtype
+    public function selectedSubtype(bool $lockForUpdate = false): ?IntakeRequestSubtype
     {
         $type = $this->route('type');
         $subtypeId = $this->integer('intake_request_subtype_id');
@@ -109,8 +112,8 @@ class StorePublicIntakeRequestRequest extends FormRequest
         return IntakeRequestSubtype::query()
             ->whereBelongsTo($type, 'type')
             ->whereKey($subtypeId)
-            ->where('active', true)
-            ->where('publication_status', 'published')
+            ->published()
+            ->when($lockForUpdate, fn ($query) => $query->lockForUpdate())
             ->first();
     }
 }

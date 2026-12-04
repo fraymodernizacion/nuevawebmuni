@@ -139,6 +139,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('admin/tramites')->name('admin.procedures.')->middleware('can:manage-procedure-catalog')->group(function (): void {
         Route::get('/', [ProcedureController::class, 'index'])->name('index');
+        Route::patch('mesa-de-entrada/categorias/{type}', [ProcedureController::class, 'updateIntakeType'])->name('intake-types.update');
+        Route::patch('mesa-de-entrada/tramites/{subtype}', [ProcedureController::class, 'updateIntakeSubtype'])->name('intake-subtypes.update');
         Route::patch('{procedure}', [ProcedureController::class, 'update'])->whereIn('procedure', array_keys(ProcedureCatalog::LABELS))->name('update');
     });
 

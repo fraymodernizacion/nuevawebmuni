@@ -29,11 +29,10 @@ class PublicIntakeRequestController extends Controller
         return Inertia::render('intake/public/index', [
             'types' => IntakeRequestType::query()
                 ->with(['subtypes' => fn ($query) => $query
-                    ->where('active', true)
-                    ->where('publication_status', 'published')
+                    ->published()
                     ->orderBy('sort_order')
                     ->orderBy('name')])
-                ->where('active', true)
+                ->availableToPublic()
                 ->orderBy('category')
                 ->orderBy('name')
                 ->get()
@@ -46,15 +45,18 @@ class PublicIntakeRequestController extends Controller
         abort_unless($type->active, 404);
 
         $type->load(['subtypes' => fn ($query) => $query
-            ->where('active', true)
-            ->where('publication_status', 'published')
+            ->published()
             ->orderBy('sort_order')
             ->orderBy('name')]);
+
+        abort_if($type->subtypes->isEmpty() && $type->subtypes()->exists(), 404);
+        $subtype = $type->subtypes->firstWhere('id', $request->integer('subtipo'));
+        abort_if($request->filled('subtipo') && $subtype === null, 404);
 
         return Inertia::render('intake/public/create', [
             'type' => $this->typePayload($type),
             'emailNotificationsEnabled' => (bool) config('mail.intake.enabled'),
-            'initialSubtypeId' => $type->subtypes->firstWhere('id', $request->integer('subtipo'))?->id,
+            'initialSubtypeId' => $subtype?->id,
         ]);
     }
 
@@ -66,8 +68,13 @@ class PublicIntakeRequestController extends Controller
 
         try {
             $intakeRequest = DB::transaction(function () use ($type, $request, &$storedPaths): IntakeRequest {
+                $type = IntakeRequestType::query()->whereKey($type->getKey())->lockForUpdate()->firstOrFail();
+                abort_unless($type->active, 404);
+
                 $validated = $request->validated();
-                $subtype = $request->selectedSubtype();
+                $subtype = $request->selectedSubtype(lockForUpdate: true);
+                abort_if($subtype === null && ($request->filled('intake_request_subtype_id') || $type->subtypes()->exists()), 404);
+
                 $fields = $validated['fields'] ?? [];
                 $payload = [
                     ...$fields,
