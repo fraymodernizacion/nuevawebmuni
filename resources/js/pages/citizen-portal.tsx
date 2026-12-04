@@ -149,11 +149,6 @@ export default function CitizenPortal({
                     </Link>
                     {signedIn && (
                         <div className="flex flex-wrap items-center gap-3">
-                            {citizenName && (
-                                <span className="text-sm font-semibold">
-                                    {citizenName}
-                                </span>
-                            )}
                             <Form
                                 {...logout.form()}
                                 onSuccess={() => router.clearHistory()}
@@ -185,6 +180,19 @@ export default function CitizenPortal({
                         realizar.
                     </p>
                 </div>
+                {citizenName && (
+                    <section
+                        aria-labelledby="saludo-vecinal"
+                        className="rounded-xl border border-pine/12 bg-white px-5 py-4"
+                    >
+                        <h2 id="saludo-vecinal" className="text-xl font-bold">
+                            Hola, {citizenName}
+                        </h2>
+                        <p className="mt-1 text-sm text-pine/85">
+                            Ya podés continuar con tus trámites.
+                        </p>
+                    </section>
+                )}
                 {signInError && (
                     <p
                         role="alert"

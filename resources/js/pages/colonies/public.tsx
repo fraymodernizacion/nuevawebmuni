@@ -321,6 +321,7 @@ export default function ColonyPublic({
           ? 'Inscripción cerrada'
           : 'Fechas por confirmar';
     let registrationDates = `Las fechas de inscripción para la temporada ${year} se publicarán acá.`;
+
     if (dates.registration_opens) {
         const opening = formatDate(dates.registration_opens);
         registrationDates = dates.registration_closes
@@ -403,6 +404,11 @@ export default function ColonyPublic({
                         />
                     ) : (
                         <>
+                            {verifiedTutor && (
+                                <h2 className="text-xl font-bold">
+                                    Hola, {verifiedTutor.guardianName}
+                                </h2>
+                            )}
                             <div className="grid gap-4 md:grid-cols-[.95fr_1.05fr]">
                                 <div className="rounded-xl border border-[#e2ded3] bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
                                     <div className="flex gap-3">
@@ -561,10 +567,6 @@ export default function ColonyPublic({
                                 >
                                     {verifiedTutor && (
                                         <div className="mb-5 grid gap-3">
-                                            <p className="text-sm text-muted-foreground">
-                                                Tutor principal:{' '}
-                                                {verifiedTutor.guardianName}
-                                            </p>
                                             <h2 className="text-xl font-bold">
                                                 Participantes de {previousYear}
                                             </h2>

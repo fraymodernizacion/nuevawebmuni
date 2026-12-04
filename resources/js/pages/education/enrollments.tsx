@@ -69,7 +69,7 @@ export default function Enrollments({
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <p className="mb-1 flex items-center gap-2 text-sm font-bold text-leaf">
-                        <UserRound size={17} aria-hidden="true" /> {name}
+                        <UserRound size={17} aria-hidden="true" /> Hola, {name}
                     </p>
                     <h1 className="text-4xl font-extrabold tracking-tight">
                         Mis inscripciones

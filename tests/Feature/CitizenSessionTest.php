@@ -36,6 +36,8 @@ test('a municipal account can use both citizen procedures without opening an int
     $provider->shouldReceive('identity')->twice()->andReturn(['dni' => $staff->dni, 'name' => $staff->name, 'id_token' => 'id-token']);
     $this->instance(MiCatamarca::class, $provider);
 
+    $this->get('https://municipio.example.test/tramites')->assertInertia(fn (Assert $page) => $page
+        ->where('citizenName', null));
     $this->get('https://municipio.example.test/tramites/ingresar?tramite=colonias')
         ->assertRedirect('https://identidad.example.test/authorize');
     $this->get('https://municipio.example.test/callback?code=test-code')
@@ -44,12 +46,16 @@ test('a municipal account can use both citizen procedures without opening an int
     $this->assertAuthenticatedAs($staff, 'citizen');
     $this->assertGuest('web');
 
+    $this->get('https://municipio.example.test/tramites')->assertInertia(fn (Assert $page) => $page
+        ->where('citizenName', $staff->name));
     $this->get('https://municipio.example.test/colonias')->assertInertia(fn (Assert $page) => $page
         ->where('auth.user', null)
         ->where('canRegister', true)
+        ->where('verifiedTutor.guardianName', $staff->name)
         ->has('previousParticipants', 1)
         ->where('previousParticipants.0.id', $participant->id));
     $this->get('https://municipio.example.test/escuela-municipal/inscripciones')->assertInertia(fn (Assert $page) => $page
+        ->where('name', $staff->name)
         ->where('secretary', false)
         ->has('enrollments', 1)
         ->where('enrollments.0.reference', $linked->reference));
