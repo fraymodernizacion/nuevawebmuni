@@ -4,9 +4,10 @@ use App\Http\Controllers\Admin\ColonyController;
 use App\Http\Controllers\CitizenAccessController;
 use App\Http\Controllers\ColonyRegistrationController;
 use App\Http\Controllers\ColonyRenewalController;
+use App\Http\Middleware\UseCitizenSession;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('colonias')->name('colonies.')->middleware('cache.headers:private;no_store')->group(function (): void {
+Route::prefix('colonias')->name('colonies.')->middleware(['cache.headers:private;no_store', UseCitizenSession::class])->group(function (): void {
     Route::get('/', [ColonyRegistrationController::class, 'index'])->name('index');
     Route::post('acceso-local', [CitizenAccessController::class, 'loginLocally'])
         ->middleware('throttle:15,1')->name('local-login');

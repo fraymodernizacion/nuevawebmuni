@@ -171,8 +171,9 @@ it('only simulates the configured tutor in the local environment', function () {
 
         $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])->post(route('education.local-login'), ['dni' => $otherUser->dni, 'profile' => 'secretary'])
             ->assertRedirect(route('education.enrollment.index'));
-        $this->assertAuthenticatedAs($guardian);
-        $this->post(route('logout'))->assertRedirect()->assertSessionMissing('citizen_identity');
+        $this->assertAuthenticatedAs($guardian, 'citizen');
+        $this->post(route('citizen.logout'))->assertRedirect()->assertSessionMissing('citizen_identity');
+        $this->assertGuest('citizen');
         $this->assertGuest();
     } finally {
         app()->instance('env', $previousEnvironment);

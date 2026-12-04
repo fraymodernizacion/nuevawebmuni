@@ -4,15 +4,16 @@ use App\Http\Controllers\CitizenAccessController;
 use App\Http\Controllers\EnrollmentController;
 use App\Http\Controllers\SchoolAccessController;
 use App\Http\Controllers\SecretaryController;
+use App\Http\Middleware\UseCitizenSession;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('escuela-municipal')->name('education.')->middleware('cache.headers:private;no_store')->group(function (): void {
-    Route::get('/', [SchoolAccessController::class, 'index'])->name('index');
+    Route::get('/', [SchoolAccessController::class, 'index'])->middleware(UseCitizenSession::class)->name('index');
     Route::post('acceso-local', [CitizenAccessController::class, 'loginLocally'])
         ->middleware(['throttle:15,1', 'inertia.encrypt'])->name('local-login');
 
     Route::middleware('inertia.encrypt')->group(function (): void {
-        Route::prefix('inscripciones')->name('enrollment.')->middleware('can:use-citizen-identity')->group(function (): void {
+        Route::prefix('inscripciones')->name('enrollment.')->middleware([UseCitizenSession::class, 'can:use-citizen-identity'])->group(function (): void {
             Route::get('/', [EnrollmentController::class, 'index'])->name('index');
             Route::post('/', [EnrollmentController::class, 'store'])->name('store');
             Route::post('{enrollment:reference}/preinscripcion', [EnrollmentController::class, 'submit'])->name('submit');
@@ -20,7 +21,7 @@ Route::prefix('escuela-municipal')->name('education.')->middleware('cache.header
             Route::post('{enrollment:reference}/modalidad', [EnrollmentController::class, 'choose'])->name('choose');
         });
 
-        Route::middleware('auth')->group(function (): void {
+        Route::middleware([UseCitizenSession::class, 'auth'])->group(function (): void {
             Route::get('inscripciones/{enrollment:reference}/documento/{kind}', [EnrollmentController::class, 'download'])
                 ->whereIn('kind', ['debt', 'payment'])->name('enrollment.download');
             Route::get('inscripciones/{enrollment:reference}/documento/{kind}/vista-previa', [EnrollmentController::class, 'previewDocument'])

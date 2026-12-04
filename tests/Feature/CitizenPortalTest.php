@@ -111,7 +111,8 @@ test('one Mi Catamarca session unlocks the school and colony procedures', functi
     expect($citizen->role)->toBe('citizen')
         ->and($citizen->name)->toBe('Ana Pérez')
         ->and($citizen->email)->toEndWith('@mi-catamarca.invalid');
-    $this->assertAuthenticatedAs($citizen);
+    $this->assertAuthenticatedAs($citizen, 'citizen');
+    $this->assertGuest('web');
 
     $this->get('https://auth.example.test/escuela-municipal/inscripciones')->assertOk();
     $this->get('https://auth.example.test/colonias')->assertInertia(fn (Assert $page) => $page
@@ -183,8 +184,8 @@ test('identities without a valid DNI or full name are rejected', function (array
     'missing family name' => [['family_name' => '']],
 ]);
 
-test('Mi Catamarca cannot sign in to a municipal staff account by DNI from the citizen portal', function () {
-    $staff = User::factory()->create(['dni' => '99123456', 'role' => 'citizen', 'module_permissions' => ['education_management' => true]]);
+test('Mi Catamarca rejects inactive municipal accounts in the citizen portal', function () {
+    $staff = User::factory()->admin()->create(['dni' => '99123456', 'active' => false]);
     $provider = fakeMiCatamarcaDriver();
     $provider->shouldReceive('user')->once()->andReturn(miCatamarcaUser(['documento_identidad' => $staff->dni]));
 
@@ -196,6 +197,7 @@ test('Mi Catamarca cannot sign in to a municipal staff account by DNI from the c
         ->assertSessionMissing('citizen_identity');
 
     $this->assertGuest();
+    $this->assertGuest('citizen');
 });
 
 test('the staff login page offers Mi Catamarca only when it is configured', function () {

@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Fortify\Contracts\LogoutResponse;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class CitizenAccessController extends Controller
@@ -124,8 +125,8 @@ class CitizenAccessController extends Controller
             'active' => true,
         ]);
 
-        if (! $user->active || $user->isMunicipalStaff()) {
-            return $failure->with('mi_catamarca.error', 'Esta cuenta municipal no está habilitada para ingresar con Mi Catamarca.');
+        if (! $user->active) {
+            return $failure->with('mi_catamarca.error', 'Tu cuenta está inactiva. Consultá con la Municipalidad.');
         }
 
         $this->startCitizenSession($request, $user, $identity['dni']);
@@ -146,6 +147,20 @@ class CitizenAccessController extends Controller
         $this->startCitizenSession($request, $user, $dni);
 
         return to_route($request->routeIs('colonies.local-login') ? 'colonies.index' : 'education.enrollment.index');
+    }
+
+    public function logout(Request $request, LogoutResponse $response): HttpResponse
+    {
+        if (Auth::getDefaultDriver() === 'citizen') {
+            Auth::guard('citizen')->logoutCurrentDevice();
+        } else {
+            Auth::logout();
+        }
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return $response->toResponse($request);
     }
 
     /**
@@ -182,7 +197,8 @@ class CitizenAccessController extends Controller
             return $failure->with('mi_catamarca.error', 'Tu DNI no está asociado a una cuenta municipal activa. Pedí al administrador que lo cargue en tu usuario.');
         }
 
-        Auth::login($user);
+        Auth::guard('citizen')->logoutCurrentDevice();
+        Auth::guard('web')->login($user);
         $request->session()->regenerate(true);
         $request->session()->forget(['citizen_identity', 'mi_catamarca.authorization']);
         $request->session()->put('mi_catamarca.id_token', $identity['id_token']);
@@ -192,7 +208,7 @@ class CitizenAccessController extends Controller
 
     private function startCitizenSession(Request $request, User $user, string $dni): void
     {
-        Auth::login($user);
+        Auth::guard('citizen')->login($user);
         $request->session()->regenerate(true);
         $request->session()->forget(['colonies.renewal', 'colonies.receipt', 'mi_catamarca.authorization']);
         $request->session()->put('citizen_identity', ['user_id' => $user->getKey(), 'dni' => $dni]);

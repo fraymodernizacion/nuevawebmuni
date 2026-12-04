@@ -1,8 +1,7 @@
 import { Form, Link, router } from '@inertiajs/react';
 import { ArrowUpRight, BookOpen, LogOut } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { logout } from '@/routes';
-import { portal } from '@/routes/citizen';
+import { logout, portal } from '@/routes/citizen';
 import { index as educationIndex } from '@/routes/education';
 
 export function Portal({

@@ -3,10 +3,12 @@
 namespace App\Providers;
 
 use App\Contracts\WhatsAppNotificationService;
+use App\Models\Enrollment;
 use App\Models\User;
 use App\Services\Notifications\BuilderBotWhatsAppNotificationService;
 use App\Services\Notifications\NullWhatsAppNotificationService;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -35,6 +37,16 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        Gate::before(function (User $user, string $ability, array $arguments): ?bool {
+            if (Auth::getDefaultDriver() !== 'citizen' || $ability === 'use-citizen-identity') {
+                return null;
+            }
+
+            return in_array($ability, ['view', 'update'], true) && ($arguments[0] ?? null) instanceof Enrollment
+                ? null
+                : false;
+        });
 
         Gate::define('manage-procedure-catalog', fn (User $user): bool => $user->active && ($user->role === 'admin' || $user->isSuperAdmin()));
 

@@ -7,8 +7,8 @@ import {
     Sun,
 } from 'lucide-react';
 import MiCatamarcaLogo from '@/components/mi-catamarca-logo';
-import { home, logout } from '@/routes';
-import { login } from '@/routes/citizen';
+import { home } from '@/routes';
+import { login, logout } from '@/routes/citizen';
 import { index as colonies } from '@/routes/colonies';
 import { index as school } from '@/routes/education';
 import { index as enrollment } from '@/routes/education/enrollment';

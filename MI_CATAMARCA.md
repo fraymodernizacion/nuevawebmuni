@@ -2,6 +2,8 @@
 
 El portal reúne Colonias de Verano y la inscripción de la Escuela Municipal 2027. El acceso provincial abre la misma sesión ciudadana para ambos trámites. Escuela Municipal cruza el DNI del tutor con el padrón escolar. Colonias usa ese DNI para identificar al tutor y recuperar sus reinscripciones.
 
+Una cuenta municipal activa puede usar el mismo DNI en los dos accesos. Desde **Portal de Trámites** abre una sesión ciudadana y ve los vínculos de tutor de su DNI. Para abrir el panel interno debe volver a identificarse desde el acceso municipal.
+
 ## Configuración para el desarrollador a cargo
 
 1. Instalar las dependencias fijadas en `composer.lock`. La identidad de despliegue necesita acceso de lectura al repositorio de `chmereles/laravel-mi-catamarca`. El paquete gestiona el intercambio de código, el estado, PKCE S256, el nonce y la validación del token de identidad. El portal usa el DNI validado en `documento_identidad`.

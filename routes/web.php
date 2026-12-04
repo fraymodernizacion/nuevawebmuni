@@ -20,6 +20,7 @@ use App\Http\Controllers\IntakeDepartmentWorkController;
 use App\Http\Controllers\InventoryQrController;
 use App\Http\Controllers\PublicComplaintController;
 use App\Http\Controllers\PublicIntakeRequestController;
+use App\Http\Middleware\UseCitizenSession;
 use App\Services\ProcedureCatalog;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -37,8 +38,11 @@ Route::inertia('/juzgado-faltas', 'juzgado-faltas')->name('juzgado-faltas');
 Route::inertia('/rentas', 'rentas')->name('rentas');
 
 Route::middleware('cache.headers:private;no_store')->name('citizen.')->group(function (): void {
-    Route::get('/tramites', [CitizenAccessController::class, 'portal'])->middleware('inertia.encrypt')->name('portal');
-    Route::get('/tramites/ingresar', [CitizenAccessController::class, 'redirectToProvider'])->middleware('throttle:15,1,mi-catamarca-login')->block()->name('login');
+    Route::middleware(UseCitizenSession::class)->group(function (): void {
+        Route::get('/tramites', [CitizenAccessController::class, 'portal'])->middleware('inertia.encrypt')->name('portal');
+        Route::get('/tramites/ingresar', [CitizenAccessController::class, 'redirectToProvider'])->middleware('throttle:15,1,mi-catamarca-login')->block()->name('login');
+        Route::post('/tramites/salir', [CitizenAccessController::class, 'logout'])->middleware('auth')->block()->name('logout');
+    });
     Route::get('/callback', [CitizenAccessController::class, 'callback'])->middleware('throttle:30,1,mi-catamarca-callback')->block(25)->name('callback');
 });
 
