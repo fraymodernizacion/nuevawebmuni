@@ -1,6 +1,7 @@
 import { Form, Head } from '@inertiajs/react';
 import AlertError from '@/components/alert-error';
 import InputError from '@/components/input-error';
+import MiCatamarcaLogo from '@/components/mi-catamarca-logo';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -125,6 +126,7 @@ export default function Login({
                                             href={miCatamarca.url()}
                                             data-test="mi-catamarca-login-button"
                                         >
+                                            <MiCatamarcaLogo />
                                             Ingresar con Mi Catamarca
                                         </a>
                                     </Button>

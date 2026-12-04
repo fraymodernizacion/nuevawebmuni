@@ -18,6 +18,7 @@ import type {
     FamilyProfile,
     Locations,
 } from '@/components/colonies/registration-form';
+import MiCatamarcaLogo from '@/components/mi-catamarca-logo';
 import type { ProcedureForm } from '@/components/procedure-fields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -526,6 +527,7 @@ export default function ColonyPublic({
                                                     },
                                                 })}
                                             >
+                                                <MiCatamarcaLogo />
                                                 Ingresar con Mi Catamarca
                                             </a>
                                         </Button>

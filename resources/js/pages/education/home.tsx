@@ -8,6 +8,7 @@ import {
     ShieldCheck,
 } from 'lucide-react';
 import { DebtHelp, Errors, Portal } from '@/components/education/Portal';
+import MiCatamarcaLogo from '@/components/mi-catamarca-logo';
 import { login as citizenLogin } from '@/routes/citizen';
 import { localLogin as login } from '@/routes/education';
 import { index as enrollment } from '@/routes/education/enrollment';
@@ -71,6 +72,7 @@ export default function Home({
                             })}
                             className="button bg-gold text-pine hover:bg-amber-200"
                         >
+                            <MiCatamarcaLogo />
                             Ingresar con Mi Catamarca
                             <ArrowRight size={19} aria-hidden="true" />
                         </a>

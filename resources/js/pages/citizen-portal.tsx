@@ -4,9 +4,9 @@ import {
     CalendarDays,
     GraduationCap,
     LogOut,
-    ShieldCheck,
     Sun,
 } from 'lucide-react';
+import MiCatamarcaLogo from '@/components/mi-catamarca-logo';
 import { home, logout } from '@/routes';
 import { login } from '@/routes/citizen';
 import { index as colonies } from '@/routes/colonies';
@@ -170,8 +170,7 @@ export default function CitizenPortal({
                     )}
                     {signInAvailable && (
                         <a href={login.url()} className="button-outline">
-                            <ShieldCheck size={18} aria-hidden="true" />{' '}
-                            Ingresar con Mi Catamarca
+                            <MiCatamarcaLogo /> Ingresar con Mi Catamarca
                         </a>
                     )}
                 </div>
