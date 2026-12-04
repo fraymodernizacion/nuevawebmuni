@@ -139,7 +139,7 @@ function SeasonSettings({ season }: { season: Season }) {
     });
     const dates = {
         registration_opens: 'Apertura de inscripción',
-        registration_closes: 'Cierre de inscripción',
+        registration_closes: 'Cierre de inscripción (opcional)',
         starts_on: 'Inicio de colonia',
         ends_on: 'Fin de colonia',
     } as const;

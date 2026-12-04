@@ -320,6 +320,13 @@ export default function ColonyPublic({
         : dates.registration_opens
           ? 'Inscripción cerrada'
           : 'Fechas por confirmar';
+    let registrationDates = `Las fechas de inscripción para la temporada ${year} se publicarán acá.`;
+    if (dates.registration_opens) {
+        const opening = formatDate(dates.registration_opens);
+        registrationDates = dates.registration_closes
+            ? `Inscripción del ${opening} al ${formatDate(dates.registration_closes)}.`
+            : `Inscripción desde el ${opening}.`;
+    }
 
     return (
         <div className="min-h-screen bg-[#f9f7f0] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
@@ -405,10 +412,7 @@ export default function ColonyPublic({
                                                 {openLabel}
                                             </h2>
                                             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                                                {dates.registration_opens &&
-                                                dates.registration_closes
-                                                    ? `Inscripción del ${formatDate(dates.registration_opens)} al ${formatDate(dates.registration_closes)}.`
-                                                    : `Las fechas de inscripción para la temporada ${year} se publicarán acá.`}
+                                                {registrationDates}
                                             </p>
                                             {!open && !canRegister && (
                                                 <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">

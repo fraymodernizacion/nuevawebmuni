@@ -46,7 +46,7 @@ class ColonyController extends Controller
         $input = $request->validate([
             'enabled' => ['required', 'boolean'],
             'registration_opens' => ['required_if:enabled,true', 'nullable', 'date_format:Y-m-d', 'before_or_equal:starts_on'],
-            'registration_closes' => ['required_if:enabled,true', 'nullable', 'date_format:Y-m-d', 'after_or_equal:registration_opens', 'before_or_equal:ends_on'],
+            'registration_closes' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:registration_opens', 'before_or_equal:ends_on'],
             'starts_on' => ['required_if:enabled,true', 'nullable', 'date_format:Y-m-d'],
             'ends_on' => ['required_if:enabled,true', 'nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
             'evita_capacity' => ['required', 'integer', 'min:0', 'max:10000'],

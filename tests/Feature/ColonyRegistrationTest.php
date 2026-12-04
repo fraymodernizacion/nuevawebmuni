@@ -513,6 +513,36 @@ test('staff can print a filtered credential batch and export attendance frequenc
         ->not->toContain($frequent->data['child']['childDni'], $atCampo->data['child']['childDni']);
 });
 
+test('staff can open registration without a closing date and close it from the panel', function () {
+    $this->travelTo(now()->parse('2026-12-03 12:00:00'));
+    $this->actingAs(User::factory()->intakeDepartment()->create(['module_permissions' => ['colonies_management' => true]]));
+    ColonySeason::factory()->acceptingRegistrations()->create();
+
+    $settings = [
+        'enabled' => true,
+        'registration_opens' => '2026-12-04',
+        'registration_closes' => '',
+        'starts_on' => '2027-01-20',
+        'ends_on' => '2027-02-10',
+        'evita_capacity' => 190,
+        'campo_capacity' => 40,
+    ];
+    $this->patch(route('admin.colonies.settings'), $settings)->assertSessionHasNoErrors();
+    $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('open', false)->where('dates.registration_closes', null));
+
+    $this->travelTo(now()->parse('2026-12-04 12:00:00'));
+    $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('open', true)
+        ->where('locations.EVITA.remaining', 190)
+        ->where('locations.CAMPO.remaining', 40));
+
+    $this->travelTo(now()->parse('2027-02-10 12:00:00'));
+    $this->post(route('colonies.store'), colonyApplication())->assertSessionHasNoErrors();
+    $this->patch(route('admin.colonies.settings'), [...$settings, 'enabled' => false])->assertSessionHasNoErrors();
+    $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page->where('open', false));
+});
+
 test('only authorized staff can configure a season, print a credential and mark attendance', function () {
     $this->travelTo(now()->parse('2027-01-20 12:00:00'));
     $this->get(route('admin.colonies.index'))->assertRedirect(route('login'));

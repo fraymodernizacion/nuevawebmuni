@@ -46,9 +46,9 @@ class ColonySeason extends Model
         $today = Carbon::today(config('colonies.timezone'))->toDateString();
 
         return $this->enabled && $this->starts_on && $this->ends_on
-            && $this->registration_opens && $this->registration_closes
+            && $this->registration_opens
             && $today >= $this->registration_opens->toDateString()
-            && $today <= $this->registration_closes->toDateString();
+            && ($this->registration_closes === null || $today <= $this->registration_closes->toDateString());
     }
 
     public function capacity(string $location): int
