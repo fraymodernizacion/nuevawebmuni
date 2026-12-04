@@ -30,6 +30,7 @@ beforeEach(function () {
 function fakeMiCatamarcaDriver(): MiCatamarcaProvider
 {
     $provider = Mockery::mock(MiCatamarcaProvider::class);
+    $provider->shouldReceive('with')->with([])->andReturnSelf()->byDefault();
     $provider->shouldReceive('redirect')->andReturn(new RedirectResponse('https://identity.example.test/openid/authorize/'))->byDefault();
 
     Socialite::shouldReceive('driver')->with('mi-catamarca')->andReturn($provider);
@@ -238,6 +239,15 @@ test('staff sign in runs on the portal host when the callback host only relays i
         ->assertRedirect(config('fortify.home'));
 
     $this->assertAuthenticatedAs($staff);
+});
+
+test('the configured prompt is sent to Mi Catamarca so it asks for credentials again', function () {
+    config(['mi-catamarca.prompt' => 'login']);
+    $provider = fakeMiCatamarcaDriver();
+    $provider->shouldReceive('with')->once()->with(['prompt' => 'login'])->andReturnSelf();
+
+    $this->get('https://auth.example.test/ingresar/mi-catamarca')
+        ->assertRedirect('https://identity.example.test/openid/authorize/');
 });
 
 test('locally the sign in goes straight to the provider without changing host', function () {

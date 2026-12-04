@@ -45,9 +45,17 @@ class MiCatamarca
         return 'https://'.$portal['host'].(isset($portal['port']) && $portal['port'] !== 443 ? ':'.$portal['port'] : '');
     }
 
+    /**
+     * Send the user to Mi Catamarca, forwarding the configured "prompt" (for
+     * example "login" to always ask for credentials).
+     */
     public function redirect(): RedirectResponse
     {
-        return $this->driver()->redirect();
+        $prompt = config('mi-catamarca.prompt');
+
+        return $this->driver()
+            ->with(is_string($prompt) && trim($prompt) !== '' ? ['prompt' => trim($prompt)] : [])
+            ->redirect();
     }
 
     /**
