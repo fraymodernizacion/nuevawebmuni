@@ -22,6 +22,15 @@ return [
     'redirect' => env('MI_CATAMARCA_REDIRECT_URI', 'https://auth.fraymunicipalidad.gob.ar/callback'),
 
     /*
+    | Origin that serves the sign in flow and receives the callback. Set it when
+    | the registered redirect host only relays the callback to this application
+    | (for example auth.* forwarding /callback to educacion.*). Defaults to the
+    | redirect URI host.
+    */
+
+    'portal_url' => env('MI_CATAMARCA_PORTAL_URL'),
+
+    /*
     |--------------------------------------------------------------------------
     | Provider
     |--------------------------------------------------------------------------

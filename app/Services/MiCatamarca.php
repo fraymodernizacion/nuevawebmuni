@@ -24,9 +24,9 @@ class MiCatamarca
             return null;
         }
 
-        foreach (['redirect', 'base_url'] as $key) {
-            $url = $settings[$key] ?? null;
+        $portalUrl = filled($settings['portal_url'] ?? null) ? $settings['portal_url'] : $settings['redirect'] ?? null;
 
+        foreach ([$settings['redirect'] ?? null, $settings['base_url'] ?? null, $portalUrl] as $url) {
             if (! is_string($url) || ! filter_var($url, FILTER_VALIDATE_URL)
                 || parse_url($url, PHP_URL_SCHEME) !== 'https'
                 || parse_url($url, PHP_URL_USER) !== null || parse_url($url, PHP_URL_FRAGMENT) !== null) {
@@ -40,7 +40,9 @@ class MiCatamarca
             return null;
         }
 
-        return 'https://'.$callback['host'].(isset($callback['port']) && $callback['port'] !== 443 ? ':'.$callback['port'] : '');
+        $portal = parse_url($portalUrl);
+
+        return 'https://'.$portal['host'].(isset($portal['port']) && $portal['port'] !== 443 ? ':'.$portal['port'] : '');
     }
 
     public function redirect(): RedirectResponse

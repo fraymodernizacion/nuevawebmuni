@@ -219,6 +219,27 @@ test('staff sign in with Mi Catamarca starts on the callback host', function () 
         ->assertSessionHas('mi_catamarca.authorization.audience', 'staff');
 });
 
+test('staff sign in runs on the portal host when the callback host only relays it', function () {
+    config(['mi-catamarca.portal_url' => 'https://municipio.example.test']);
+    $staff = User::factory()->admin()->create(['dni' => '99123456']);
+    $provider = fakeMiCatamarcaDriver();
+    $provider->shouldReceive('user')->once()->andReturn(miCatamarcaUser());
+
+    $this->get('https://auth.example.test/ingresar/mi-catamarca')
+        ->assertRedirect('https://municipio.example.test/ingresar/mi-catamarca');
+
+    $this->get('https://municipio.example.test/ingresar/mi-catamarca')
+        ->assertRedirect('https://identity.example.test/openid/authorize/')
+        ->assertSessionHas('mi_catamarca.authorization.audience', 'staff');
+
+    $this->get('https://auth.example.test/callback?state=test-state&code=test-code')->assertNotFound();
+
+    $this->get('https://municipio.example.test/callback?state=test-state&code=test-code')
+        ->assertRedirect(config('fortify.home'));
+
+    $this->assertAuthenticatedAs($staff);
+});
+
 test('locally the sign in goes straight to the provider without changing host', function () {
     fakeMiCatamarcaDriver();
     app()['env'] = 'local';
