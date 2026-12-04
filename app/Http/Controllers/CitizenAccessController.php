@@ -156,7 +156,7 @@ class CitizenAccessController extends Controller
         $origin = $provider->portalOrigin();
         abort_if($origin === null, 404);
 
-        if ($request->getSchemeAndHttpHost() !== $origin) {
+        if (! app()->isLocal() && $request->getSchemeAndHttpHost() !== $origin) {
             return redirect()->away($origin.$startPath);
         }
 

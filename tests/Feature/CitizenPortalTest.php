@@ -219,6 +219,15 @@ test('staff sign in with Mi Catamarca starts on the callback host', function () 
         ->assertSessionHas('mi_catamarca.authorization.audience', 'staff');
 });
 
+test('locally the sign in goes straight to the provider without changing host', function () {
+    fakeMiCatamarcaDriver();
+    app()['env'] = 'local';
+
+    $this->get('http://localhost:8000/ingresar/mi-catamarca')
+        ->assertRedirect('https://identity.example.test/openid/authorize/')
+        ->assertSessionHas('mi_catamarca.authorization.audience', 'staff');
+});
+
 test('municipal staff sign in with Mi Catamarca through the DNI on their account', function () {
     $staff = User::factory()->admin()->create(['dni' => '99123456']);
     $provider = fakeMiCatamarcaDriver();
