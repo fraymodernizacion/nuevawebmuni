@@ -84,6 +84,44 @@ it('accepts one application per cycle and never lets applicants assign themselve
     expect(Storage::disk('local')->allFiles())->toHaveCount(1);
 });
 
+it('validates new school applications before saving the enrollment or its receipt', function () {
+    $guardian = User::factory()->create(['dni' => '99000103']);
+    $this->travelTo(schoolDate('2026-12-14'));
+    $this->withSession(['citizen_identity' => ['user_id' => $guardian->id, 'dni' => $guardian->dni]])->actingAs($guardian);
+    $route = route('education.enrollment.store');
+    $data = [
+        'student_name' => 'María-José D’Angelo',
+        'student_dni' => '99100201',
+        'guardian_phone' => '+54 (383) 400-0000',
+        'level' => 'primario',
+        'grade' => 4,
+    ];
+
+    $this->post($route, [
+        ...$data,
+        'student_name' => '1234',
+        'student_dni' => '99.100.201',
+        'guardian_phone' => 'llamar al 3834000000',
+        'grade' => 7,
+        'debt' => UploadedFile::fake()->create('documento.txt', 50, 'text/plain'),
+    ])->assertSessionHasErrors(['student_name', 'student_dni', 'guardian_phone', 'grade', 'debt']);
+
+    $this->post($route, [
+        ...$data,
+        'student_dni' => '991002019',
+        'guardian_phone' => '123456',
+        'level' => '',
+        'debt' => UploadedFile::fake()->create('grande.pdf', 4097, 'application/pdf'),
+    ])->assertSessionHasErrors(['student_dni', 'guardian_phone', 'level', 'debt']);
+    $this->assertDatabaseCount('enrollments', 0);
+    expect(Storage::disk('local')->allFiles())->toBeEmpty();
+
+    $this->post($route, [...$data, 'debt' => schoolPdf()])->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('enrollments', [
+        'student_dni' => $data['student_dni'], 'student_name' => $data['student_name'], 'guardian_phone' => $data['guardian_phone'],
+    ]);
+});
+
 it('unlocks modality at midnight after an upload without a review and preserves a confirmed choice', function () {
     $guardian = User::factory()->create(['dni' => '99000104']);
     $entry = Enrollment::factory()->create(['guardian_dni' => $guardian->dni]);
@@ -139,15 +177,18 @@ it('lets authorized secretaries enter a presential application', function () {
     $staff = User::factory()->create(['dni' => '99000107', 'module_permissions' => ['education_management' => true]]);
     $this->actingAs($staff)->travelTo(schoolDate('2026-12-14'));
     $this->get(route('education.secretary.index'))->assertOk();
-    $this->post(route('education.secretary.store'), [
+    $data = [
         'student_name' => 'Estudiante de prueba',
         'student_dni' => '99100203',
         'guardian_dni' => '99000120',
         'guardian_phone' => '3834000000',
         'level' => 'secundario',
         'grade' => 1,
-        'debt' => schoolPdf(),
-    ])->assertSessionHasNoErrors();
+    ];
+    $this->post(route('education.secretary.store'), [
+        ...$data, 'guardian_dni' => '9900012X', 'debt' => schoolPdf(),
+    ])->assertSessionHasErrors('guardian_dni');
+    $this->post(route('education.secretary.store'), [...$data, 'debt' => schoolPdf()])->assertSessionHasNoErrors();
     $this->assertDatabaseHas('enrollments', ['guardian_dni' => '99000120', 'source' => 'presential']);
 });
 

@@ -1,5 +1,5 @@
 import { Form } from '@inertiajs/react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ProcedureFields } from '@/components/procedure-fields';
 import type { ProcedureForm } from '@/components/procedure-fields';
 import { store as enroll } from '@/routes/education/enrollment';
@@ -13,6 +13,32 @@ const levels: Record<string, string> = {
     primario: 'Primario',
     secundario: 'Secundario',
 };
+
+function DniField({ name, label }: { name: string; label: string }) {
+    const hint = useId();
+
+    return (
+        <label className="text-sm font-bold">
+            {label}
+            <input
+                className="field"
+                name={name}
+                inputMode="numeric"
+                pattern="[0-9]{7,8}"
+                aria-describedby={hint}
+                title="Ingresá 7 u 8 números."
+                onInput={(event) => {
+                    const input = event.currentTarget;
+                    input.value = input.value.replace(/[^0-9]/g, '');
+                }}
+                required
+            />
+            <span id={hint} className="mt-1 block font-normal text-pine/75">
+                7 u 8 números, sin puntos ni espacios.
+            </span>
+        </label>
+    );
+}
 
 export function DocumentField({
     name,
@@ -29,6 +55,23 @@ export function DocumentField({
                 name={name}
                 accept=".pdf,.jpg,.jpeg,.png"
                 className="field file:mr-3 file:rounded file:bg-paper file:px-2 file:py-1 file:text-sm file:font-semibold"
+                onChange={(event) => {
+                    const input = event.currentTarget;
+                    const file = input.files?.[0];
+                    let error = '';
+
+                    if (file && !/\.(pdf|jpe?g|png)$/i.test(file.name)) {
+                        error = 'Seleccioná un archivo PDF, JPG o PNG.';
+                    } else if (file && file.size > 4 * 1024 * 1024) {
+                        error = 'El archivo debe pesar como máximo 4 MB.';
+                    }
+
+                    input.setCustomValidity(error);
+
+                    if (error) {
+                        input.reportValidity();
+                    }
+                }}
                 required
             />
             <span className="mt-1 block font-normal text-pine/75">
@@ -47,13 +90,14 @@ export function EnrollmentForm({
     inPerson?: boolean;
     procedureForm?: ProcedureForm;
 }) {
-    const [level, setLevel] = useState('secundario');
+    const [level, setLevel] = useState('');
 
     return (
         <Form
             {...(inPerson ? enrollInPerson.form() : enroll.form())}
             className="grid gap-4"
             resetOnSuccess
+            onSuccess={() => setLevel('')}
         >
             {({ errors, processing, progress }) => (
                 <>
@@ -63,31 +107,18 @@ export function EnrollmentForm({
                             <input
                                 className="field"
                                 name="student_name"
+                                pattern={String.raw`(?=.*\p{L})[\p{L}\p{M} .’'\p{Pd}]+`}
+                                title="Ingresá el nombre y apellido sin números."
                                 maxLength={160}
                                 required
                             />
                         </label>
-                        <label className="text-sm font-bold">
-                            DNI del alumno
-                            <input
-                                className="field"
-                                name="student_dni"
-                                inputMode="numeric"
-                                pattern="[0-9]{7,8}"
-                                required
-                            />
-                        </label>
+                        <DniField name="student_dni" label="DNI del alumno" />
                         {inPerson && (
-                            <label className="text-sm font-bold">
-                                DNI del tutor
-                                <input
-                                    className="field"
-                                    name="guardian_dni"
-                                    inputMode="numeric"
-                                    pattern="[0-9]{7,8}"
-                                    required
-                                />
-                            </label>
+                            <DniField
+                                name="guardian_dni"
+                                label="DNI del tutor"
+                            />
                         )}
                         <label className="text-sm font-bold">
                             Teléfono del tutor
@@ -97,6 +128,8 @@ export function EnrollmentForm({
                                 type="tel"
                                 autoComplete="tel"
                                 maxLength={35}
+                                pattern={String.raw`\+?(?:[ \(\)\-]*[0-9]){7,15}[ \(\)\-]*`}
+                                title="Ingresá un teléfono de 7 a 15 números."
                                 required
                             />
                         </label>
@@ -109,7 +142,11 @@ export function EnrollmentForm({
                                 onChange={(event) =>
                                     setLevel(event.target.value)
                                 }
+                                required
                             >
+                                <option value="" disabled>
+                                    Elegí el nivel
+                                </option>
                                 {Object.entries(levels).map(
                                     ([value, label]) => (
                                         <option key={value} value={value}>
@@ -121,8 +158,18 @@ export function EnrollmentForm({
                         </label>
                         <label className="text-sm font-bold">
                             Curso 2027
-                            <select key={level} className="field" name="grade">
-                                {grades[level].map((grade) => (
+                            <select
+                                key={level}
+                                className="field"
+                                name="grade"
+                                defaultValue=""
+                                disabled={!level}
+                                required
+                            >
+                                <option value="" disabled>
+                                    Elegí el curso
+                                </option>
+                                {(grades[level] ?? []).map((grade) => (
                                     <option key={grade} value={grade}>
                                         {level === 'inicial'
                                             ? `Sala de ${grade} años`
