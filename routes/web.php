@@ -88,6 +88,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             $user->canUseCrewWork() => 'crew.work.index',
             $user->can('manage-colonies') => 'admin.colonies.index',
             $user->can('manage-education') => 'education.secretary.index',
+            $user->canUseIntakeManagement() => 'admin.intake.index',
+            $user->canUseIntakeDepartmentPanel() => 'intake.department.index',
             default => 'admin.complaints.dashboard',
         });
     })->name('dashboard');
