@@ -1,4 +1,4 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head } from '@inertiajs/react';
 import { ArrowUpRight, CheckCircle2, FileText, UserRound } from 'lucide-react';
 import { ContactReview } from '@/components/education/ContactReview';
 import type { ContactProfile } from '@/components/education/ContactReview';
@@ -19,7 +19,6 @@ import {
     payment,
     submit,
 } from '@/routes/education/enrollment';
-import { index as secretaryIndex } from '@/routes/education/secretary';
 
 export type Enrollment = {
     reference: string;
@@ -42,7 +41,6 @@ type Props = {
     procedureForm: ProcedureForm;
     registrationsPaused: boolean;
     name: string;
-    secretary: boolean;
     preOpen: boolean;
     paymentOpen: boolean;
     enrollments: Enrollment[];
@@ -55,7 +53,6 @@ export default function Enrollments({
     name,
     procedureForm,
     registrationsPaused,
-    secretary,
     preOpen,
     paymentOpen,
     enrollments,
@@ -66,20 +63,13 @@ export default function Enrollments({
     return (
         <Portal signedIn>
             <Head title="Mis inscripciones" />
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <p className="mb-1 flex items-center gap-2 text-sm font-bold text-leaf">
-                        <UserRound size={17} aria-hidden="true" /> Hola, {name}
-                    </p>
-                    <h1 className="text-4xl font-extrabold tracking-tight">
-                        Mis inscripciones
-                    </h1>
-                </div>
-                {secretary && (
-                    <Link className="button-outline" href={secretaryIndex()}>
-                        Ir a Secretaría
-                    </Link>
-                )}
+            <div className="mb-6">
+                <p className="mb-1 flex items-center gap-2 text-sm font-bold text-leaf">
+                    <UserRound size={17} aria-hidden="true" /> Hola, {name}
+                </p>
+                <h1 className="text-4xl font-extrabold tracking-tight">
+                    Mis inscripciones
+                </h1>
             </div>
             {notice && (
                 <p

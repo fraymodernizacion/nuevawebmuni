@@ -244,7 +244,23 @@ it('shows the school service from the municipal portal and keeps enrollment priv
         ->component('education/home')
         ->where('localLogin', false)
         ->where('canEnroll', false)
-        ->where('canManageEducation', false)
+        ->where('signedIn', false)
+        ->missing('canManageEducation')
     );
     $this->post(route('education.enrollment.store'))->assertForbidden();
+});
+
+it('keeps the public school page focused on tutors when a secretary is signed in', function () {
+    $staff = User::factory()->superAdmin()->create();
+
+    $this->actingAs($staff)->get(route('education.index'))->assertInertia(fn (Assert $page) => $page
+        ->component('education/home')
+        ->where('signedIn', true)
+        ->where('canEnroll', false)
+        ->where('miCatamarcaLogin', false)
+        ->missing('canManageEducation'));
+    $this->get(route('education.secretary.index'))->assertOk();
+
+    $this->post(route('citizen.logout'))->assertRedirect();
+    $this->assertGuest();
 });

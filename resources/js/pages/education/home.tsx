@@ -1,4 +1,4 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
 import {
     ArrowRight,
     CalendarDays,
@@ -9,28 +9,27 @@ import {
 } from 'lucide-react';
 import { DebtHelp, Errors, Portal } from '@/components/education/Portal';
 import MiCatamarcaLogo from '@/components/mi-catamarca-logo';
-import { login as citizenLogin } from '@/routes/citizen';
-import { localLogin as login } from '@/routes/education';
+import { login as citizenLogin, logout } from '@/routes/citizen';
+import { index as schoolIndex, localLogin as login } from '@/routes/education';
 import { index as enrollment } from '@/routes/education/enrollment';
-import { index as secretary } from '@/routes/education/secretary';
 
 export default function Home({
     localLogin,
     miCatamarcaLogin,
     canEnroll,
-    canManageEducation,
+    signedIn,
     preOpen,
     paymentOpen,
 }: {
     localLogin: boolean;
     miCatamarcaLogin: boolean;
     canEnroll: boolean;
-    canManageEducation: boolean;
+    signedIn: boolean;
     preOpen: boolean;
     paymentOpen: boolean;
 }) {
     return (
-        <Portal>
+        <Portal signedIn={canEnroll}>
             <Head title="Inscripción 2027" />
             <section className="relative isolate grid overflow-hidden rounded-3xl bg-pine text-white lg:grid-cols-[1.5fr_1fr]">
                 <div
@@ -54,8 +53,8 @@ export default function Home({
                 </div>
                 <div className="m-4 self-center rounded-2xl border border-white/20 bg-white/10 p-5 sm:m-7 sm:p-6">
                     <div className="mb-4 flex items-center gap-2 font-bold">
-                        <ShieldCheck size={21} aria-hidden="true" /> Acceso con
-                        Mi Catamarca
+                        <ShieldCheck size={21} aria-hidden="true" /> Acceso para
+                        tutores
                     </div>
                     {canEnroll ? (
                         <Link
@@ -65,6 +64,27 @@ export default function Home({
                             Mis inscripciones{' '}
                             <ArrowRight size={19} aria-hidden="true" />
                         </Link>
+                    ) : signedIn ? (
+                        <Form
+                            {...logout.form()}
+                            className="grid gap-3"
+                            onSuccess={() => {
+                                router.clearHistory();
+                                router.visit(schoolIndex.url(), {
+                                    replace: true,
+                                });
+                            }}
+                        >
+                            <p className="text-sm leading-relaxed text-white/85">
+                                Cerrá tu sesión actual para ingresar como tutor.
+                            </p>
+                            <button
+                                type="submit"
+                                className="inline-flex min-h-11 w-fit items-center rounded-lg border border-white/45 px-4 font-bold text-white hover:bg-white/10"
+                            >
+                                Cerrar sesión
+                            </button>
+                        </Form>
                     ) : miCatamarcaLogin ? (
                         <a
                             href={citizenLogin.url({
@@ -103,15 +123,6 @@ export default function Home({
                             El acceso en línea estará disponible cuando la
                             integración con Mi Catamarca esté habilitada.
                         </p>
-                    )}
-                    {canManageEducation && (
-                        <Link
-                            href={secretary()}
-                            className="mt-3 inline-flex min-h-11 w-full items-center justify-between rounded-lg border border-white/45 px-4 font-bold text-white hover:bg-white/10"
-                        >
-                            Ir a Secretaría{' '}
-                            <ArrowRight size={19} aria-hidden="true" />
-                        </Link>
                     )}
                 </div>
             </section>

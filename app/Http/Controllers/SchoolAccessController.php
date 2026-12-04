@@ -14,11 +14,13 @@ class SchoolAccessController extends Controller
 {
     public function index(Request $request, EducationCalendar $calendar, MiCatamarca $provider, ProcedureCatalog $catalog): Response
     {
+        $user = $request->user();
+
         return Inertia::render('education/home', [
             'localLogin' => CitizenIdentity::localLoginAvailable($request),
-            'miCatamarcaLogin' => $request->user() === null && $provider->portalOrigin() !== null,
-            'canEnroll' => $request->user()?->can('use-citizen-identity') ?? false,
-            'canManageEducation' => $request->user()?->can('manage-education') ?? false,
+            'miCatamarcaLogin' => $user === null && $provider->portalOrigin() !== null,
+            'canEnroll' => $user?->can('use-citizen-identity') ?? false,
+            'signedIn' => $user !== null,
             'preOpen' => $catalog->acceptsRegistrations('escuela') && $calendar->preEnrollmentOpen(),
             'paymentOpen' => $calendar->paymentOpen(),
         ]);

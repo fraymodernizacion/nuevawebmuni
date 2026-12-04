@@ -36,7 +36,6 @@ class EnrollmentController extends Controller
             'procedureForm' => $procedure['form'],
             'registrationsPaused' => $procedure['status'] !== 'published',
             'name' => $user->name,
-            'secretary' => $user->can('manage-education'),
             'preOpen' => $preOpen,
             'paymentOpen' => $calendar->paymentOpen(),
             'enrollments' => Enrollment::query()->where('cycle', EducationCalendar::CYCLE)

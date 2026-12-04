@@ -56,7 +56,7 @@ test('a municipal account can use both citizen procedures without opening an int
         ->where('previousParticipants.0.id', $participant->id));
     $this->get('https://municipio.example.test/escuela-municipal/inscripciones')->assertInertia(fn (Assert $page) => $page
         ->where('name', $staff->name)
-        ->where('secretary', false)
+        ->missing('secretary')
         ->has('enrollments', 1)
         ->where('enrollments.0.reference', $linked->reference));
     $this->get(route('education.enrollment.download', ['enrollment' => $linked, 'kind' => 'debt']))
