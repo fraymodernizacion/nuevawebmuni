@@ -28,14 +28,14 @@ function schoolPdf(): UploadedFile
     return UploadedFile::fake()->create('documento.pdf', 50, 'application/pdf');
 }
 
-it('opens pre-enrollment December 14 and requires a reviewed fiche with Libre Deuda', function (?string $phone) {
+it('opens pre-enrollment December 4 and requires a reviewed fiche with Libre Deuda', function (?string $phone) {
     $guardian = User::factory()->create(['dni' => '99000101']);
     $entry = Enrollment::factory()->create(['guardian_dni' => $guardian->dni, 'guardian_phone' => $phone]);
     $this->withSession(['citizen_identity' => ['user_id' => $guardian->id, 'dni' => $guardian->dni]])->actingAs($guardian);
 
-    $this->travelTo(schoolDate('2026-12-13 23:59:59'));
+    $this->travelTo(schoolDate('2026-12-03 23:59:59'));
     $this->post(route('education.enrollment.submit', $entry), ['debt' => schoolPdf()])->assertForbidden();
-    $this->travelTo(schoolDate('2026-12-14 00:00:00'));
+    $this->travelTo(schoolDate('2026-12-04 00:00:00'));
 
     $this->post(route('education.enrollment.submit', $entry), [])->assertSessionHasErrors('debt');
     $this->post(route('education.enrollment.submit', $entry), ['debt' => schoolPdf(), 'contact_reviewed' => '1'])->assertSessionHasNoErrors();

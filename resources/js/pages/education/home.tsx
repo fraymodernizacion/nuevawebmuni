@@ -144,10 +144,10 @@ export default function Home({
                                 aria-hidden="true"
                             />
                             <time
-                                dateTime="2026-12-14"
+                                dateTime="2026-12-04"
                                 className="rounded-md bg-paper px-2.5 py-1 text-sm font-bold"
                             >
-                                14 dic 2026
+                                4 dic 2026
                             </time>
                         </div>
                         <h3 className="mt-3 text-xl font-bold">

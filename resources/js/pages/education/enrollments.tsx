@@ -84,7 +84,7 @@ export default function Enrollments({
                 <p className="panel mb-5">
                     {registrationsPaused
                         ? 'La recepción de nuevas preinscripciones está pausada.'
-                        : 'La preinscripción se habilita el 14 de diciembre de 2026.'}
+                        : 'La preinscripción se habilita el 4 de diciembre de 2026.'}
                 </p>
             )}
             {!enrollments.length && (

@@ -10,7 +10,7 @@ final class EducationCalendar
 
     public const string TIMEZONE = 'America/Argentina/Catamarca';
 
-    public const string PRE_ENROLLMENT = '2026-12-14 00:00:00';
+    public const string PRE_ENROLLMENT = '2026-12-04 00:00:00';
 
     public const string PAYMENT = '2027-02-15 00:00:00';
 
