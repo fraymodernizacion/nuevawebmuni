@@ -1,15 +1,16 @@
-import { Form, Head, Link, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
     ArrowRight,
     CalendarDays,
     ClipboardList,
     CreditCard,
     GraduationCap,
-    ShieldCheck,
 } from 'lucide-react';
-import { DebtHelp, Errors, Portal } from '@/components/education/Portal';
-import MiCatamarcaLogo from '@/components/mi-catamarca-logo';
-import { login as citizenLogin, logout } from '@/routes/citizen';
+import { DebtHelp, Portal } from '@/components/education/Portal';
+import {
+    TutorAccessPanel,
+    tutorActionClassName,
+} from '@/components/tutor-access-panel';
 import { index as schoolIndex, localLogin as login } from '@/routes/education';
 import { index as enrollment } from '@/routes/education/enrollment';
 
@@ -51,80 +52,23 @@ export default function Home({
                         próximo ciclo lectivo.
                     </p>
                 </div>
-                <div className="m-4 self-center rounded-2xl border border-white/20 bg-white/10 p-5 sm:m-7 sm:p-6">
-                    <div className="mb-4 flex items-center gap-2 font-bold">
-                        <ShieldCheck size={21} aria-hidden="true" /> Acceso para
-                        tutores
-                    </div>
+                <TutorAccessPanel
+                    procedure="escuela"
+                    returnUrl={schoolIndex.url()}
+                    signedIn={signedIn}
+                    miCatamarcaLogin={miCatamarcaLogin}
+                    localLogin={localLogin ? login.form() : undefined}
+                >
                     {canEnroll ? (
                         <Link
                             href={enrollment()}
-                            className="button bg-gold text-pine hover:bg-amber-200"
+                            className={tutorActionClassName}
                         >
                             Mis inscripciones{' '}
                             <ArrowRight size={19} aria-hidden="true" />
                         </Link>
-                    ) : signedIn ? (
-                        <Form
-                            {...logout.form()}
-                            className="grid gap-3"
-                            onSuccess={() => {
-                                router.clearHistory();
-                                router.visit(schoolIndex.url(), {
-                                    replace: true,
-                                });
-                            }}
-                        >
-                            <p className="text-sm leading-relaxed text-white/85">
-                                Cerrá tu sesión actual para ingresar como tutor.
-                            </p>
-                            <button
-                                type="submit"
-                                className="inline-flex min-h-11 w-fit items-center rounded-lg border border-white/45 px-4 font-bold text-white hover:bg-white/10"
-                            >
-                                Cerrar sesión
-                            </button>
-                        </Form>
-                    ) : miCatamarcaLogin ? (
-                        <a
-                            href={citizenLogin.url({
-                                query: { tramite: 'escuela' },
-                            })}
-                            className="button bg-gold text-pine hover:bg-amber-200"
-                        >
-                            <MiCatamarcaLogo />
-                            Ingresar con Mi Catamarca
-                            <ArrowRight size={19} aria-hidden="true" />
-                        </a>
-                    ) : localLogin ? (
-                        <Form {...login.form()} className="grid gap-3">
-                            {({ processing, errors }) => (
-                                <>
-                                    <p className="text-sm text-white/90">
-                                        Acceso de prueba para el tutor
-                                        autorizado.
-                                    </p>
-                                    <Errors errors={errors} />
-                                    <button
-                                        disabled={processing}
-                                        className="inline-flex min-h-11 items-center justify-between rounded-lg bg-gold px-4 font-bold text-pine hover:bg-amber-200"
-                                    >
-                                        Probar como tutor{' '}
-                                        <ArrowRight
-                                            size={19}
-                                            aria-hidden="true"
-                                        />
-                                    </button>
-                                </>
-                            )}
-                        </Form>
-                    ) : (
-                        <p className="text-sm leading-relaxed text-white/85">
-                            El acceso en línea estará disponible cuando la
-                            integración con Mi Catamarca esté habilitada.
-                        </p>
-                    )}
-                </div>
+                    ) : null}
+                </TutorAccessPanel>
             </section>
 
             <section className="mt-7" aria-labelledby="dates">

@@ -1,5 +1,6 @@
 import { Form, Head, Link, router, useForm } from '@inertiajs/react';
 import {
+    ArrowRight,
     CalendarDays,
     CheckCircle2,
     Copy,
@@ -18,12 +19,16 @@ import type {
     FamilyProfile,
     Locations,
 } from '@/components/colonies/registration-form';
-import MiCatamarcaLogo from '@/components/mi-catamarca-logo';
+import type { SavedColonyDraft } from '@/components/colonies/use-colony-draft';
 import type { ProcedureForm } from '@/components/procedure-fields';
+import {
+    TutorAccessPanel,
+    tutorActionClassName,
+} from '@/components/tutor-access-panel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { index as adminIndex } from '@/routes/admin/colonies';
-import { login as citizenLogin, portal } from '@/routes/citizen';
+import { portal } from '@/routes/citizen';
 import {
     clearRenewal,
     index,
@@ -47,6 +52,7 @@ type Props = {
     emergencyRelationships: string[];
     canRenew: boolean;
     canRegister: boolean;
+    signedIn: boolean;
     procedureForm: ProcedureForm;
     miCatamarcaLogin: boolean;
     localLogin: boolean;
@@ -58,6 +64,9 @@ type Props = {
         child: ChildProfile;
         location: string;
     } | null;
+    savedNewDraft: SavedColonyDraft | null;
+    savedRenewalDraft: SavedColonyDraft | null;
+    savedRenewalParticipants: number[];
     receipt: { reference: string; location: string; children: string[] } | null;
 };
 
@@ -226,8 +235,8 @@ function ReceiptPanel({
                     Preinscripción registrada
                 </h1>
                 <p className="text-sm text-muted-foreground">
-                    El municipio se pondrá en contacto para confirmar la
-                    inscripción.
+                    Guardá el número de comprobante. El municipio se pondrá en
+                    contacto para confirmar la inscripción.
                 </p>
             </header>
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-200 bg-teal-50 p-4 dark:border-teal-800 dark:bg-teal-950 print:bg-white">
@@ -305,16 +314,65 @@ export default function ColonyPublic({
     emergencyRelationships,
     canRenew,
     canRegister,
+    signedIn,
     procedureForm,
     miCatamarcaLogin,
     localLogin,
     verifiedTutor,
     previousParticipants,
     renewalDraft,
+    savedNewDraft,
+    savedRenewalDraft,
+    savedRenewalParticipants,
     receipt,
 }: Props) {
     const [mode, setMode] = useState<'new' | 'renew' | null>(null);
     const [renewalDnis, setRenewalDnis] = useState<RenewalDnis | null>(null);
+    const renewalHeading = useRef<HTMLHeadingElement>(null);
+    const renewalId = renewalDraft?.id;
+    const returning = previousParticipants.filter(
+        (participant) => !participant.registered,
+    );
+    const singleReturning = returning.length === 1 ? returning[0] : undefined;
+    const newActionLabel = savedNewDraft
+        ? 'Retomar inscripción'
+        : returning.length > 0
+          ? 'Inscribir a otro participante'
+          : 'Empezar inscripción';
+
+    useEffect(() => {
+        if (
+            !open ||
+            renewalId ||
+            !savedNewDraft ||
+            window.location.hash !== '#formulario-inscripcion'
+        ) {
+            return;
+        }
+
+        const frame = window.requestAnimationFrame(() => setMode('new'));
+
+        return () => window.cancelAnimationFrame(frame);
+    }, [open, renewalId, savedNewDraft]);
+
+    useEffect(() => {
+        if (!renewalId) {
+            return;
+        }
+
+        const frame = window.requestAnimationFrame(() => {
+            renewalHeading.current?.focus({ preventScroll: true });
+            renewalHeading.current?.scrollIntoView({ block: 'start' });
+        });
+
+        return () => window.cancelAnimationFrame(frame);
+    }, [renewalId]);
+
+    function startNewRegistration() {
+        setRenewalDnis(null);
+        setMode('new');
+    }
+
     const openLabel = open
         ? 'Inscripción abierta'
         : dates.registration_opens
@@ -359,43 +417,189 @@ export default function ColonyPublic({
             </header>
             <main>
                 {!receipt && (
-                    <section className="relative isolate overflow-hidden bg-[#0b3938] text-white print:hidden">
-                        <img
-                            src="/assets/colonias/portada.jpg"
-                            alt=""
-                            fetchPriority="high"
-                            className="absolute inset-0 -z-20 size-full object-cover object-center"
-                        />
-                        <div className="absolute inset-0 -z-10 bg-linear-to-r from-[#092e30] via-[#092e30]/85 to-[#092e30]/20" />
-                        <div className="mx-auto grid min-h-[24rem] max-w-6xl content-center gap-5 px-5 py-12 sm:px-8 sm:py-16">
-                            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[#f5d76c] px-4 py-1.5 text-sm font-semibold text-[#183436]">
-                                <Sun size={16} /> Temporada {year}
-                            </span>
-                            <h1 className="max-w-2xl text-5xl leading-[.94] font-bold tracking-tight sm:text-7xl">
-                                Colonias
-                                <br />
-                                de Verano
-                            </h1>
-                            <p className="max-w-sm text-base text-white/90 sm:text-lg">
-                                Juegos, deportes y actividades acuáticas para
-                                chicos y chicas de Fray Mamerto Esquiú.
-                            </p>
-                            <a
-                                href="#inscripcion"
-                                className="mt-1 w-fit rounded-lg bg-white px-5 py-3 text-sm font-bold text-[#173c3c] hover:bg-teal-50"
+                    <div className="mx-auto max-w-6xl px-5 pt-7 sm:px-8 sm:pt-10 print:hidden">
+                        <section className="relative isolate grid overflow-hidden rounded-3xl bg-pine text-white lg:grid-cols-[1.5fr_1fr]">
+                            <img
+                                src="/assets/colonias/portada.jpg"
+                                alt=""
+                                fetchPriority="high"
+                                className="absolute inset-0 -z-20 size-full object-cover object-center"
+                            />
+                            <div
+                                className="absolute inset-0 -z-10 bg-linear-to-r from-[#092e30]/95 via-[#092e30]/90 to-[#092e30]/65"
+                                aria-hidden="true"
+                            />
+                            <div className="px-6 pt-10 sm:px-10 lg:py-13">
+                                <p className="flex items-center gap-2 text-sm font-bold text-gold">
+                                    <Sun size={21} aria-hidden="true" />{' '}
+                                    Temporada {year}
+                                </p>
+                                <h1 className="mt-4 max-w-xl text-4xl leading-[.98] font-extrabold tracking-tight sm:text-6xl">
+                                    Colonias
+                                    <br />
+                                    de Verano
+                                </h1>
+                                <p className="mt-6 max-w-md text-lg leading-relaxed text-white/85">
+                                    Juegos, deportes y actividades acuáticas
+                                    para chicos y chicas de Fray Mamerto Esquiú.
+                                </p>
+                            </div>
+                            <TutorAccessPanel
+                                procedure="colonias"
+                                returnUrl={index.url()}
+                                signedIn={signedIn}
+                                miCatamarcaLogin={miCatamarcaLogin}
+                                description={
+                                    open &&
+                                    !canRegister &&
+                                    !signedIn &&
+                                    miCatamarcaLogin
+                                        ? 'Ingresá con la cuenta de Mi Catamarca de la persona responsable para inscribir o reinscribir.'
+                                        : undefined
+                                }
+                                instructions={
+                                    open &&
+                                    !canRegister &&
+                                    !signedIn &&
+                                    miCatamarcaLogin ? (
+                                        <details className="mt-3 text-sm text-white/85">
+                                            <summary className="cursor-pointer font-semibold">
+                                                Qué pasa después de ingresar
+                                            </summary>
+                                            <ol className="mt-2 grid list-decimal gap-1 pl-5">
+                                                <li>
+                                                    Reinscribí a un participante
+                                                    del año pasado o empezá una
+                                                    inscripción nueva.
+                                                </li>
+                                                <li>
+                                                    Elegí la sede, completá los
+                                                    datos y revisá las
+                                                    autorizaciones.
+                                                </li>
+                                                <li>
+                                                    Enviá la preinscripción y
+                                                    guardá el número de
+                                                    comprobante.
+                                                </li>
+                                            </ol>
+                                        </details>
+                                    ) : undefined
+                                }
+                                localLogin={
+                                    localLogin ? loginLocally.form() : undefined
+                                }
                             >
-                                {open
-                                    ? 'Empezar inscripción'
-                                    : 'Consultar inscripción'}
-                            </a>
-                        </div>
-                    </section>
+                                {!open ? (
+                                    <div className="grid gap-3">
+                                        <p className="text-sm text-white/85">
+                                            {openLabel}
+                                        </p>
+                                        <a
+                                            href="#fechas-inscripcion"
+                                            className={tutorActionClassName}
+                                        >
+                                            Consultar fechas
+                                            <ArrowRight
+                                                size={19}
+                                                aria-hidden="true"
+                                            />
+                                        </a>
+                                    </div>
+                                ) : canRegister ? (
+                                    <div className="grid gap-3">
+                                        {!renewalDraft && singleReturning && (
+                                            <Form
+                                                {...verifyRenewal.form()}
+                                                options={{
+                                                    preserveScroll: true,
+                                                }}
+                                            >
+                                                {({ processing }) => (
+                                                    <>
+                                                        <input
+                                                            type="hidden"
+                                                            name="registration"
+                                                            value={
+                                                                singleReturning.id
+                                                            }
+                                                        />
+                                                        <button
+                                                            type="submit"
+                                                            disabled={
+                                                                processing
+                                                            }
+                                                            className={
+                                                                tutorActionClassName
+                                                            }
+                                                        >
+                                                            {savedRenewalParticipants.includes(
+                                                                singleReturning.id,
+                                                            )
+                                                                ? 'Retomar reinscripción de'
+                                                                : 'Reinscribir a'}{' '}
+                                                            {
+                                                                singleReturning.name
+                                                            }
+                                                            <ArrowRight
+                                                                size={19}
+                                                                aria-hidden="true"
+                                                            />
+                                                        </button>
+                                                    </>
+                                                )}
+                                            </Form>
+                                        )}
+                                        {!renewalDraft &&
+                                            returning.length > 1 && (
+                                                <a
+                                                    href="#inscripcion"
+                                                    className={
+                                                        tutorActionClassName
+                                                    }
+                                                >
+                                                    Elegir participante para
+                                                    reinscribir
+                                                    <ArrowRight
+                                                        size={19}
+                                                        aria-hidden="true"
+                                                    />
+                                                </a>
+                                            )}
+                                        <a
+                                            href={
+                                                renewalDraft
+                                                    ? '#inscripcion'
+                                                    : '#formulario-inscripcion'
+                                            }
+                                            className={
+                                                renewalDraft ||
+                                                returning.length === 0
+                                                    ? tutorActionClassName
+                                                    : 'inline-flex min-h-11 w-fit items-center gap-2 rounded-lg px-2 text-sm font-bold text-white underline underline-offset-4 hover:text-gold'
+                                            }
+                                            onClick={
+                                                renewalDraft
+                                                    ? undefined
+                                                    : startNewRegistration
+                                            }
+                                        >
+                                            {renewalDraft
+                                                ? 'Continuar reinscripción'
+                                                : newActionLabel}
+                                            <ArrowRight
+                                                size={19}
+                                                aria-hidden="true"
+                                            />
+                                        </a>
+                                    </div>
+                                ) : null}
+                            </TutorAccessPanel>
+                        </section>
+                    </div>
                 )}
 
-                <section
-                    id={open && !receipt ? undefined : 'inscripcion'}
-                    className="mx-auto grid max-w-6xl scroll-mt-4 gap-6 px-5 py-8 sm:px-8 sm:py-12 print:block print:p-0"
-                >
+                <section className="mx-auto grid max-w-6xl scroll-mt-4 gap-6 px-5 py-8 sm:px-8 sm:py-12 print:block print:p-0">
                     {receipt ? (
                         <ReceiptPanel
                             receipt={receipt}
@@ -409,7 +613,11 @@ export default function ColonyPublic({
                                     Hola, {verifiedTutor.guardianName}
                                 </h2>
                             )}
-                            <div className="grid gap-4 md:grid-cols-[.95fr_1.05fr]">
+                            <div
+                                id="fechas-inscripcion"
+                                tabIndex={-1}
+                                className="grid scroll-mt-4 gap-4 outline-none md:grid-cols-[.95fr_1.05fr]"
+                            >
                                 <div className="rounded-xl border border-[#e2ded3] bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
                                     <div className="flex gap-3">
                                         <CalendarDays className="mt-0.5 size-5 shrink-0 text-teal-700 dark:text-teal-300" />
@@ -466,11 +674,16 @@ export default function ColonyPublic({
                             {open && renewalDraft && (
                                 <section
                                     id="inscripcion"
-                                    className="grid scroll-mt-4 gap-5 rounded-xl border bg-card p-5 text-card-foreground sm:p-7"
+                                    tabIndex={-1}
+                                    className="grid scroll-mt-4 gap-5 rounded-xl border bg-card p-5 text-card-foreground outline-none sm:p-7"
                                 >
                                     <div className="flex flex-wrap items-start justify-between gap-3">
                                         <div>
-                                            <h2 className="text-xl font-bold">
+                                            <h2
+                                                ref={renewalHeading}
+                                                tabIndex={-1}
+                                                className="scroll-mt-4 text-xl font-bold outline-none"
+                                            >
                                                 Revisá tu ficha de reinscripción
                                             </h2>
                                             <p className="mt-1 text-sm text-muted-foreground">
@@ -496,6 +709,12 @@ export default function ColonyPublic({
                                                 ? renewalDraft.id
                                                 : undefined
                                         }
+                                        draftParticipant={
+                                            verifiedTutor
+                                                ? renewalDraft.id
+                                                : undefined
+                                        }
+                                        savedDraft={savedRenewalDraft}
                                         locations={locations}
                                         localities={localities}
                                         emergencyRelationships={
@@ -520,50 +739,11 @@ export default function ColonyPublic({
                                     />
                                 </section>
                             )}
-                            {open && !canRegister && (
-                                <section
-                                    id="inscripcion"
-                                    className="grid justify-items-start gap-3 rounded-xl border bg-card p-5 text-card-foreground sm:p-7"
-                                >
-                                    <h2 className="text-xl font-bold">
-                                        Acceso con Mi Catamarca
-                                    </h2>
-                                    {miCatamarcaLogin ? (
-                                        <Button asChild>
-                                            <a
-                                                href={citizenLogin.url({
-                                                    query: {
-                                                        tramite: 'colonias',
-                                                    },
-                                                })}
-                                            >
-                                                <MiCatamarcaLogo />
-                                                Ingresar con Mi Catamarca
-                                            </a>
-                                        </Button>
-                                    ) : localLogin ? (
-                                        <Form {...loginLocally.form()}>
-                                            {({ processing }) => (
-                                                <Button
-                                                    type="submit"
-                                                    disabled={processing}
-                                                >
-                                                    Probar como tutor
-                                                </Button>
-                                            )}
-                                        </Form>
-                                    ) : (
-                                        <p className="text-sm text-muted-foreground">
-                                            El acceso en línea estará disponible
-                                            cuando se habilite Mi Catamarca.
-                                        </p>
-                                    )}
-                                </section>
-                            )}
                             {open && canRegister && !renewalDraft && (
                                 <div
                                     id="inscripcion"
-                                    className="scroll-mt-4 rounded-xl border bg-card p-5 text-card-foreground sm:p-7"
+                                    tabIndex={-1}
+                                    className="scroll-mt-4 rounded-xl border bg-card p-5 text-card-foreground outline-none sm:p-7"
                                 >
                                     {verifiedTutor && (
                                         <div className="mb-5 grid gap-3">
@@ -573,10 +753,12 @@ export default function ColonyPublic({
                                             {previousParticipants.length ===
                                             0 ? (
                                                 <p className="text-sm text-muted-foreground">
-                                                    No hay fichas del año
-                                                    anterior vinculadas a tu
-                                                    cuenta. Podés iniciar una
-                                                    inscripción.
+                                                    Esta cuenta no tiene fichas
+                                                    del año anterior. Si
+                                                    esperabas encontrar una,
+                                                    consultá con la
+                                                    Municipalidad para verificar
+                                                    la cuenta vinculada.
                                                 </p>
                                             ) : (
                                                 <ul className="grid gap-2">
@@ -603,6 +785,9 @@ export default function ColonyPublic({
                                                                 ) : (
                                                                     <Form
                                                                         {...verifyRenewal.form()}
+                                                                        options={{
+                                                                            preserveScroll: true,
+                                                                        }}
                                                                     >
                                                                         {({
                                                                             processing,
@@ -622,8 +807,11 @@ export default function ColonyPublic({
                                                                                         processing
                                                                                     }
                                                                                 >
-                                                                                    Reinscribir
-                                                                                    a{' '}
+                                                                                    {savedRenewalParticipants.includes(
+                                                                                        participant.id,
+                                                                                    )
+                                                                                        ? 'Retomar reinscripción de'
+                                                                                        : 'Reinscribir a'}{' '}
                                                                                     {
                                                                                         participant.name
                                                                                     }
@@ -648,12 +836,11 @@ export default function ColonyPublic({
                                                     ? 'default'
                                                     : 'outline'
                                             }
-                                            onClick={() => {
-                                                setRenewalDnis(null);
-                                                setMode('new');
-                                            }}
+                                            onClick={startNewRegistration}
                                         >
-                                            Nueva inscripción
+                                            {savedNewDraft
+                                                ? 'Retomar inscripción'
+                                                : 'Nueva inscripción'}
                                         </Button>
                                         {canRenew && !verifiedTutor && (
                                             <Button
@@ -670,47 +857,65 @@ export default function ColonyPublic({
                                             </Button>
                                         )}
                                     </div>
-                                    {mode === 'renew' && !renewalDnis && (
-                                        <RenewalStart
-                                            onContinue={setRenewalDnis}
-                                        />
-                                    )}
-                                    {(mode === 'new' ||
-                                        (mode === 'renew' && renewalDnis)) && (
-                                        <RegistrationForm
-                                            procedureForm={procedureForm}
-                                            key={mode}
-                                            locations={locations}
-                                            localities={localities}
-                                            emergencyRelationships={
-                                                emergencyRelationships
-                                            }
-                                            family={
-                                                verifiedTutor ??
-                                                (renewalDnis?.guardianDni
-                                                    ? {
-                                                          guardianDni:
-                                                              renewalDnis.guardianDni,
-                                                      }
-                                                    : undefined)
-                                            }
-                                            verifiedGuardian={
-                                                verifiedTutor !== null
-                                            }
-                                            childrenProfiles={
-                                                renewalDnis?.participantDni
-                                                    ? [
-                                                          {
-                                                              childDni:
-                                                                  renewalDnis.participantDni,
-                                                          },
-                                                      ]
-                                                    : undefined
-                                            }
-                                            startsOn={dates.starts_on}
-                                            ageRange={ageRange}
-                                        />
-                                    )}
+                                    <div
+                                        id="formulario-inscripcion"
+                                        tabIndex={-1}
+                                        className="scroll-mt-4 outline-none"
+                                    >
+                                        {mode === 'renew' && !renewalDnis && (
+                                            <RenewalStart
+                                                onContinue={setRenewalDnis}
+                                            />
+                                        )}
+                                        {(mode === 'new' ||
+                                            (mode === 'renew' &&
+                                                renewalDnis)) && (
+                                            <RegistrationForm
+                                                procedureForm={procedureForm}
+                                                key={mode}
+                                                draftParticipant={
+                                                    verifiedTutor &&
+                                                    mode === 'new'
+                                                        ? 0
+                                                        : undefined
+                                                }
+                                                savedDraft={
+                                                    mode === 'new'
+                                                        ? savedNewDraft
+                                                        : null
+                                                }
+                                                locations={locations}
+                                                localities={localities}
+                                                emergencyRelationships={
+                                                    emergencyRelationships
+                                                }
+                                                family={
+                                                    verifiedTutor ??
+                                                    (renewalDnis?.guardianDni
+                                                        ? {
+                                                              guardianDni:
+                                                                  renewalDnis.guardianDni,
+                                                          }
+                                                        : undefined)
+                                                }
+                                                verifiedGuardian={
+                                                    verifiedTutor !== null
+                                                }
+                                                childrenProfiles={
+                                                    renewalDnis?.participantDni
+                                                        ? [
+                                                              {
+                                                                  childDni:
+                                                                      renewalDnis.participantDni,
+                                                              },
+                                                          ]
+                                                        : undefined
+                                                }
+                                                startsOn={dates.starts_on}
+                                                ageRange={ageRange}
+                                            />
+                                        )}
+                                    </div>
                                 </div>
                             )}
                             <div className="grid gap-4 sm:grid-cols-2">

@@ -20,6 +20,7 @@ class UserModules
             'inventory_movements' => 'Movimientos de inventario',
             'route_planning' => 'Planificación de recorridos',
             'colonies_management' => 'Colonias de verano',
+            'colonies_attendance' => 'Colonias — Escáner de asistencia',
             'education_management' => 'Escuela Municipal — Secretaría',
             'user_management' => 'Gestión de usuarios',
         ];

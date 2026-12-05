@@ -45,7 +45,7 @@ class UpdateManagedUserRequest extends FormRequest
             'dni' => ['nullable', 'digits_between:7,9', Rule::unique(User::class)->ignore($managedUserId)],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)->ignore($managedUserId)],
             'password' => ['nullable', 'string', 'min:8'],
-            'role' => ['required', Rule::in(['superadmin', 'admin', 'operator', 'crew', 'intake_department', 'warehouse_manager'])],
+            'role' => ['required', Rule::in(['superadmin', 'admin', 'operator', 'crew', 'intake_department', 'warehouse_manager', 'colony_instructor'])],
             'active' => ['boolean'],
             'module_permissions' => ['array'],
             'module_permissions.*' => ['boolean'],

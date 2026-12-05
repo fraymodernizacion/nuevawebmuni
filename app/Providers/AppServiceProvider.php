@@ -51,6 +51,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-procedure-catalog', fn (User $user): bool => $user->active && ($user->role === 'admin' || $user->isSuperAdmin()));
 
         Gate::define('manage-colonies', fn (User $user): bool => $user->active && $user->hasAnyModulePermission(['colonies_management']));
+        Gate::define('scan-colony-attendance', fn (User $user): bool => $user->active
+            && $user->role !== 'citizen'
+            && $user->hasAnyModulePermission(['colonies_attendance', 'colonies_management']));
 
         Gate::define('manage-education', fn (User $user): bool => $user->active && $user->hasAnyModulePermission(['education_management']));
         Gate::define('use-citizen-identity', fn (User $user): bool => $user->active

@@ -59,10 +59,10 @@ class ProcedureCatalog
     }
 
     /** @return array{version: int, fields: list<array>, answers: array<string, string|null>}|null */
-    public function submission(string $key, Request $request): ?array
+    public function submission(string $key, Request $request, bool $requirePublished = true): ?array
     {
         $procedure = $this->get($key);
-        abort_unless($procedure['status'] === 'published', 403);
+        abort_if($requirePublished && $procedure['status'] !== 'published', 403);
 
         $form = $procedure['form'];
         if ($form['fields'] === [] && ! $request->has('procedureFormVersion')) {

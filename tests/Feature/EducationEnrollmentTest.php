@@ -111,7 +111,7 @@ it('validates new school applications before saving the enrollment or its receip
         'student_dni' => '991002019',
         'guardian_phone' => '123456',
         'level' => '',
-        'debt' => UploadedFile::fake()->create('grande.pdf', 4097, 'application/pdf'),
+        'debt' => UploadedFile::fake()->create('grande.pdf', 20481, 'application/pdf'),
     ])->assertSessionHasErrors(['student_dni', 'guardian_phone', 'level', 'debt']);
     $this->assertDatabaseCount('enrollments', 0);
     expect(Storage::disk('local')->allFiles())->toBeEmpty();
@@ -173,23 +173,118 @@ it('preserves modality for continuing students and identifies missing assignment
     $this->assertDatabaseCount('modality_quotas', 0);
 });
 
+it('lets only education staff review the current payment and keeps a history through corrections', function () {
+    $staff = User::factory()->create(['name' => 'Secretaría de prueba', 'module_permissions' => ['education_management' => true]]);
+    $guardian = User::factory()->create(['dni' => '99000106', 'role' => 'citizen']);
+    $entry = Enrollment::factory()->create(['guardian_dni' => $guardian->dni]);
+    $entry->forceFill(['submitted_at' => schoolDate('2026-12-14')])->save();
+    $this->travelTo(schoolDate('2027-02-15 10:00'));
+    $this->withSession(['citizen_identity' => ['user_id' => $guardian->id, 'dni' => $guardian->dni]])->actingAs($guardian);
+    $upload = route('education.enrollment.payment', $entry);
+    $review = route('education.secretary.review-payment', $entry);
+    $this->post($upload, ['payment' => schoolPdf()])->assertSessionHasNoErrors();
+    $entry->refresh();
+    $firstVersion = $entry->paymentDocumentVersion();
+    $firstPath = $entry->payment_path;
+    $correction = ['decision' => Enrollment::PAYMENT_CORRECTION, 'payment_version' => $firstVersion];
+    $this->post($review, [...$correction, 'reason' => 'Subí una foto legible.'])->assertForbidden();
+    $this->actingAs($staff)->post($review, $correction)->assertSessionHasErrors('reason');
+    $this->post($review, [...$correction, 'reason' => 'Subí una foto legible.'])->assertSessionHasNoErrors();
+
+    $this->assertDatabaseHas('enrollment_payment_reviews', [
+        'enrollment_id' => $entry->id, 'reviewer_id' => $staff->id, 'reviewer_name' => $staff->name,
+        'decision' => Enrollment::PAYMENT_CORRECTION, 'payment_version' => $firstVersion,
+    ]);
+    $approval = ['decision' => Enrollment::PAYMENT_APPROVED, 'payment_version' => $firstVersion];
+    $this->post($review, $approval)->assertSessionHasErrors('decision');
+
+    $this->actingAs($guardian)->get(route('education.enrollment.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('enrollments.0.paymentReviewStatus', Enrollment::PAYMENT_CORRECTION)
+            ->where('enrollments.0.paymentReviewReason', 'Subí una foto legible.')
+            ->missing('enrollments.0.paymentReviews')
+            ->missing('enrollments.0.paymentVersion'));
+    $this->post($upload, ['payment' => schoolPdf()])->assertSessionHasNoErrors();
+    $entry->refresh();
+    expect($entry->payment_review_status)->toBeNull()->and($entry->payment_review_reason)->toBeNull();
+    Storage::disk('local')->assertMissing($firstPath);
+    $this->actingAs($staff)->post($review, $approval)->assertSessionHasErrors('payment_version');
+    $this->post($review, [...$approval, 'payment_version' => $entry->paymentDocumentVersion()])
+        ->assertSessionHasNoErrors();
+    $this->get(route('education.secretary.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('enrollments.data.0.paymentReviewStatus', Enrollment::PAYMENT_APPROVED)
+            ->has('enrollments.data.0.paymentReviews', 2)
+            ->where('enrollments.data.0.paymentReviews.0.reviewer', $staff->name)
+            ->where('enrollments.data.0.paymentReviews.0.date', '15/02/2027 10:00')
+            ->where('enrollments.data.0.paymentReviews.1.reason', 'Subí una foto legible.'));
+    $this->actingAs($guardian)->post($upload, ['payment' => schoolPdf()])->assertSessionHasErrors('payment');
+    expect($entry->refresh()->payment_review_status)->toBe(Enrollment::PAYMENT_APPROVED);
+    Storage::disk('local')->assertExists($entry->payment_path);
+    expect(Storage::disk('local')->allFiles())->toHaveCount(1);
+});
+
 it('lets authorized secretaries enter a presential application', function () {
     $staff = User::factory()->create(['dni' => '99000107', 'module_permissions' => ['education_management' => true]]);
     $this->actingAs($staff)->travelTo(schoolDate('2026-12-14'));
-    $this->get(route('education.secretary.index'))->assertOk();
+    DB::table('portal_procedures')->where('key', 'escuela')->update([
+        'status' => 'paused',
+        'form_version' => 2,
+        'published_fields' => json_encode([[
+            'id' => 'notes', 'label' => 'Observaciones', 'help' => null, 'kind' => 'textarea', 'required' => true,
+        ]], JSON_THROW_ON_ERROR),
+    ]);
+    $this->get(route('education.secretary.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('preOpen', true)
+        ->where('procedureForm.fields.0.label', 'Observaciones'));
     $data = [
         'student_name' => 'Estudiante de prueba',
         'student_dni' => '99100203',
         'guardian_dni' => '99000120',
         'guardian_phone' => '3834000000',
         'level' => 'secundario',
-        'grade' => 1,
+        'grade' => 2,
+        'division' => 'B',
+        'modality' => 'AGRO',
+        'prior_reference' => 'P-2026-001',
+        'alternate_guardian_dni' => '99000121',
+        'contact' => [
+            'student' => ['birth_date' => '2015-08-10', 'address' => 'Domicilio de prueba'],
+            'guardian' => ['name' => 'Tutora de prueba', 'email' => 'tutora@example.test'],
+            'alternate_guardian' => ['name' => 'Tutor suplente', 'phone' => '3834000002'],
+        ],
+        'procedureFormVersion' => 2,
+        'answers' => ['notes' => 'Observación registrada'],
     ];
     $this->post(route('education.secretary.store'), [
         ...$data, 'guardian_dni' => '9900012X', 'debt' => schoolPdf(),
     ])->assertSessionHasErrors('guardian_dni');
-    $this->post(route('education.secretary.store'), [...$data, 'debt' => schoolPdf()])->assertSessionHasNoErrors();
-    $this->assertDatabaseHas('enrollments', ['guardian_dni' => '99000120', 'source' => 'presential']);
+    $this->post(route('education.secretary.store'), [
+        ...$data, 'debt' => schoolPdf(), 'payment' => UploadedFile::fake()->create('pago.pdf', 20481, 'application/pdf'),
+    ])->assertSessionHasErrors('payment');
+
+    $attachments = [
+        'debt' => UploadedFile::fake()->create('libre-deuda.pdf', 20480, 'application/pdf'),
+        'payment' => UploadedFile::fake()->create('pago.pdf', 20480, 'application/pdf'),
+    ];
+    $this->post(route('education.secretary.store'), [...$data, ...$attachments, 'answers' => []])
+        ->assertSessionHasErrors('answers.notes');
+    $this->post(route('education.secretary.store'), [...$data, ...$attachments])->assertSessionHasNoErrors();
+
+    $entry = Enrollment::query()->where('student_dni', $data['student_dni'])->sole();
+    expect($entry->source)->toBe('presential')
+        ->and($entry->guardian_dni)->toBe('99000120')
+        ->and($entry->alternate_guardian_dni)->toBe('99000121')
+        ->and($entry->division)->toBe('B')
+        ->and($entry->modality)->toBe('AGRO')
+        ->and($entry->prior_reference)->toBe('P-2026-001')
+        ->and($entry->contact_profile['student']['birth_date'])->toBe('2015-08-10')
+        ->and($entry->contact_profile['guardian']['phone'])->toBe('3834000000')
+        ->and($entry->contact_profile['alternate_guardian']['name'])->toBe('Tutor suplente')
+        ->and($entry->portal_form['answers']['notes'])->toBe('Observación registrada');
+    Storage::disk('local')->assertExists([$entry->debt_path, $entry->payment_path]);
+    $this->post(route('education.secretary.store'), [...$data, ...$attachments])->assertSessionHasErrors('student_dni');
+    expect(Storage::disk('local')->allFiles())->toHaveCount(2);
 });
 
 it('only simulates the configured tutor in the local environment', function () {

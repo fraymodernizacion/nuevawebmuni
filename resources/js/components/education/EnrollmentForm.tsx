@@ -4,6 +4,7 @@ import { ProcedureFields } from '@/components/procedure-fields';
 import type { ProcedureForm } from '@/components/procedure-fields';
 import { store as enroll } from '@/routes/education/enrollment';
 import { store as enrollInPerson } from '@/routes/education/secretary';
+import { ContactInput, contactGroups } from './ContactReview';
 import { DebtHelp, Errors } from './Portal';
 
 export type Grades = Record<string, number[]>;
@@ -43,9 +44,11 @@ function DniField({ name, label }: { name: string; label: string }) {
 export function DocumentField({
     name,
     label,
+    required = true,
 }: {
     name: string;
     label: string;
+    required?: boolean;
 }) {
     return (
         <label className="block text-sm font-bold">
@@ -62,8 +65,8 @@ export function DocumentField({
 
                     if (file && !/\.(pdf|jpe?g|png)$/i.test(file.name)) {
                         error = 'Seleccioná un archivo PDF, JPG o PNG.';
-                    } else if (file && file.size > 4 * 1024 * 1024) {
-                        error = 'El archivo debe pesar como máximo 4 MB.';
+                    } else if (file && file.size > 20 * 1024 * 1024) {
+                        error = 'El archivo debe pesar como máximo 20 MB.';
                     }
 
                     input.setCustomValidity(error);
@@ -72,10 +75,10 @@ export function DocumentField({
                         input.reportValidity();
                     }
                 }}
-                required
+                required={required}
             />
             <span className="mt-1 block font-normal text-pine/75">
-                PDF, JPG o PNG de hasta 4 MB.
+                PDF, JPG o PNG de hasta 20 MB.
             </span>
         </label>
     );
@@ -85,19 +88,27 @@ export function EnrollmentForm({
     grades,
     inPerson = false,
     procedureForm,
+    modalities,
 }: {
     grades: Grades;
     inPerson?: boolean;
     procedureForm?: ProcedureForm;
+    modalities?: Record<string, string>;
 }) {
     const [level, setLevel] = useState('');
+    const [grade, setGrade] = useState('');
+    const [hasAlternateGuardian, setHasAlternateGuardian] = useState(false);
 
     return (
         <Form
             {...(inPerson ? enrollInPerson.form() : enroll.form())}
             className="grid gap-4"
             resetOnSuccess
-            onSuccess={() => setLevel('')}
+            onSuccess={() => {
+                setLevel('');
+                setGrade('');
+                setHasAlternateGuardian(false);
+            }}
         >
             {({ errors, processing, progress }) => (
                 <>
@@ -139,9 +150,10 @@ export function EnrollmentForm({
                                 className="field"
                                 name="level"
                                 value={level}
-                                onChange={(event) =>
-                                    setLevel(event.target.value)
-                                }
+                                onChange={(event) => {
+                                    setLevel(event.target.value);
+                                    setGrade('');
+                                }}
                                 required
                             >
                                 <option value="" disabled>
@@ -159,10 +171,12 @@ export function EnrollmentForm({
                         <label className="text-sm font-bold">
                             Curso 2027
                             <select
-                                key={level}
                                 className="field"
                                 name="grade"
-                                defaultValue=""
+                                value={grade}
+                                onChange={(event) =>
+                                    setGrade(event.target.value)
+                                }
                                 disabled={!level}
                                 required
                             >
@@ -178,8 +192,120 @@ export function EnrollmentForm({
                                 ))}
                             </select>
                         </label>
+                        {inPerson && (
+                            <>
+                                <label className="text-sm font-bold">
+                                    División (opcional)
+                                    <input
+                                        name="division"
+                                        className="field"
+                                        maxLength={12}
+                                    />
+                                </label>
+                                <label className="text-sm font-bold">
+                                    Referencia anterior (opcional)
+                                    <input
+                                        name="prior_reference"
+                                        className="field"
+                                        maxLength={100}
+                                    />
+                                </label>
+                                {level === 'secundario' &&
+                                    Number(grade) > 1 && (
+                                        <label className="text-sm font-bold">
+                                            Modalidad de continuidad (opcional)
+                                            <select
+                                                name="modality"
+                                                className="field"
+                                                defaultValue=""
+                                            >
+                                                <option value="">
+                                                    Pendiente de asignación
+                                                </option>
+                                                {Object.entries(
+                                                    modalities ?? {},
+                                                ).map(([code, label]) => (
+                                                    <option
+                                                        key={code}
+                                                        value={code}
+                                                    >
+                                                        {label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </label>
+                                    )}
+                            </>
+                        )}
                     </div>
-                    <DocumentField name="debt" label="Libre Deuda 2026" />
+                    {inPerson && (
+                        <div className="grid gap-4">
+                            <label className="flex items-center gap-2 text-sm font-bold">
+                                <input
+                                    type="checkbox"
+                                    checked={hasAlternateGuardian}
+                                    onChange={(event) =>
+                                        setHasAlternateGuardian(
+                                            event.target.checked,
+                                        )
+                                    }
+                                    className="size-4 accent-leaf"
+                                />
+                                Agregar segundo tutor
+                            </label>
+                            {contactGroups
+                                .filter(
+                                    ({ key }) =>
+                                        key !== 'alternate_guardian' ||
+                                        hasAlternateGuardian,
+                                )
+                                .map(({ key, label, fields }) => (
+                                    <fieldset
+                                        key={key}
+                                        className="grid gap-3 rounded-lg border border-pine/15 p-3 sm:grid-cols-2"
+                                    >
+                                        <legend className="px-1 text-sm font-bold">
+                                            {label} · Datos de contacto
+                                        </legend>
+                                        {key === 'alternate_guardian' && (
+                                            <DniField
+                                                name="alternate_guardian_dni"
+                                                label="DNI del segundo tutor"
+                                            />
+                                        )}
+                                        {fields
+                                            .filter(
+                                                (field) =>
+                                                    !(
+                                                        key === 'student' &&
+                                                        field === 'name'
+                                                    ) &&
+                                                    !(
+                                                        key === 'guardian' &&
+                                                        field === 'phone'
+                                                    ),
+                                            )
+                                            .map((field) => (
+                                                <ContactInput
+                                                    key={field}
+                                                    group={key}
+                                                    field={field}
+                                                />
+                                            ))}
+                                    </fieldset>
+                                ))}
+                        </div>
+                    )}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <DocumentField name="debt" label="Libre Deuda 2026" />
+                        {inPerson && (
+                            <DocumentField
+                                name="payment"
+                                label="Comprobante de pago (opcional)"
+                                required={false}
+                            />
+                        )}
+                    </div>
                     {procedureForm && (
                         <ProcedureFields form={procedureForm} errors={errors} />
                     )}

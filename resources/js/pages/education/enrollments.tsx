@@ -7,6 +7,8 @@ import {
     EnrollmentForm,
 } from '@/components/education/EnrollmentForm';
 import type { Grades } from '@/components/education/EnrollmentForm';
+import { EnrollmentStatus } from '@/components/education/EnrollmentStatus';
+import type { PaymentReviewStatus } from '@/components/education/EnrollmentStatus';
 import { DebtHelp, Errors, Portal } from '@/components/education/Portal';
 import { ProcedureFields } from '@/components/procedure-fields';
 import type {
@@ -28,6 +30,8 @@ export type Enrollment = {
     grade: number | null;
     preRegistered: boolean;
     paymentUploaded: boolean;
+    paymentReviewStatus: PaymentReviewStatus;
+    paymentReviewReason: string | null;
     firstYear: boolean;
     academicReview: boolean;
     modality: string | null;
@@ -152,11 +156,11 @@ function StudentCard({
                         {entry.modality && ` · ${entry.modality}`}
                     </p>
                 </div>
-                <span className="rounded-lg bg-paper px-3 py-1 text-sm font-bold">
-                    {entry.preRegistered
-                        ? 'Preinscripción recibida'
-                        : 'Preinscripción pendiente'}
-                </span>
+                <EnrollmentStatus
+                    received={entry.preRegistered}
+                    paid={entry.paymentUploaded}
+                    paymentReviewStatus={entry.paymentReviewStatus}
+                />
             </div>
             {entry.academicReview && (
                 <p className="rounded-lg bg-amber-50 p-3 text-sm font-semibold text-amber-950">
@@ -199,6 +203,16 @@ function StudentCard({
             )}
             {entry.preRegistered && (
                 <>
+                    {entry.paymentReviewStatus === 'correction_requested' && (
+                        <div className="rounded-lg border border-orange-400 bg-orange-50 p-4 text-sm text-orange-950">
+                            <p className="font-bold">
+                                Secretaría pidió corregir el comprobante
+                            </p>
+                            <p className="mt-1 wrap-anywhere whitespace-pre-wrap">
+                                {entry.paymentReviewReason}
+                            </p>
+                        </div>
+                    )}
                     <p className="text-sm break-all text-pine/80">
                         Número de trámite {entry.reference}
                     </p>
@@ -225,37 +239,41 @@ function StudentCard({
                             </a>
                         )}
                     </div>
-                    {!paymentOpen && (
+                    {!paymentOpen && !entry.paymentUploaded && (
                         <p className="rounded-lg bg-paper p-3 text-sm">
                             La carga del comprobante se habilita el 15 de
                             febrero de 2027 a las 00:00, hora de Catamarca.
                         </p>
                     )}
-                    {paymentOpen && (
-                        <Form
-                            {...payment.form(target)}
-                            className="grid gap-3"
-                            resetOnSuccess
-                        >
-                            {({ errors, processing }) => (
-                                <>
-                                    <DocumentField
-                                        name="payment"
-                                        label="Comprobante de pago de inscripción 2027"
-                                    />
-                                    <Errors errors={errors} />
-                                    <button
-                                        className="button-outline justify-self-start"
-                                        disabled={processing}
-                                    >
-                                        {entry.paymentUploaded
-                                            ? 'Reemplazar comprobante'
-                                            : 'Adjuntar comprobante'}
-                                    </button>
-                                </>
-                            )}
-                        </Form>
-                    )}
+                    {paymentOpen &&
+                        entry.paymentReviewStatus !== 'approved' && (
+                            <Form
+                                {...payment.form(target)}
+                                className="grid gap-3"
+                                resetOnSuccess
+                            >
+                                {({ errors, processing }) => (
+                                    <>
+                                        <DocumentField
+                                            name="payment"
+                                            label="Comprobante de pago de inscripción 2027"
+                                        />
+                                        <Errors errors={errors} />
+                                        <button
+                                            className="button-outline justify-self-start"
+                                            disabled={processing}
+                                        >
+                                            {entry.paymentReviewStatus ===
+                                            'correction_requested'
+                                                ? 'Subir comprobante corregido'
+                                                : entry.paymentUploaded
+                                                  ? 'Reemplazar comprobante'
+                                                  : 'Adjuntar comprobante'}
+                                        </button>
+                                    </>
+                                )}
+                            </Form>
+                        )}
                     {paymentOpen &&
                         entry.paymentUploaded &&
                         entry.firstYear &&

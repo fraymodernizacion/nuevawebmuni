@@ -97,6 +97,28 @@ test('superadmin can update user permissions and password remains optional', fun
         ->and($user->dni)->toBe('28111222');
 });
 
+test('user management creates and revokes the exclusive colony scanner permission', function () {
+    $superadmin = User::factory()->superAdmin()->create();
+    $data = [
+        'name' => 'Tallerista de prueba',
+        'username' => 'tallerista.prueba',
+        'dni' => '30123456',
+        'email' => 'tallerista@example.test',
+        'role' => 'colony_instructor',
+        'active' => true,
+        'module_permissions' => ['colonies_attendance' => true],
+    ];
+    $this->actingAs($superadmin)
+        ->post(route('admin.users.store'), [...$data, 'password' => 'password'])->assertSessionHasNoErrors();
+    $instructor = User::query()->where('username', $data['username'])->sole();
+    expect($instructor->can('scan-colony-attendance'))->toBeTrue()
+        ->and($instructor->can('manage-colonies'))->toBeFalse()
+        ->and($instructor->canUseComplaintManagement())->toBeFalse();
+    $this->patch(route('admin.users.update', $instructor), [...$data, 'module_permissions' => []])
+        ->assertSessionHasNoErrors();
+    expect($instructor->refresh()->can('scan-colony-attendance'))->toBeFalse();
+});
+
 test('example', function () {
     $response = $this->get('/');
 

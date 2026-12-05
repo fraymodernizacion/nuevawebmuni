@@ -30,8 +30,11 @@ Route::prefix('escuela-municipal')->name('education.')->middleware('cache.header
 
         Route::prefix('secretaria')->name('secretary.')->middleware(['auth', 'verified', 'can:manage-education'])->group(function (): void {
             Route::get('/', [SecretaryController::class, 'index'])->name('index');
+            Route::get('planillas/curso', [SecretaryController::class, 'printCourse'])->name('print-course');
+            Route::get('{enrollment:reference}/planilla', [SecretaryController::class, 'printStudent'])->name('print-student');
             Route::post('presencial', [SecretaryController::class, 'store'])->name('store');
             Route::post('{enrollment:reference}/asignacion', [SecretaryController::class, 'assign'])->name('assign');
+            Route::post('{enrollment:reference}/revision-pago', [SecretaryController::class, 'reviewPayment'])->name('review-payment');
         });
     });
 });

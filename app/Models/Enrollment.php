@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Database\Factories\EnrollmentFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -10,6 +11,9 @@ use Illuminate\Support\Str;
 
 /**
  * @property array<string, array<string, string|null>>|null $contact_profile
+ * @property CarbonImmutable|null $contact_reviewed_at
+ * @property CarbonImmutable|null $submitted_at
+ * @property CarbonImmutable|null $modality_chosen_at
  */
 class Enrollment extends Model
 {
@@ -28,6 +32,10 @@ class Enrollment extends Model
     ];
 
     public const int CAPACITY = 25;
+
+    public const string PAYMENT_APPROVED = 'approved';
+
+    public const string PAYMENT_CORRECTION = 'correction_requested';
 
     protected $fillable = [
         'cycle', 'student_dni', 'student_name', 'guardian_dni', 'alternate_guardian_dni',
@@ -68,12 +76,76 @@ class Enrollment extends Model
     }
 
     /** @param Builder<self> $query */
+    public function scopeMatchingRosterSearch(Builder $query, string $search): void
+    {
+        if (preg_match('/\A[0-9+().\s-]+\z/', $search)) {
+            $digits = preg_replace('/\D/', '', $search);
+            if ($digits !== '') {
+                $phone = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(guardian_phone, ' ', ''), '-', ''), '(', ''), ')', ''), '+', '')";
+                $query->where(fn (Builder $matches) => $matches
+                    ->where('student_dni', $digits)->orWhere('guardian_dni', $digits)->orWhere('alternate_guardian_dni', $digits)
+                    ->orWhereRaw("{$phone} LIKE ?", ["%{$digits}%"]));
+
+                return;
+            }
+        }
+
+        $accents = ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n'];
+        $normalizedName = 'student_name';
+        foreach ($accents as $accent => $plain) {
+            $uppercase = mb_strtoupper($accent);
+            $normalizedName = "REPLACE(REPLACE({$normalizedName}, '{$accent}', '{$plain}'), '{$uppercase}', '{$plain}')";
+        }
+
+        $words = preg_split('/[^\p{L}\p{N}]+/u', strtr(mb_strtolower($search), $accents), flags: PREG_SPLIT_NO_EMPTY) ?: [];
+        if ($words === []) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $query->where(function (Builder $matches) use ($search, $words, $normalizedName): void {
+            $matches->where(function (Builder $byName) use ($words, $normalizedName): void {
+                foreach ($words as $word) {
+                    $byName->whereRaw("LOWER({$normalizedName}) LIKE ?", ["%{$word}%"]);
+                }
+            });
+
+            if (preg_match('/\A[0-9a-z-]+\z/i', $search)) {
+                $matches->orWhereLike('reference', "%{$search}%");
+            }
+        });
+    }
+
+    /** @param Builder<self> $query */
     public function scopeRequiringAcademicReview(Builder $query): void
     {
         $query->where(function (Builder $review): void {
             $review->whereNull('level')->orWhereNull('grade')
                 ->orWhere(fn (Builder $continuing) => $continuing->where('level', 'secundario')->where('grade', '>', 1)->whereNull('modality'));
         });
+    }
+
+    /** @param Builder<self> $query */
+    public function scopeRequiringPaymentReview(Builder $query): void
+    {
+        $query->whereNotNull('submitted_at')->whereNotNull('payment_path')->whereNull('payment_review_status');
+    }
+
+    /** @param Builder<self> $query */
+    public function scopeMissingDocuments(Builder $query, bool $paymentOpen): void
+    {
+        $query->where(function (Builder $documents) use ($paymentOpen): void {
+            $documents->whereNull('debt_path');
+            if ($paymentOpen) {
+                $documents->orWhere(fn (Builder $payment) => $payment->whereNotNull('submitted_at')->whereNull('payment_path'));
+            }
+        });
+    }
+
+    public function paymentDocumentVersion(): ?string
+    {
+        return $this->payment_path === null ? null : hash('sha256', $this->payment_path);
     }
 
     public function isFirstYear(): bool
@@ -114,6 +186,8 @@ class Enrollment extends Model
             'grade' => $this->grade,
             'preRegistered' => $this->submitted_at !== null,
             'paymentUploaded' => $this->payment_path !== null,
+            'paymentReviewStatus' => $this->payment_review_status,
+            'paymentReviewReason' => $this->payment_review_reason,
             'firstYear' => $this->isFirstYear(),
             'academicReview' => $this->hasAcademicReview(),
             'modality' => self::MODALITIES[$this->modality] ?? null,

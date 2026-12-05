@@ -125,16 +125,12 @@ class ColonyController extends Controller
             'present' => ['required', 'boolean'],
         ]);
 
-        if (! $season->starts_on || ! $season->ends_on || $input['date'] < $season->starts_on->toDateString() || $input['date'] > $season->ends_on->toDateString()) {
+        if (! $season->includesAttendanceDate($input['date'])) {
             throw ValidationException::withMessages(['date' => 'Elegí una fecha dentro de la temporada.']);
         }
 
         if ($input['present']) {
-            $colonyRegistration->attendances()->upsert(
-                [['attended_on' => $input['date'], 'recorded_by' => $request->user()->id, 'location' => $colonyRegistration->location]],
-                ['colony_registration_id', 'attended_on'],
-                ['updated_at'],
-            );
+            $colonyRegistration->recordAttendanceOn($input['date'], $request->user()->id);
         } else {
             $colonyRegistration->attendances()->whereDate('attended_on', $input['date'])->delete();
         }
@@ -229,7 +225,7 @@ class ColonyController extends Controller
     private function form(?ColonyRegistration $record = null): Response
     {
         Inertia::encryptHistory();
-        $qr = $record ? $this->qrWriter()->writeString($this->qrValue($record)) : '';
+        $qr = $record ? $this->qrWriter()->writeString($record->attendanceQr()) : '';
         $previous = $record ? ColonyRegistration::query()
             ->where('year', config('colonies.previous_year'))
             ->where('child_key', $record->child_key)
@@ -281,7 +277,7 @@ class ColonyController extends Controller
                 $medical = $careNotes->map(fn (string $note): string => $note === '' ? 'Detalle no informado' : $note)->values()->all();
 
                 return [
-                    'id' => $record->id, 'qr' => $this->qrValue($record), 'location' => $record->location, 'days' => $record->assigned_days,
+                    'id' => $record->id, 'qr' => $record->attendanceQr(), 'location' => $record->location, 'days' => $record->assigned_days,
                     'renewal' => $record->source === 'renewal',
                     'name' => $child['childName'], 'dni' => $child['childDni'], 'age' => $record->age, 'locality' => $child['childNeighborhood'],
                     'transport' => (bool) $child['usesLineaFray'], 'medical' => $medical, 'careNotes' => (object) $careNotes->all(),
@@ -316,11 +312,6 @@ class ColonyController extends Controller
     private function qrWriter(): Writer
     {
         return new Writer(new ImageRenderer(new RendererStyle(200), new SvgImageBackEnd));
-    }
-
-    private function qrValue(ColonyRegistration $record): string
-    {
-        return "COLONIAS:{$record->year}:{$record->id}:{$record->reference}";
     }
 
     private function csvCell(mixed $value): string

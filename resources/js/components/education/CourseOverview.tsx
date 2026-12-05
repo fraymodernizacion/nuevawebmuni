@@ -1,6 +1,12 @@
-import { ArrowDownRight, BookOpen, ChevronDown, Layers3 } from 'lucide-react';
+import {
+    ArrowDownRight,
+    BookOpen,
+    ChevronDown,
+    Layers3,
+    Printer,
+} from 'lucide-react';
 import { useState } from 'react';
-import { index } from '@/routes/education/secretary';
+import { index, printCourse } from '@/routes/education/secretary';
 
 type Counts = {
     total: number;
@@ -222,6 +228,26 @@ export function CourseOverview({ overview }: { overview: Overview }) {
                                                         className="shrink-0 md:hidden"
                                                     />
                                                 </a>
+                                                {course.total > 0 && (
+                                                    <a
+                                                        href={printCourse.url({
+                                                            query: {
+                                                                level,
+                                                                grade: course.grade,
+                                                            },
+                                                        })}
+                                                        className="ml-2 inline-flex min-h-10 items-center gap-1.5 rounded-md px-2 text-xs font-bold text-leaf hover:underline"
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        aria-label={`Imprimir planilla de ${courseLabel(level, course.grade)}, ${levelLabels[level]}`}
+                                                    >
+                                                        <Printer
+                                                            size={15}
+                                                            aria-hidden="true"
+                                                        />
+                                                        Imprimir
+                                                    </a>
+                                                )}
                                                 {level === 'secundario' &&
                                                     Object.keys(
                                                         course.modalities,

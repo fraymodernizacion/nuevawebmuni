@@ -67,6 +67,7 @@ class UserManagementController extends Controller
             ['value' => 'crew', 'label' => 'Cuadrilla'],
             ['value' => 'intake_department', 'label' => 'Área de mesa de entrada'],
             ['value' => 'warehouse_manager', 'label' => 'Depósito'],
+            ['value' => 'colony_instructor', 'label' => 'Tallerista de Colonias'],
         ];
     }
 

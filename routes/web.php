@@ -94,6 +94,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             $user->can('manage-education') => 'education.secretary.index',
             $user->canUseIntakeManagement() => 'admin.intake.index',
             $user->canUseIntakeDepartmentPanel() => 'intake.department.index',
+            $user->can('scan-colony-attendance') => 'admin.colonies.scanner.index',
             default => 'admin.complaints.dashboard',
         });
     })->name('dashboard');

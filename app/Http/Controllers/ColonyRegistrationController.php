@@ -6,6 +6,7 @@ use App\Http\Requests\StoreColonyRegistrationRequest;
 use App\Models\ColonyRegistration;
 use App\Models\ColonySeason;
 use App\Services\ColonyEnrollment;
+use App\Services\ColonyFormDrafts;
 use App\Services\ColonyRenewalProfiles;
 use App\Services\MiCatamarca;
 use App\Services\ProcedureCatalog;
@@ -19,7 +20,7 @@ use Inertia\Response;
 
 class ColonyRegistrationController extends Controller
 {
-    public function index(Request $request, ColonyRenewalProfiles $profiles, MiCatamarca $provider, ProcedureCatalog $catalog): Response
+    public function index(Request $request, ColonyRenewalProfiles $profiles, MiCatamarca $provider, ProcedureCatalog $catalog, ColonyFormDrafts $drafts): Response
     {
         Inertia::encryptHistory();
 
@@ -47,6 +48,7 @@ class ColonyRegistrationController extends Controller
             ...$profiles->formData($profile, $request->user()?->can('manage-colonies') ?? false, $tutor !== null),
             'id' => $profile->getKey(),
         ] : null;
+        $tutorId = $open ? ($tutor['id'] ?? null) : null;
 
         return Inertia::render('colonies/public', [
             'year' => $season->year,
@@ -68,6 +70,7 @@ class ColonyRegistrationController extends Controller
             'emergencyRelationships' => ColonyRegistrationData::EMERGENCY_RELATIONSHIPS,
             'canRenew' => $canRenew,
             'canRegister' => $canRegister,
+            'signedIn' => $request->user() !== null,
             'localLogin' => CitizenIdentity::localLoginAvailable($request),
             'miCatamarcaLogin' => $request->user() === null && $provider->portalOrigin() !== null,
             'verifiedTutor' => $tutor ? ['guardianName' => $tutor['name'], 'guardianDni' => $tutor['dni']] : null,
@@ -77,19 +80,27 @@ class ColonyRegistrationController extends Controller
                 'registered' => $current->has($record->child_key),
             ])->sortBy('name')->values(),
             'renewalDraft' => $draft,
+            'savedNewDraft' => $tutorId === null ? null : $drafts->read($tutorId, $season->year),
+            'savedRenewalDraft' => $tutorId === null || $profile === null ? null : $drafts->read($tutorId, $season->year, $profile->id),
+            'savedRenewalParticipants' => $tutorId === null ? [] : $drafts->participants($tutorId, $season->year),
             'receipt' => $request->session()->get('colonies.receipt'),
         ]);
     }
 
-    public function store(StoreColonyRegistrationRequest $request, ColonyEnrollment $enrollment, ProcedureCatalog $catalog, ColonyRenewalProfiles $profiles): RedirectResponse
+    public function store(StoreColonyRegistrationRequest $request, ColonyEnrollment $enrollment, ProcedureCatalog $catalog, ColonyRenewalProfiles $profiles, ColonyFormDrafts $drafts): RedirectResponse
     {
         $input = $request->validated();
+        $participant = (int) ($input['renewalRegistration'] ?? 0);
         if (isset($input['renewalRegistration'])) {
             $this->validateRenewal($request, $profiles, (int) $input['renewalRegistration'], $input['children']);
             unset($input['renewalRegistration']);
         }
 
         $registrations = $enrollment->save([...$input, 'portalForm' => $catalog->submission('colonias', $request)]);
+        $tutor = CitizenIdentity::verifiedTutor($request);
+        if ($tutor !== null) {
+            $drafts->forget($tutor['id'], $registrations[0]->year, $participant);
+        }
         $request->session()->forget('colonies.renewal');
         Inertia::clearHistory();
 

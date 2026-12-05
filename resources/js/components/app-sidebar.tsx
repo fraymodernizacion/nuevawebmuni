@@ -8,6 +8,7 @@ import {
     LayoutGrid,
     Package2,
     RadioTower,
+    ScanLine,
     Sun,
     Users,
     Wrench,
@@ -26,6 +27,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as coloniesIndex } from '@/routes/admin/colonies';
+import { index as colonyScanner } from '@/routes/admin/colonies/scanner';
 import {
     dashboard as complaintsDashboard,
     index as complaintsIndex,
@@ -79,6 +81,11 @@ const mainNavItems: NavItem[] = [
         title: 'Colonias de Verano',
         href: coloniesIndex(),
         icon: Sun,
+    },
+    {
+        title: 'Escáner de Colonias',
+        href: colonyScanner(),
+        icon: ScanLine,
     },
     {
         title: 'Secretaría Escolar',
@@ -135,6 +142,8 @@ export function AppSidebar() {
     const canManageUsers = canUseModule(auth.user, 'user_management');
     const visibleMainNavItems = mainNavItems.filter(
         (item) =>
+            (item.title !== 'Tablero' ||
+                auth.user?.role !== 'colony_instructor') &&
             (item.title !== 'Gestión de Reclamos' ||
                 canUseComplaintManagement) &&
             (item.title !== 'Mesa de Entrada' || canUseIntakeManagement) &&
@@ -150,6 +159,10 @@ export function AppSidebar() {
                 canUseModule(auth.user, 'education_management')) &&
             (item.title !== 'Colonias de Verano' ||
                 canUseModule(auth.user, 'colonies_management')) &&
+            (item.title !== 'Escáner de Colonias' ||
+                (auth.user?.role !== 'citizen' &&
+                    (canUseModule(auth.user, 'colonies_attendance') ||
+                        canUseModule(auth.user, 'colonies_management')))) &&
             (item.title !== 'Mis trabajos' || canViewCrewWork) &&
             (item.title !== 'Mis derivaciones' || canViewIntakeDerivations),
     );

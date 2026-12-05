@@ -5,6 +5,7 @@ use App\Models\ColonyRegistration;
 use App\Models\ColonySeason;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Services\ColonyFormDrafts;
 use App\Services\ProcedureCatalog;
 use App\Support\ColonyRegistrationData;
 use Illuminate\Support\Facades\DB;
@@ -73,14 +74,15 @@ test('a verified tutor sees only their historical participants and can reuse the
     $school = Enrollment::factory()->create(['alternate_guardian_dni' => $tutor->dni]);
 
     $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
-        ->where('canRegister', false)->has('previousParticipants', 0));
+        ->where('canRegister', false)->where('signedIn', false)->has('previousParticipants', 0));
     $this->post(route('colonies.verify-renewal'), ['registration' => $linked->id])->assertForbidden();
     $this->post(route('colonies.store'), colonyApplication())->assertForbidden();
 
     $this->actingAs($tutor)->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
-        ->where('verifiedTutor', null)->has('previousParticipants', 0));
+        ->where('signedIn', true)->where('canRegister', false)->where('verifiedTutor', null)->has('previousParticipants', 0));
     $this->withSession(['citizen_identity' => ['user_id' => $tutor->id, 'dni' => $tutor->dni]]);
     $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('signedIn', true)->where('canRegister', true)
         ->where('verifiedTutor.guardianDni', $tutor->dni)
         ->has('previousParticipants', 2)
         ->where('previousParticipants.0', ['id' => $linked->id, 'name' => 'Participante propio', 'registered' => false])
@@ -108,6 +110,30 @@ test('a verified tutor sees only their historical participants and can reuse the
     $record = ColonyRegistration::query()->where('year', 2027)->where('guardian_key', $tutorKey)->sole();
     expect($record->source)->toBe('renewal')->and($record->location)->toBe('CAMPO');
     expect($record->data['family'])->toMatchArray(['guardianDni' => $tutor->dni, 'guardianName' => $tutor->name]);
+});
+
+test('the open colony landing distinguishes a guest login from an incompatible session', function () {
+    config([
+        'colonies.require_citizen_identity' => true,
+        'mi-catamarca.client_id' => 'test-client',
+        'mi-catamarca.client_secret' => 'test-secret',
+        'mi-catamarca.redirect' => 'https://auth.example.test/callback',
+        'mi-catamarca.base_url' => 'https://identity.example.test/openid',
+    ]);
+    $this->travelTo(now()->parse('2026-12-20 12:00:00'));
+    ColonySeason::factory()->acceptingRegistrations()->create();
+
+    $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('open', true)->where('signedIn', false)
+        ->where('miCatamarcaLogin', true)->where('canRegister', false));
+    $this->get('https://municipio.example.test/tramites/ingresar?tramite=colonias')
+        ->assertRedirect('https://auth.example.test/tramites/ingresar?tramite=colonias');
+
+    $staff = User::factory()->create(['role' => 'admin', 'dni' => '99123456']);
+    $this->actingAs($staff)->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('open', true)->where('signedIn', true)
+        ->where('miCatamarcaLogin', false)->where('canRegister', false)
+        ->where('verifiedTutor', null));
 });
 
 test('the workshops subdomain opens the colony landing and the unconfigured season is closed', function () {
@@ -144,6 +170,67 @@ test('a family gets one receipt for multiple children and health data is encrypt
 
     $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page->where('receipt.reference', $records[0]->reference)
         ->has('receipt.children', 2)->where('locations.EVITA.remaining', 188));
+});
+
+test('colony drafts are private, encrypted, safely resumable and deleted after submission', function () {
+    config(['colonies.require_citizen_identity' => true]);
+    $this->travelTo(now()->parse('2026-12-20 12:00:00'));
+    ColonySeason::factory()->acceptingRegistrations()->create();
+    $tutor = User::factory()->create(['role' => 'citizen', 'dni' => '32111222']);
+    $other = User::factory()->create(['role' => 'citizen', 'dni' => '32111223']);
+    $url = route('colonies.save-draft');
+    $payload = [
+        'participant' => 0, 'id' => null, 'revision' => 0,
+        'payload' => ['form' => ['guardianPhone' => '3834000000', 'children' => [['allergyDetails' => 'Dato privado de prueba']]], 'step' => 2, 'editing' => false],
+    ];
+    $this->putJson($url, $payload)->assertForbidden();
+    $this->actingAs($tutor)->withSession(['citizen_identity' => ['user_id' => $tutor->id, 'dni' => $tutor->dni]]);
+    $response = $this->putJson($url, $payload)->assertOk()->assertJsonPath('revision', 1);
+    $id = $response->json('id');
+    expect(DB::table('colony_form_drafts')->where('id', $id)->value('payload'))->not->toContain('Dato privado');
+    $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('savedNewDraft.id', $id)
+        ->where('savedNewDraft.payload.step', 2)
+        ->where('savedNewDraft.payload.form.children.0.allergyDetails', 'Dato privado de prueba'));
+
+    $this->actingAs($other)->withSession(['citizen_identity' => ['user_id' => $other->id, 'dni' => $other->dni]]);
+    $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page->where('savedNewDraft', null));
+    $this->putJson($url, [...$payload, 'id' => $id, 'revision' => 1])->assertUnprocessable();
+
+    $this->actingAs($tutor)->withSession(['citizen_identity' => ['user_id' => $tutor->id, 'dni' => $tutor->dni]]);
+    $changed = [...$payload['payload'], 'step' => 3];
+    $this->putJson($url, [...$payload, 'id' => $id, 'revision' => 1, 'payload' => $changed])->assertOk()->assertJsonPath('revision', 2);
+    $this->putJson($url, [...$payload, 'id' => $id, 'revision' => 1])->assertUnprocessable()->assertJsonValidationErrors('draft');
+    $this->post(route('colonies.store'), colonyApplication())->assertSessionHasNoErrors();
+    $this->assertDatabaseMissing('colony_form_drafts', ['id' => $id]);
+    $this->putJson($url, [...$payload, 'id' => $id, 'revision' => 2])->assertUnprocessable();
+});
+
+test('a verified tutor can resume a renewal draft but cannot save one for another participant', function () {
+    config(['colonies.require_citizen_identity' => true]);
+    $this->travelTo(now()->parse('2026-12-20 12:00:00'));
+    ColonySeason::factory()->acceptingRegistrations()->create();
+    $tutor = User::factory()->create(['role' => 'citizen', 'dni' => '32111222']);
+    $linked = ColonyRegistration::factory()->create(['year' => 2026, 'guardian_key' => ColonyRegistrationData::identityKey($tutor->dni)]);
+    $unlinked = ColonyRegistration::factory()->create(['year' => 2026]);
+    $this->actingAs($tutor)->withSession(['citizen_identity' => ['user_id' => $tutor->id, 'dni' => $tutor->dni]]);
+    $payload = [
+        'id' => null, 'revision' => 0,
+        'payload' => ['form' => ['children' => [['childName' => 'Cambio de prueba']]], 'step' => 3, 'editing' => false],
+    ];
+    $this->putJson(route('colonies.save-draft'), [...$payload, 'participant' => $unlinked->id])->assertNotFound();
+    $this->putJson(route('colonies.save-draft'), [...$payload, 'participant' => $linked->id])->assertOk();
+    $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('savedNewDraft', null)->where('savedRenewalParticipants', [$linked->id])->where('savedRenewalDraft', null));
+    $this->post(route('colonies.verify-renewal'), ['registration' => $linked->id])->assertRedirect(route('colonies.index'));
+    $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('savedRenewalDraft.payload.form.children.0.childName', 'Cambio de prueba'));
+
+    DB::table('colony_form_drafts')->where('tutor_id', $tutor->id)->update(['expires_at' => now()->subMinute()]);
+    $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('savedRenewalDraft', null)->where('savedRenewalParticipants', []));
+    app(ColonyFormDrafts::class)->prune();
+    $this->assertDatabaseCount('colony_form_drafts', 0);
 });
 
 test('an invalid participant rolls back the whole family and age is checked at the colony start', function () {
@@ -590,6 +677,56 @@ test('only authorized staff can configure a season, print a credential and mark 
         'enabled' => false, 'evita_capacity' => 1, 'campo_capacity' => 2, 'starts_on' => '2027-01-19', 'ends_on' => '2027-02-15',
     ])->assertSessionHasNoErrors();
     expect($registration->refresh()->age)->toBe(8);
+});
+
+test('the scanner permission can confirm only current attendance from an existing credential', function () {
+    $this->travelTo(now()->parse('2027-01-20 12:00:00'));
+    ColonySeason::factory()->acceptingRegistrations()->create();
+    $registration = ColonyRegistration::factory()->create();
+    $previous = ColonyRegistration::factory()->create(['year' => 2026]);
+    $scanner = route('admin.colonies.scanner.index');
+    $lookup = route('admin.colonies.scanner.lookup');
+    $mark = route('admin.colonies.scanner.store');
+    $code = ['qr' => $registration->attendanceQr()];
+    $instructor = User::factory()->create(['role' => 'colony_instructor', 'module_permissions' => ['colonies_attendance' => true]]);
+
+    $this->get($scanner)->assertRedirect(route('login'));
+    $this->postJson($mark, $code)->assertUnauthorized();
+    $this->actingAs(User::factory()->create(['role' => 'colony_instructor']));
+    $this->get($scanner)->assertForbidden();
+    $this->postJson($lookup, $code)->assertForbidden();
+    $this->postJson($mark, $code)->assertForbidden();
+    $this->actingAs(User::factory()->create(['role' => 'colony_instructor', 'active' => false, 'module_permissions' => ['colonies_attendance' => true]]))
+        ->postJson($mark, $code)->assertForbidden();
+
+    $this->actingAs($instructor);
+    $this->get(route('dashboard'))->assertRedirect($scanner);
+    $this->get($scanner)->assertInertia(fn (Assert $page) => $page
+        ->component('colonies/attendance-scanner', false)
+        ->where('available', true)->where('date', '2027-01-20')->missing('records'));
+    $this->get(route('admin.colonies.index'))->assertForbidden();
+    $this->get(route('admin.colonies.edit', $registration))->assertForbidden();
+    $this->get(route('admin.colonies.download'))->assertForbidden();
+    $this->put(route('admin.colonies.attendance', $registration), ['date' => '2027-01-20', 'present' => false])->assertForbidden();
+
+    $this->postJson($lookup, ['qr' => $previous->attendanceQr()])->assertUnprocessable()->assertJsonValidationErrors('qr');
+    $this->postJson($mark, ['qr' => $registration->attendanceQr().'X'])->assertUnprocessable()->assertJsonValidationErrors('qr');
+    $this->postJson($lookup, $code)->assertExactJson([
+        'name' => $registration->data['child']['childName'],
+        'location' => config('colonies.locations.EVITA'),
+        'present' => false,
+    ]);
+    expect(ColonyAttendance::query()->count())->toBe(0);
+    $this->postJson($mark, [...$code, 'date' => '2027-01-19'])->assertOk();
+    $this->postJson($mark, $code)->assertOk();
+    $this->postJson($lookup, $code)->assertJsonPath('present', true);
+    $attendance = $registration->attendances()->sole();
+    expect($attendance->attended_on->toDateString())->toBe('2027-01-20')
+        ->and($attendance->recorded_by)->toBe($instructor->id);
+
+    $this->travelTo(now()->parse('2027-03-01 12:00:00'));
+    $this->get($scanner)->assertInertia(fn (Assert $page) => $page->where('available', false));
+    $this->postJson($mark, $code)->assertUnprocessable()->assertJsonValidationErrors('qr');
 });
 
 test('the colony form stores its published answers and a pause blocks new registrations', function () {

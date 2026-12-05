@@ -22,6 +22,8 @@ import {
     update as staffUpdate,
 } from '@/routes/admin/colonies';
 import { store } from '@/routes/colonies';
+import { useColonyDraft } from './use-colony-draft';
+import type { SavedColonyDraft } from './use-colony-draft';
 
 const health = [
     ['hasChronicDisease', 'chronicDiseaseDetails', 'Enfermedad crónica'],
@@ -109,33 +111,37 @@ type Props = {
     startsOn?: string | null;
     procedureForm?: ProcedureForm;
     renewalRegistration?: number;
+    draftParticipant?: number;
+    savedDraft?: SavedColonyDraft | null;
 };
 
 const steps = [
     {
         label: 'Responsable',
         title: 'Sede y datos del responsable',
-        description: 'Elegí la sede y dejá un teléfono de contacto.',
+        description:
+            'Elegí la sede y completá tus datos y los de un contacto de emergencia.',
         icon: UserRound,
     },
     {
         label: 'Participantes',
         title: '¿Quiénes van a participar?',
-        description: 'Completá los datos de cada chico.',
+        description:
+            'Cargá los datos de cada participante. Si van a la misma sede, podés agregar hasta tres.',
         icon: UsersRound,
     },
     {
         label: 'Salud',
         title: 'Ficha de salud',
         description:
-            'Indicá el grupo sanguíneo y marcá las condiciones que correspondan.',
+            'Seleccioná el grupo sanguíneo de cada participante. Si marcás una condición, completá el detalle.',
         icon: HeartPulse,
     },
     {
         label: 'Confirmación',
         title: 'Revisá y confirmá',
         description:
-            'Chequeá la sede y los participantes antes de enviar la preinscripción.',
+            'Revisá la sede y los participantes. Leé las autorizaciones antes de enviar.',
         icon: ShieldCheck,
     },
 ];
@@ -260,6 +266,117 @@ function mergeProfile<T extends Child | Family>(
     };
 }
 
+function restoredFields<T extends object>(defaults: T, saved: unknown): T {
+    if (typeof saved !== 'object' || saved === null) {
+        return defaults;
+    }
+
+    return {
+        ...defaults,
+        ...Object.fromEntries(
+            Object.entries(defaults).flatMap(([key, fallback]) => {
+                const value: unknown = Reflect.get(saved, key);
+
+                if (value === null && typeof fallback === 'string') {
+                    return [[key, '']];
+                }
+
+                if (
+                    (fallback !== null && typeof value === typeof fallback) ||
+                    (fallback === null && typeof value === 'boolean')
+                ) {
+                    return [[key, value]];
+                }
+
+                return [];
+            }),
+        ),
+    };
+}
+
+function renewalFields(data: FormData, localities: string[]): string[] {
+    const missing: string[] = [];
+    const text = (key: string, value: string) => {
+        if (!value.trim()) {
+            missing.push(key);
+        }
+    };
+    const numeric = (key: string, value: string) => {
+        const format = numericFields[key];
+
+        if (
+            format &&
+            (value.length < format.min || value.length > format.max)
+        ) {
+            missing.push(key);
+        }
+    };
+
+    numeric('guardianPhone', data.guardianPhone);
+
+    if (data.guardianLandline) {
+        numeric('guardianLandline', data.guardianLandline);
+    }
+
+    if (data.guardianEmail && !/^[^\s@]+@[^\s@]+$/.test(data.guardianEmail)) {
+        missing.push('guardianEmail');
+    }
+
+    text('guardianRelation', data.guardianRelation);
+
+    if (data.guardianRelation === 'Otro') {
+        text('guardianRelationOther', data.guardianRelationOther);
+    }
+
+    if (!data.guardianAddressSame) {
+        text('guardianAddress', data.guardianAddress);
+
+        if (!localities.includes(data.guardianNeighborhood)) {
+            missing.push('guardianNeighborhood');
+        }
+    }
+
+    text('emergencyName', data.emergencyName);
+    numeric('emergencyDni', data.emergencyDni);
+    numeric('emergencyPhone', data.emergencyPhone);
+    text('emergencyRelation', data.emergencyRelation);
+
+    if (data.emergencyRelation === 'Otro') {
+        text('emergencyRelationOther', data.emergencyRelationOther);
+    }
+
+    data.children.forEach((child, index) => {
+        const field = (key: keyof Child) => `children.${index}.${key}`;
+        text(field('childName'), child.childName);
+        text(field('childDob'), child.childDob);
+        text(field('childGender'), child.childGender);
+
+        if (child.childGender === 'Otro') {
+            text(field('childGenderOther'), child.childGenderOther);
+        }
+
+        text(field('childAddress'), child.childAddress);
+
+        if (!localities.includes(child.childNeighborhood)) {
+            missing.push(field('childNeighborhood'));
+        }
+
+        text(field('bloodType'), child.bloodType);
+
+        if (child.doctorPhone && child.doctorPhone.length < 7) {
+            missing.push(field('doctorPhone'));
+        }
+
+        health.forEach(([flag, detail]) => {
+            if (child[flag]) {
+                text(field(detail), child[detail]);
+            }
+        });
+    });
+
+    return missing;
+}
+
 export function Field({
     label,
     children,
@@ -302,6 +419,8 @@ export default function RegistrationForm({
     startsOn,
     procedureForm,
     renewalRegistration,
+    draftParticipant,
+    savedDraft,
 }: Props) {
     const savedRelation = family?.emergencyRelation;
     const familyData =
@@ -312,27 +431,102 @@ export default function RegistrationForm({
                   emergencyRelationOther: savedRelation,
               }
             : family;
+    const saved = savedDraft?.payload.form;
+    const savedChildren = Array.isArray(saved?.children)
+        ? saved.children
+        : null;
+    const restoredFamily = restoredFields(
+        mergeProfile(emptyFamily, familyData, !staff),
+        saved,
+    );
     const form = useForm<FormData>({
-        ...mergeProfile(emptyFamily, familyData, !staff),
-        selectedLocation,
+        ...restoredFamily,
+        ...(verifiedGuardian && family
+            ? {
+                  guardianName: family.guardianName ?? '',
+                  guardianDni: family.guardianDni ?? '',
+              }
+            : {}),
+        selectedLocation:
+            typeof saved?.selectedLocation === 'string' &&
+            locations[saved.selectedLocation] &&
+            locations[saved.selectedLocation].remaining !== 0
+                ? saved.selectedLocation
+                : selectedLocation,
         procedureFormVersion: procedureForm?.version,
         renewalRegistration,
-        answers: {},
-        children: (childrenProfiles?.length
-            ? childrenProfiles.slice(0, recordId ? 1 : 3)
-            : [undefined]
-        ).map((child) => mergeProfile(emptyChild, child, !staff)),
+        answers:
+            procedureForm?.version !== undefined &&
+            saved?.procedureFormVersion === procedureForm.version &&
+            saved.answers !== null &&
+            typeof saved.answers === 'object'
+                ? Object.fromEntries(
+                      Object.entries(saved.answers).filter(
+                          (entry): entry is [string, string] =>
+                              typeof entry[1] === 'string',
+                      ),
+                  )
+                : {},
+        children: (savedChildren?.length
+            ? savedChildren.slice(0, renewalRegistration ? 1 : 3)
+            : childrenProfiles?.length
+              ? childrenProfiles.slice(0, recordId ? 1 : 3)
+              : [undefined]
+        ).map((child, index) => {
+            const value = restoredFields(
+                mergeProfile(emptyChild, childrenProfiles?.[index], !staff),
+                child,
+            );
+
+            return renewalRegistration && childrenProfiles?.[index]?.childDni
+                ? {
+                      ...value,
+                      childDni: childrenProfiles[index].childDni.replace(
+                          /\D/g,
+                          '',
+                      ),
+                  }
+                : value;
+        }),
     });
     const [navigation, setNavigation] = useState<{
         step: number;
         focus?: string;
-    }>({ step: renewalRegistration ? steps.length - 1 : 0 });
-    const [editingProfile, setEditingProfile] = useState(false);
+    }>({
+        step:
+            renewalRegistration && !savedDraft?.payload.editing
+                ? steps.length - 1
+                : (savedDraft?.payload.step ?? 0),
+        focus:
+            savedDraft && (!renewalRegistration || savedDraft.payload.editing)
+                ? 'step-heading'
+                : undefined,
+    });
+    const [editingProfile, setEditingProfile] = useState(
+        savedDraft?.payload.editing ?? false,
+    );
     const quickRenewal = renewalRegistration !== undefined && !editingProfile;
     const { step } = navigation;
     const formRef = useRef<HTMLFormElement>(null);
     const headingRef = useRef<HTMLHeadingElement>(null);
     const { data, errors, processing, setData } = form;
+    const [quickFields, setQuickFields] = useState(() =>
+        renewalFields(data, localities),
+    );
+    const showQuickField = (field: string) =>
+        !quickRenewal || quickFields.includes(field);
+    const hasFamilyFields = quickFields.some(
+        (field) => stepForField(field) === 0 && field !== 'selectedLocation',
+    );
+    const hasChildFields = quickFields.some((field) =>
+        field.startsWith('children.'),
+    );
+    const draft = useColonyDraft(
+        draftParticipant,
+        savedDraft,
+        { form: data, step, editing: editingProfile },
+        processing,
+    );
     const hasAvailableLocation =
         staff ||
         Object.values(locations).some((location) => location.remaining !== 0);
@@ -386,6 +580,10 @@ export default function RegistrationForm({
             return;
         }
 
+        if (draft.saving()) {
+            return;
+        }
+
         const endpoint = recordId
             ? staffUpdate(recordId)
             : staff
@@ -399,6 +597,18 @@ export default function RegistrationForm({
                 );
 
                 if (first) {
+                    if (quickRenewal) {
+                        setQuickFields((fields) => [
+                            ...new Set([
+                                ...fields,
+                                ...Object.keys(validationErrors),
+                            ]),
+                        ]);
+                        goTo(step, first);
+
+                        return;
+                    }
+
                     if (
                         stepForField(first) < steps.length - 1 &&
                         first !== 'selectedLocation'
@@ -452,26 +662,27 @@ export default function RegistrationForm({
         label: string,
         type = 'text',
         required = false,
-    ) => (
-        <Field key={key} label={label} error={errors[key]}>
-            <Input
-                className={touchInput + ' read-only:bg-muted'}
-                name={key}
-                type={type}
-                autoComplete={familyAutocomplete[key] ?? 'off'}
-                {...numericInput(key, String(data[key] ?? ''))}
-                required={required}
-                readOnly={
-                    verifiedGuardian &&
-                    (key === 'guardianName' || key === 'guardianDni')
-                }
-                onChange={(event) => {
-                    setData(key, inputValue(key, event.target.value));
-                }}
-                aria-invalid={Boolean(errors[key])}
-            />
-        </Field>
-    );
+    ) =>
+        showQuickField(key) && (
+            <Field key={key} label={label} error={errors[key]}>
+                <Input
+                    className={touchInput + ' read-only:bg-muted'}
+                    name={key}
+                    type={type}
+                    autoComplete={familyAutocomplete[key] ?? 'off'}
+                    {...numericInput(key, String(data[key] ?? ''))}
+                    required={required}
+                    readOnly={
+                        verifiedGuardian &&
+                        (key === 'guardianName' || key === 'guardianDni')
+                    }
+                    onChange={(event) => {
+                        setData(key, inputValue(key, event.target.value));
+                    }}
+                    aria-invalid={Boolean(errors[key])}
+                />
+            </Field>
+        );
     const localitySelect = (
         label: string,
         value: string,
@@ -514,6 +725,28 @@ export default function RegistrationForm({
             }}
             className="grid min-w-0 gap-6"
         >
+            {!staff && !renewalRegistration && step === 0 && (
+                <details className="rounded-xl border bg-muted/35 p-3 text-sm">
+                    <summary className="cursor-pointer font-semibold">
+                        Qué necesitás antes de empezar
+                    </summary>
+                    <ul className="mt-2 grid list-disc gap-1 pl-5 text-muted-foreground">
+                        <li>
+                            DNI, fecha de nacimiento y grupo sanguíneo de cada
+                            participante.
+                        </li>
+                        <li>
+                            Nombre, DNI y teléfono de un contacto de emergencia.
+                        </li>
+                        {draftParticipant !== undefined && (
+                            <li>
+                                Cuando veas «Borrador guardado», podés cerrar la
+                                página y seguir más tarde con la misma cuenta.
+                            </li>
+                        )}
+                    </ul>
+                </details>
+            )}
             {!quickRenewal && (
                 <>
                     <ol
@@ -574,17 +807,28 @@ export default function RegistrationForm({
                 </>
             )}
             {quickRenewal && (
-                <Button
-                    type="button"
-                    variant="outline"
-                    className="justify-self-start"
-                    onClick={() => {
-                        setEditingProfile(true);
-                        goTo(0);
-                    }}
-                >
-                    Actualizar datos precargados
-                </Button>
+                <div className="grid gap-3 rounded-xl border border-teal-600/25 bg-teal-50 p-4 dark:bg-teal-950">
+                    <p className="font-bold">
+                        Reinscripción de{' '}
+                        {data.children[0]?.childName || 'participante'}
+                    </p>
+                    <p className="text-sm">
+                        {hasFamilyFields || hasChildFields
+                            ? 'Completá los datos pendientes antes de confirmar. Podés revisar los demás datos desde el botón de abajo.'
+                            : 'Recuperamos los datos del año pasado. Revisá la sede y las autorizaciones antes de confirmar.'}
+                    </p>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-11 justify-self-start"
+                        onClick={() => {
+                            setEditingProfile(true);
+                            goTo(0);
+                        }}
+                    >
+                        Revisar y editar todos los datos
+                    </Button>
+                </div>
             )}
             {errors.renewalRegistration && (
                 <p role="alert" className="text-sm text-red-700">
@@ -592,9 +836,7 @@ export default function RegistrationForm({
                 </p>
             )}
             {Object.keys(errors).some(
-                (name) =>
-                    stepForField(name) === step ||
-                    (quickRenewal && name === 'selectedLocation'),
+                (name) => stepForField(name) === step || quickRenewal,
             ) && (
                 <p
                     role="alert"
@@ -674,10 +916,10 @@ export default function RegistrationForm({
                 </fieldset>
             )}
 
-            {step === 0 && (
+            {(step === 0 || (quickRenewal && hasFamilyFields)) && (
                 <>
                     <div className="grid gap-4 sm:grid-cols-2">
-                        {verifiedGuardian && (
+                        {verifiedGuardian && !quickRenewal && (
                             <p className="flex items-center gap-2 text-sm font-medium text-teal-700 sm:col-span-2 dark:text-teal-300">
                                 <ShieldCheck
                                     className="size-4"
@@ -709,42 +951,48 @@ export default function RegistrationForm({
                             'Correo electrónico (opcional)',
                             'email',
                         )}
-                        <Field
-                            label="Vínculo con el participante"
-                            error={errors.guardianRelation}
-                        >
-                            <select
-                                className={touchSelect}
-                                required
-                                name="guardianRelation"
-                                aria-label="Vínculo con el participante"
-                                aria-invalid={Boolean(errors.guardianRelation)}
-                                value={data.guardianRelation}
-                                onChange={(event) =>
-                                    setData(
-                                        'guardianRelation',
-                                        event.target.value,
-                                    )
-                                }
+                        {showQuickField('guardianRelation') && (
+                            <Field
+                                label="Vínculo con el participante"
+                                error={errors.guardianRelation}
                             >
-                                <option value="">Seleccioná una opción</option>
-                                {Array.from(
-                                    new Set(
-                                        [
-                                            'Padre',
-                                            'Madre',
-                                            'Tutor Legal',
-                                            'Abuelo/a',
-                                            'Tío/a',
-                                            'Otro',
-                                            data.guardianRelation,
-                                        ].filter(Boolean),
-                                    ),
-                                ).map((option) => (
-                                    <option key={option}>{option}</option>
-                                ))}
-                            </select>
-                        </Field>
+                                <select
+                                    className={touchSelect}
+                                    required
+                                    name="guardianRelation"
+                                    aria-label="Vínculo con el participante"
+                                    aria-invalid={Boolean(
+                                        errors.guardianRelation,
+                                    )}
+                                    value={data.guardianRelation}
+                                    onChange={(event) =>
+                                        setData(
+                                            'guardianRelation',
+                                            event.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="">
+                                        Seleccioná una opción
+                                    </option>
+                                    {Array.from(
+                                        new Set(
+                                            [
+                                                'Padre',
+                                                'Madre',
+                                                'Tutor Legal',
+                                                'Abuelo/a',
+                                                'Tío/a',
+                                                'Otro',
+                                                data.guardianRelation,
+                                            ].filter(Boolean),
+                                        ),
+                                    ).map((option) => (
+                                        <option key={option}>{option}</option>
+                                    ))}
+                                </select>
+                            </Field>
+                        )}
                         {data.guardianRelation === 'Otro' &&
                             familyInput(
                                 'guardianRelationOther',
@@ -753,102 +1001,139 @@ export default function RegistrationForm({
                                 true,
                             )}
                     </div>
-                    <label className="flex min-h-11 items-center gap-3 text-sm">
-                        <input
-                            className="size-5 shrink-0"
-                            type="checkbox"
-                            checked={data.guardianAddressSame}
-                            onChange={(event) =>
-                                setData(
-                                    'guardianAddressSame',
-                                    event.target.checked,
-                                )
-                            }
-                        />{' '}
-                        Comparto el domicilio del participante
-                    </label>
-                    {!data.guardianAddressSame && (
-                        <div className="grid gap-4 sm:grid-cols-3">
-                            {familyInput(
-                                'guardianAddress',
-                                'Domicilio del responsable',
-                                'text',
-                                true,
-                            )}
-                            {familyInput(
-                                'guardianAddressNumber',
-                                'Número (opcional)',
-                            )}
-                            <Field
-                                label="Localidad del responsable"
-                                error={errors.guardianNeighborhood}
-                            >
-                                {localitySelect(
-                                    'Localidad del responsable',
-                                    data.guardianNeighborhood,
-                                    (value) =>
-                                        setData('guardianNeighborhood', value),
-                                    'guardianNeighborhood',
-                                    Boolean(errors.guardianNeighborhood),
-                                )}
-                            </Field>
-                        </div>
-                    )}
-                    <fieldset className="grid min-w-0 gap-4 rounded-xl border bg-muted/35 p-4 sm:grid-cols-3">
-                        <legend className="px-2 font-semibold">
-                            Contacto de emergencia
-                        </legend>
-                        {familyInput(
-                            'emergencyName',
-                            'Nombre y apellido',
-                            'text',
-                            true,
-                        )}
-                        {familyInput(
-                            'emergencyDni',
-                            recordId && !family?.emergencyDni
-                                ? 'DNI del contacto (opcional en fichas anteriores)'
-                                : 'DNI del contacto',
-                            'text',
-                            !recordId || Boolean(family?.emergencyDni),
-                        )}
-                        {familyInput('emergencyPhone', 'Teléfono', 'tel', true)}
-                        <Field
-                            label="Vínculo con el participante"
-                            error={errors.emergencyRelation}
-                        >
-                            <select
-                                className={touchSelect}
-                                name="emergencyRelation"
-                                required
-                                value={data.emergencyRelation}
-                                aria-invalid={Boolean(errors.emergencyRelation)}
-                                onChange={(event) => {
+                    {!quickRenewal && (
+                        <label className="flex min-h-11 items-center gap-3 text-sm">
+                            <input
+                                className="size-5 shrink-0"
+                                type="checkbox"
+                                checked={data.guardianAddressSame}
+                                onChange={(event) =>
                                     setData(
-                                        'emergencyRelation',
-                                        event.target.value,
-                                    );
-                                    form.clearErrors('emergencyRelationOther');
-                                }}
-                            >
-                                <option value="">Seleccioná una opción</option>
-                                {emergencyRelationships.map((relation) => (
-                                    <option key={relation}>{relation}</option>
-                                ))}
-                            </select>
-                        </Field>
-                        {data.emergencyRelation === 'Otro' &&
-                            familyInput(
-                                'emergencyRelationOther',
-                                'Indicá el vínculo del contacto',
+                                        'guardianAddressSame',
+                                        event.target.checked,
+                                    )
+                                }
+                            />{' '}
+                            Comparto el domicilio del participante
+                        </label>
+                    )}
+                    {!data.guardianAddressSame &&
+                        (!quickRenewal ||
+                            quickFields.some(
+                                (field) =>
+                                    field.startsWith('guardianAddress') ||
+                                    field === 'guardianNeighborhood',
+                            )) && (
+                            <div className="grid gap-4 sm:grid-cols-3">
+                                {familyInput(
+                                    'guardianAddress',
+                                    'Domicilio del responsable',
+                                    'text',
+                                    true,
+                                )}
+                                {familyInput(
+                                    'guardianAddressNumber',
+                                    'Número (opcional)',
+                                )}
+                                {showQuickField('guardianNeighborhood') && (
+                                    <Field
+                                        label="Localidad del responsable"
+                                        error={errors.guardianNeighborhood}
+                                    >
+                                        {localitySelect(
+                                            'Localidad del responsable',
+                                            data.guardianNeighborhood,
+                                            (value) =>
+                                                setData(
+                                                    'guardianNeighborhood',
+                                                    value,
+                                                ),
+                                            'guardianNeighborhood',
+                                            Boolean(
+                                                errors.guardianNeighborhood,
+                                            ),
+                                        )}
+                                    </Field>
+                                )}
+                            </div>
+                        )}
+                    {(!quickRenewal ||
+                        quickFields.some((field) =>
+                            field.startsWith('emergency'),
+                        )) && (
+                        <fieldset className="grid min-w-0 gap-4 rounded-xl border bg-muted/35 p-4 sm:grid-cols-3">
+                            <legend className="px-2 font-semibold">
+                                Contacto de emergencia
+                            </legend>
+                            {familyInput(
+                                'emergencyName',
+                                'Nombre y apellido',
                                 'text',
                                 true,
                             )}
-                    </fieldset>
+                            {familyInput(
+                                'emergencyDni',
+                                recordId && !family?.emergencyDni
+                                    ? 'DNI del contacto (opcional en fichas anteriores)'
+                                    : 'DNI del contacto',
+                                'text',
+                                !recordId || Boolean(family?.emergencyDni),
+                            )}
+                            {familyInput(
+                                'emergencyPhone',
+                                'Teléfono',
+                                'tel',
+                                true,
+                            )}
+                            {showQuickField('emergencyRelation') && (
+                                <Field
+                                    label="Vínculo con el participante"
+                                    error={errors.emergencyRelation}
+                                >
+                                    <select
+                                        className={touchSelect}
+                                        name="emergencyRelation"
+                                        required
+                                        value={data.emergencyRelation}
+                                        aria-invalid={Boolean(
+                                            errors.emergencyRelation,
+                                        )}
+                                        onChange={(event) => {
+                                            setData(
+                                                'emergencyRelation',
+                                                event.target.value,
+                                            );
+                                            form.clearErrors(
+                                                'emergencyRelationOther',
+                                            );
+                                        }}
+                                    >
+                                        <option value="">
+                                            Seleccioná una opción
+                                        </option>
+                                        {emergencyRelationships.map(
+                                            (relation) => (
+                                                <option key={relation}>
+                                                    {relation}
+                                                </option>
+                                            ),
+                                        )}
+                                    </select>
+                                </Field>
+                            )}
+                            {data.emergencyRelation === 'Otro' &&
+                                familyInput(
+                                    'emergencyRelationOther',
+                                    'Indicá el vínculo del contacto',
+                                    'text',
+                                    true,
+                                )}
+                        </fieldset>
+                    )}
                 </>
             )}
 
-            {(step === 1 || step === 2) && (
+            {(step === 1 || step === 2 || (quickRenewal && hasChildFields)) && (
                 <>
                     {step === 1 && ageRange && (
                         <p className="text-sm text-muted-foreground">
@@ -878,69 +1163,80 @@ export default function RegistrationForm({
                             label: string,
                             type = 'text',
                             required = false,
-                        ) => (
-                            <Field key={key} label={label} error={error(key)}>
-                                <Input
-                                    className={touchInput}
-                                    name={`children.${index}.${key}`}
-                                    readOnly={Boolean(
-                                        renewalRegistration &&
-                                        key === 'childDni',
-                                    )}
-                                    autoComplete={
-                                        key === 'childName'
-                                            ? `section-participante-${index} name`
-                                            : key === 'childDob'
-                                              ? `section-participante-${index} bday`
-                                              : 'off'
-                                    }
-                                    type={type}
-                                    {...numericInput(
-                                        key,
-                                        String(child[key] ?? ''),
-                                    )}
-                                    required={required}
-                                    max={
-                                        type === 'date'
-                                            ? (startsOn ?? undefined)
-                                            : undefined
-                                    }
-                                    onChange={(event) =>
-                                        update(
+                        ) =>
+                            showQuickField(`children.${index}.${key}`) && (
+                                <Field
+                                    key={key}
+                                    label={label}
+                                    error={error(key)}
+                                >
+                                    <Input
+                                        className={touchInput}
+                                        name={`children.${index}.${key}`}
+                                        readOnly={Boolean(
+                                            renewalRegistration &&
+                                            key === 'childDni',
+                                        )}
+                                        autoComplete={
+                                            key === 'childName'
+                                                ? `section-participante-${index} name`
+                                                : key === 'childDob'
+                                                  ? `section-participante-${index} bday`
+                                                  : 'off'
+                                        }
+                                        type={type}
+                                        {...numericInput(
                                             key,
-                                            inputValue(key, event.target.value),
-                                        )
-                                    }
-                                    aria-invalid={Boolean(error(key))}
-                                />
-                            </Field>
-                        );
+                                            String(child[key] ?? ''),
+                                        )}
+                                        required={required}
+                                        max={
+                                            type === 'date'
+                                                ? (startsOn ?? undefined)
+                                                : undefined
+                                        }
+                                        onChange={(event) =>
+                                            update(
+                                                key,
+                                                inputValue(
+                                                    key,
+                                                    event.target.value,
+                                                ),
+                                            )
+                                        }
+                                        aria-invalid={Boolean(error(key))}
+                                    />
+                                </Field>
+                            );
                         const select = (
                             key: 'childGender' | 'bloodType',
                             label: string,
                             options: string[],
-                        ) => (
-                            <Field label={label} error={error(key)}>
-                                <select
-                                    className={touchSelect}
-                                    aria-label={label}
-                                    aria-invalid={Boolean(error(key))}
-                                    name={`children.${index}.${key}`}
-                                    value={child[key]}
-                                    required
-                                    onChange={(event) =>
-                                        update(key, event.target.value)
-                                    }
-                                >
-                                    <option value="">
-                                        Seleccioná una opción
-                                    </option>
-                                    {options.map((option) => (
-                                        <option key={option}>{option}</option>
-                                    ))}
-                                </select>
-                            </Field>
-                        );
+                        ) =>
+                            showQuickField(`children.${index}.${key}`) && (
+                                <Field label={label} error={error(key)}>
+                                    <select
+                                        className={touchSelect}
+                                        aria-label={label}
+                                        aria-invalid={Boolean(error(key))}
+                                        name={`children.${index}.${key}`}
+                                        value={child[key]}
+                                        required
+                                        onChange={(event) =>
+                                            update(key, event.target.value)
+                                        }
+                                    >
+                                        <option value="">
+                                            Seleccioná una opción
+                                        </option>
+                                        {options.map((option) => (
+                                            <option key={option}>
+                                                {option}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </Field>
+                            );
 
                         return (
                             <fieldset
@@ -970,7 +1266,14 @@ export default function RegistrationForm({
                                         Quitar participante
                                     </Button>
                                 )}
-                                {step === 1 && (
+                                {(step === 1 ||
+                                    (quickRenewal &&
+                                        quickFields.some(
+                                            (field) =>
+                                                field.startsWith(
+                                                    `children.${index}.`,
+                                                ) && stepForField(field) === 1,
+                                        ))) && (
                                     <div className="grid gap-4 sm:grid-cols-2">
                                         {input(
                                             'childName',
@@ -1008,24 +1311,74 @@ export default function RegistrationForm({
                                             'childAddressNumber',
                                             'Número (opcional)',
                                         )}
-                                        <Field
-                                            label="Localidad"
-                                            error={error('childNeighborhood')}
-                                        >
-                                            {localitySelect(
-                                                'Localidad',
-                                                child.childNeighborhood,
-                                                (value) =>
-                                                    update(
-                                                        'childNeighborhood',
-                                                        value,
-                                                    ),
-                                                `children.${index}.childNeighborhood`,
-                                                Boolean(
-                                                    error('childNeighborhood'),
-                                                ),
+                                        {step === 1 &&
+                                            index > 0 &&
+                                            data.children[0].childAddress && (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    className="min-h-11 w-fit whitespace-normal"
+                                                    onClick={() => {
+                                                        const first =
+                                                            data.children[0];
+                                                        setData(
+                                                            'children',
+                                                            data.children.map(
+                                                                (
+                                                                    item,
+                                                                    current,
+                                                                ) =>
+                                                                    current ===
+                                                                    index
+                                                                        ? {
+                                                                              ...item,
+                                                                              childAddress:
+                                                                                  first.childAddress,
+                                                                              childAddressNumber:
+                                                                                  first.childAddressNumber,
+                                                                              childNeighborhood:
+                                                                                  first.childNeighborhood,
+                                                                          }
+                                                                        : item,
+                                                            ),
+                                                        );
+                                                        form.clearErrors(
+                                                            `children.${index}.childAddress`,
+                                                            `children.${index}.childAddressNumber`,
+                                                            `children.${index}.childNeighborhood`,
+                                                        );
+                                                    }}
+                                                >
+                                                    Copiar domicilio del primer
+                                                    participante
+                                                </Button>
                                             )}
-                                        </Field>
+                                        {showQuickField(
+                                            `children.${index}.childNeighborhood`,
+                                        ) && (
+                                            <Field
+                                                label="Localidad"
+                                                error={error(
+                                                    'childNeighborhood',
+                                                )}
+                                            >
+                                                {localitySelect(
+                                                    'Localidad',
+                                                    child.childNeighborhood,
+                                                    (value) =>
+                                                        update(
+                                                            'childNeighborhood',
+                                                            value,
+                                                        ),
+                                                    `children.${index}.childNeighborhood`,
+                                                    Boolean(
+                                                        error(
+                                                            'childNeighborhood',
+                                                        ),
+                                                    ),
+                                                )}
+                                            </Field>
+                                        )}
                                     </div>
                                 )}
                                 {step === 1 && (
@@ -1049,7 +1402,14 @@ export default function RegistrationForm({
                                         Utilizará Línea Fray
                                     </label>
                                 )}
-                                {step === 2 && (
+                                {(step === 2 ||
+                                    (quickRenewal &&
+                                        quickFields.some(
+                                            (field) =>
+                                                field.startsWith(
+                                                    `children.${index}.`,
+                                                ) && stepForField(field) === 2,
+                                        ))) && (
                                     <>
                                         {select(
                                             'bloodType',
@@ -1067,40 +1427,45 @@ export default function RegistrationForm({
                                         )}
                                         <div className="grid gap-3 sm:grid-cols-2">
                                             {health.map(
-                                                ([key, details, label]) => (
-                                                    <div
-                                                        key={key}
-                                                        className="grid content-start gap-2 rounded-lg border bg-card px-3 py-1 has-checked:border-teal-600"
-                                                    >
-                                                        <label className="flex min-h-11 items-center gap-3 text-sm">
-                                                            <input
-                                                                className="size-5 shrink-0"
-                                                                type="checkbox"
-                                                                checked={
-                                                                    child[key]
-                                                                }
-                                                                onChange={(
-                                                                    event,
-                                                                ) =>
-                                                                    update(
-                                                                        key,
-                                                                        event
-                                                                            .target
-                                                                            .checked,
-                                                                    )
-                                                                }
-                                                            />{' '}
-                                                            {label}
-                                                        </label>
-                                                        {child[key] &&
-                                                            input(
-                                                                details,
-                                                                'Detalle',
-                                                                'text',
-                                                                true,
-                                                            )}
-                                                    </div>
-                                                ),
+                                                ([key, details, label]) =>
+                                                    showQuickField(
+                                                        `children.${index}.${details}`,
+                                                    ) && (
+                                                        <div
+                                                            key={key}
+                                                            className="grid content-start gap-2 rounded-lg border bg-card px-3 py-1 has-checked:border-teal-600"
+                                                        >
+                                                            <label className="flex min-h-11 items-center gap-3 text-sm">
+                                                                <input
+                                                                    className="size-5 shrink-0"
+                                                                    type="checkbox"
+                                                                    checked={
+                                                                        child[
+                                                                            key
+                                                                        ]
+                                                                    }
+                                                                    onChange={(
+                                                                        event,
+                                                                    ) =>
+                                                                        update(
+                                                                            key,
+                                                                            event
+                                                                                .target
+                                                                                .checked,
+                                                                        )
+                                                                    }
+                                                                />{' '}
+                                                                {label}
+                                                            </label>
+                                                            {child[key] &&
+                                                                input(
+                                                                    details,
+                                                                    'Detalle',
+                                                                    'text',
+                                                                    true,
+                                                                )}
+                                                        </div>
+                                                    ),
                                             )}
                                             {input(
                                                 'doctorName',
@@ -1145,14 +1510,6 @@ export default function RegistrationForm({
 
             {step === 3 && (
                 <div className="grid gap-4">
-                    {quickRenewal &&
-                        !family?.emergencyDni &&
-                        familyInput(
-                            'emergencyDni',
-                            'DNI del contacto de emergencia',
-                            'text',
-                            true,
-                        )}
                     {procedureForm && (
                         <ProcedureFields
                             form={procedureForm}
@@ -1294,7 +1651,56 @@ export default function RegistrationForm({
                 </div>
             )}
 
-            <div className="flex flex-wrap gap-2 border-t pt-4 sm:gap-3">
+            <div
+                className={
+                    staff
+                        ? 'flex flex-wrap gap-2 border-t pt-4 sm:gap-3'
+                        : 'sticky bottom-0 z-20 -mx-2 flex flex-wrap items-center gap-2 rounded-t-xl border-t bg-card px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] shadow-[0_-5px_16px_-10px_rgb(0_0_0/.45)] sm:static sm:mx-0 sm:gap-3 sm:rounded-none sm:px-0 sm:pt-4 sm:pb-0 sm:shadow-none'
+                }
+            >
+                {((!staff && !quickRenewal) ||
+                    draftParticipant !== undefined) && (
+                    <div className="flex w-full flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
+                        {draftParticipant !== undefined && (
+                            <p role="status">
+                                {draft.status === 'saving'
+                                    ? 'Guardando borrador…'
+                                    : draft.status === 'saved'
+                                      ? 'Borrador guardado en tu cuenta.'
+                                      : draft.status === 'error'
+                                        ? draft.error
+                                        : 'El avance se guarda en tu cuenta.'}
+                            </p>
+                        )}
+                        {!staff && !quickRenewal && (
+                            <span className="ml-auto shrink-0 font-semibold sm:hidden">
+                                Paso {step + 1} de {steps.length}
+                            </span>
+                        )}
+                        {draft.status === 'error' && (
+                            <button
+                                className="min-h-8 font-semibold underline"
+                                type="button"
+                                onClick={draft.retry}
+                            >
+                                Reintentar
+                            </button>
+                        )}
+                    </div>
+                )}
+                {renewalRegistration && editingProfile && (
+                    <button
+                        type="button"
+                        className="min-h-9 w-full text-left text-xs font-semibold underline"
+                        onClick={() => {
+                            setQuickFields(renewalFields(data, localities));
+                            setEditingProfile(false);
+                            goTo(steps.length - 1);
+                        }}
+                    >
+                        Volver al resumen de reinscripción
+                    </button>
+                )}
                 {step > 0 && !quickRenewal && (
                     <Button
                         type="button"
@@ -1311,6 +1717,8 @@ export default function RegistrationForm({
                     type="submit"
                     disabled={
                         processing ||
+                        (step === steps.length - 1 &&
+                            draft.status === 'saving') ||
                         ((step === 0 || quickRenewal) && !hasAvailableLocation)
                     }
                 >

@@ -1,5 +1,4 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { BrowserQRCodeReader } from '@zxing/browser';
 import {
     BusFront,
     CalendarCheck,
@@ -17,7 +16,8 @@ import {
     UsersRound,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import AttendanceCamera from '@/components/colonies/attendance-camera';
 import type { AttendanceVisit } from '@/components/colonies/attendance-history';
 import { control, Field } from '@/components/colonies/registration-form';
 import ColonyStatistics, {
@@ -230,89 +230,6 @@ function SeasonSettings({ season }: { season: Season }) {
                 Guardar temporada
             </Button>
         </form>
-    );
-}
-
-function Camera({
-    onRead,
-    paused,
-}: {
-    onRead: (value: string) => boolean;
-    paused: boolean;
-}) {
-    const video = useRef<HTMLVideoElement>(null);
-    const read = useRef(onRead);
-    const blocking = useRef(paused);
-    const [status, setStatus] = useState('Solicitando acceso a la cámara…');
-
-    useEffect(() => {
-        read.current = onRead;
-        blocking.current = paused;
-    }, [onRead, paused]);
-
-    useEffect(() => {
-        let running = true;
-        let stop: (() => void) | undefined;
-        let lastRead: { value: string; time: number } | undefined;
-        const reader = new BrowserQRCodeReader();
-
-        if (video.current) {
-            void reader
-                .decodeFromVideoDevice(undefined, video.current, (result) => {
-                    if (!result || !running) {
-                        return;
-                    }
-
-                    const value = result.getText();
-                    const time = performance.now();
-                    const repeated =
-                        lastRead?.value === value && time - lastRead.time < 900;
-
-                    if (!blocking.current || lastRead?.value === value) {
-                        lastRead = { value, time };
-                    }
-
-                    if (!repeated && !blocking.current && read.current(value)) {
-                        blocking.current = true;
-                    }
-                })
-                .then((controls) => {
-                    if (running) {
-                        stop = () => controls.stop();
-                        setStatus('Apuntá al QR de la credencial.');
-                    } else {
-                        controls.stop();
-                    }
-                })
-                .catch(() => {
-                    if (running) {
-                        setStatus(
-                            'No se pudo abrir la cámara. Podés buscar por nombre o DNI.',
-                        );
-                    }
-                });
-        }
-
-        return () => {
-            running = false;
-            stop?.();
-        };
-    }, []);
-
-    return (
-        <div className="grid max-w-sm gap-2 rounded-lg border p-3">
-            <p role="status" className="text-sm">
-                {paused
-                    ? 'Revisá la inscripción detectada para continuar.'
-                    : status}
-            </p>
-            <video
-                playsInline
-                muted
-                ref={video}
-                className="max-h-56 w-full rounded bg-black"
-            />
-        </div>
     );
 }
 
@@ -705,7 +622,7 @@ export default function ColonyAdmin({
                             </div>
                         )}
                         {camera && (
-                            <Camera
+                            <AttendanceCamera
                                 key={date}
                                 onRead={scan}
                                 paused={pending !== null || saving}

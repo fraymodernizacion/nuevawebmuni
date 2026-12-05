@@ -24,7 +24,11 @@ const guardianFields: ContactField[] = [
     'address',
 ];
 
-const groups: { key: ContactGroup; label: string; fields: ContactField[] }[] = [
+export const contactGroups: {
+    key: ContactGroup;
+    label: string;
+    fields: ContactField[];
+}[] = [
     {
         key: 'student',
         label: 'Alumno/a',
@@ -34,7 +38,7 @@ const groups: { key: ContactGroup; label: string; fields: ContactField[] }[] = [
     { key: 'alternate_guardian', label: 'Tutor/a 2', fields: guardianFields },
 ];
 
-const fields: Record<
+export const contactFields: Record<
     ContactField,
     { label: string; type: string; length?: number }
 > = {
@@ -66,7 +70,7 @@ export function ContactReview({
                     Secretaría.
                 </p>
             </div>
-            {groups
+            {contactGroups
                 .filter(({ key }) => profile[key] !== undefined)
                 .map(({ key, label, fields: keys }) => (
                     <details
@@ -77,45 +81,64 @@ export function ContactReview({
                             {label}
                         </summary>
                         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                            {keys.map((field) => {
-                                const input = fields[field];
-
-                                return (
-                                    <label
-                                        key={field}
-                                        className="text-sm font-bold"
-                                    >
-                                        {input.label}
-                                        <input
-                                            name={`contact[${key}][${field}]`}
-                                            type={input.type}
-                                            className="field"
-                                            defaultValue={
-                                                profile[key]?.[field] ?? ''
-                                            }
-                                            maxLength={input.length}
-                                        />
-                                    </label>
-                                );
-                            })}
+                            {keys.map((field) => (
+                                <ContactInput
+                                    key={field}
+                                    group={key}
+                                    field={field}
+                                    value={profile[key]?.[field]}
+                                />
+                            ))}
                         </div>
                     </details>
                 ))}
-            <label className="flex items-start gap-2 text-sm font-bold">
+            <label className="flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border-2 border-amber-500 bg-amber-100 p-4 text-amber-950 transition focus-within:ring-2 focus-within:ring-pine focus-within:ring-offset-2 hover:bg-amber-200 has-checked:border-emerald-600 has-checked:bg-emerald-100 has-checked:text-emerald-950 has-checked:hover:bg-emerald-200">
                 <input
                     type="checkbox"
                     name="contact_reviewed"
                     value="1"
-                    className="mt-0.5 size-4 accent-leaf"
+                    className="size-6 shrink-0 cursor-pointer accent-leaf"
                     required
                 />
-                Revisé los datos y confirmé que están al día.
+                <span>
+                    <span className="block text-xs font-bold">
+                        Confirmación obligatoria
+                    </span>
+                    <span className="block text-base font-extrabold">
+                        Revisé los datos y confirmé que están al día.
+                    </span>
+                </span>
             </label>
         </section>
     );
 }
 
 export type ContactReviewStatus = 'pending' | 'reviewed' | null;
+
+export function ContactInput({
+    group,
+    field,
+    value,
+}: {
+    group: ContactGroup;
+    field: ContactField;
+    value?: string | null;
+}) {
+    const { label, type, length } = contactFields[field];
+
+    return (
+        <label className="text-sm font-bold">
+            {label}
+            <input
+                name={`contact[${group}][${field}]`}
+                type={type}
+                className="field"
+                defaultValue={value ?? ''}
+                maxLength={length}
+            />
+        </label>
+    );
+}
 
 export function ContactReviewDetails({
     profile,
@@ -144,7 +167,7 @@ export function ContactReviewDetails({
                 )}
             </summary>
             <div className="mt-2 grid gap-3">
-                {groups
+                {contactGroups
                     .filter(({ key }) => profile[key] !== undefined)
                     .map(({ key, label, fields: keys }) => (
                         <div key={key}>
@@ -166,7 +189,9 @@ export function ContactReviewDetails({
                                             key={field}
                                         >
                                             <dt className="inline font-semibold">
-                                                {fields[field].label}{' '}
+                                                {
+                                                    contactFields[field].label
+                                                }{' '}
                                             </dt>
                                             <dd className="inline">
                                                 {value ?? 'Sin dato'}

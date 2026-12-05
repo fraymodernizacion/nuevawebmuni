@@ -69,10 +69,13 @@ class EnrollmentController extends Controller
         Gate::authorize('update', $enrollment);
         abort_unless($calendar->preEnrollmentOpen(), 403);
         $input = $request->validate([
-            'debt' => ['required', 'file', 'mimes:pdf,png,jpg,jpeg', 'max:4096'],
+            'debt' => ['required', ...EnrollmentDocuments::FILE_RULES],
             'contact_reviewed' => ['accepted'],
             ...EnrollmentContactProfile::rules($enrollment->alternate_guardian_dni !== null),
-        ], ['contact_reviewed.accepted' => 'Confirmá que revisaste los datos antes de enviar la ficha.']);
+        ], [
+            'contact_reviewed.accepted' => 'Confirmá que revisaste los datos antes de enviar la ficha.',
+            'debt.max' => 'El Libre Deuda debe pesar como máximo 20 MB.',
+        ]);
 
         $documents->submit($enrollment, $input['debt'], $input['contact'] ?? [], $catalog->submission('escuela', $request));
 
@@ -83,7 +86,9 @@ class EnrollmentController extends Controller
     {
         Gate::authorize('update', $enrollment);
         abort_unless($calendar->paymentOpen(), 403);
-        $input = $request->validate(['payment' => ['required', 'file', 'mimes:pdf,png,jpg,jpeg', 'max:4096']]);
+        $input = $request->validate(['payment' => ['required', ...EnrollmentDocuments::FILE_RULES]], [
+            'payment.max' => 'El comprobante debe pesar como máximo 20 MB.',
+        ]);
 
         $documents->uploadPayment($enrollment, $input['payment']);
 

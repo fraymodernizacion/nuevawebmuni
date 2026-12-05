@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Concerns\UsesColonyDatabase;
 use Carbon\CarbonInterface;
+use Database\Factories\ColonySeasonFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -16,7 +17,10 @@ use Illuminate\Support\Carbon;
  */
 class ColonySeason extends Model
 {
-    use HasFactory, UsesColonyDatabase;
+    /** @use HasFactory<ColonySeasonFactory> */
+    use HasFactory;
+
+    use UsesColonyDatabase;
 
     protected $fillable = ['year', 'enabled', 'registration_opens', 'registration_closes', 'starts_on', 'ends_on', 'evita_capacity', 'campo_capacity'];
 
@@ -54,5 +58,12 @@ class ColonySeason extends Model
     public function capacity(string $location): int
     {
         return $location === 'EVITA' ? $this->evita_capacity : $this->campo_capacity;
+    }
+
+    public function includesAttendanceDate(string $date): bool
+    {
+        return $this->starts_on !== null && $this->ends_on !== null
+            && $date >= $this->starts_on->toDateString()
+            && $date <= $this->ends_on->toDateString();
     }
 }

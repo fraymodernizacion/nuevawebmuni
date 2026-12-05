@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Admin\ColonyAttendanceScannerController;
 use App\Http\Controllers\Admin\ColonyController;
 use App\Http\Controllers\CitizenAccessController;
+use App\Http\Controllers\ColonyFormDraftController;
 use App\Http\Controllers\ColonyRegistrationController;
 use App\Http\Controllers\ColonyRenewalController;
 use App\Http\Middleware\UseCitizenSession;
@@ -13,8 +15,19 @@ Route::prefix('colonias')->name('colonies.')->middleware(['cache.headers:private
         ->middleware('throttle:15,1')->name('local-login');
     Route::post('reinscripcion/verificar', [ColonyRenewalController::class, 'verify'])->middleware('throttle:10,10,colonies-verify-dni')->block()->name('verify-renewal');
     Route::post('reinscripcion/cerrar', [ColonyRenewalController::class, 'clear'])->block()->name('clear-renewal');
+    Route::put('borrador', [ColonyFormDraftController::class, 'update'])->middleware('throttle:120,1,colony-draft')->name('save-draft');
     Route::post('/', [ColonyRegistrationController::class, 'store'])->middleware('throttle:10,1,colonies-registration')->name('store');
 });
+
+Route::prefix('admin/colonias/escaner')->name('admin.colonies.scanner.')
+    ->middleware(['auth', 'verified', 'can:scan-colony-attendance', 'cache.headers:private;no_store'])
+    ->group(function (): void {
+        Route::get('/', [ColonyAttendanceScannerController::class, 'index'])->name('index');
+        Route::middleware('throttle:120,1,colonies-scan')->group(function (): void {
+            Route::post('buscar', [ColonyAttendanceScannerController::class, 'lookup'])->name('lookup');
+            Route::post('registrar', [ColonyAttendanceScannerController::class, 'store'])->name('store');
+        });
+    });
 
 Route::prefix('admin/colonias')->name('admin.colonies.')
     ->middleware(['auth', 'verified', 'can:manage-colonies', 'cache.headers:private;no_store'])
