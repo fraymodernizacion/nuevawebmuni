@@ -93,7 +93,7 @@ test('colonies can be browsed publicly and requires a citizen session for submis
     $this->post(route('colonies.verify-renewal'))->assertForbidden();
 });
 
-test('one Mi Catamarca session unlocks the school and colony procedures', function (string $procedure, string $destination) {
+test('one Mi Catamarca session unlocks the citizen procedures', function (string $procedure, string $destination) {
     $provider = fakeMiCatamarcaDriver();
     $provider->shouldReceive('user')->once()->andReturn(miCatamarcaUser());
 
@@ -123,6 +123,7 @@ test('one Mi Catamarca session unlocks the school and colony procedures', functi
         ->where('citizenName', 'Ana Pérez'));
 })->with([
     'Escuela Municipal' => ['escuela', '/escuela-municipal/inscripciones'],
+    'Talleres Municipales' => ['talleres', '/talleres'],
     'Colonias de Verano' => ['colonias', '/colonias'],
 ]);
 

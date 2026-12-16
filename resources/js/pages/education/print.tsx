@@ -20,6 +20,7 @@ type Entry = {
     guardianDni: string;
     alternateGuardianDni: string | null;
     course: string | null;
+    awaitingPlacement: boolean;
     division: string | null;
     modality: string | null;
     source: string;
@@ -108,7 +109,8 @@ export default function EducationPrint({
                     >
                         <header className="border-b border-slate-300 pb-3">
                             <p className="text-xs font-semibold">
-                                Escuela Municipal · Secretaría · Ciclo {cycle}
+                                Escuela Municipal N.º 1 “Fray Mamerto Esquiú” ·
+                                Secretaría · Ciclo {cycle}
                             </p>
                             <h2 className="mt-1 text-xl font-bold">
                                 {entry.studentName}
@@ -161,7 +163,7 @@ export default function EducationPrint({
 
                         <section>
                             <h3 className="mb-1 border-b border-slate-200 text-sm font-bold print:break-after-avoid-page">
-                                Datos de inscripción
+                                Datos de PRE INSCRIPCIÓN
                             </h3>
                             <dl className="grid gap-x-5 gap-y-1.5 text-sm sm:grid-cols-2 print:grid-cols-2">
                                 <PrintField
@@ -176,18 +178,22 @@ export default function EducationPrint({
                                     label="Curso"
                                     value={entry.course}
                                 />
-                                <PrintField
-                                    label="División"
-                                    value={entry.division}
-                                />
-                                <PrintField
-                                    label="Modalidad"
-                                    value={entry.modality}
-                                />
-                                <PrintField
-                                    label="Modalidad confirmada el"
-                                    value={entry.modalityChosenAt}
-                                />
+                                {!entry.awaitingPlacement && (
+                                    <>
+                                        <PrintField
+                                            label="División"
+                                            value={entry.division}
+                                        />
+                                        <PrintField
+                                            label="Modalidad"
+                                            value={entry.modality}
+                                        />
+                                        <PrintField
+                                            label="Modalidad confirmada el"
+                                            value={entry.modalityChosenAt}
+                                        />
+                                    </>
+                                )}
                                 <PrintField
                                     label="Origen"
                                     value={
@@ -203,7 +209,7 @@ export default function EducationPrint({
                                     }
                                 />
                                 <PrintField
-                                    label="Preinscripción enviada el"
+                                    label="PRE INSCRIPCIÓN enviada el"
                                     value={entry.submittedAt}
                                 />
                                 <PrintField

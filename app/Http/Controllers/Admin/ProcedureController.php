@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateIntakeCatalogEntryRequest;
 use App\Models\IntakeRequestSubtype;
 use App\Models\IntakeRequestType;
+use App\Services\CitizenModules;
 use App\Services\ProcedureCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -29,6 +31,33 @@ class ProcedureController extends Controller
             ]);
 
         return Inertia::render('admin/procedures', ['procedures' => $catalog->all(), 'intake' => $intake]);
+    }
+
+    public function visibility(Request $request, string $module): RedirectResponse
+    {
+        $validated = $request->validate(['enabled' => ['required', 'boolean']]);
+        CitizenModules::setEnabled($module, (bool) $validated['enabled']);
+
+        return to_route('admin.procedures.index');
+    }
+
+    public function storeIntake(UpdateIntakeCatalogEntryRequest $request): RedirectResponse
+    {
+        $input = $request->validated();
+        $data = [...$request->safe()->only(['name', 'description', 'cost_information', 'requirements']),
+            'slug' => Str::limit(Str::slug($input['name']), 180, '').'-'.Str::lower((string) Str::ulid()),
+            'schema' => $input['fields'], 'active' => $input['status'] === 'published'];
+        if (isset($input['category_id'])) {
+            $category = IntakeRequestType::query()->has('subtypes')->find($input['category_id']);
+            if (! $category) {
+                throw ValidationException::withMessages(['category_id' => 'Elegí una categoría que agrupe trámites o creá un trámite independiente.']);
+            }
+            $category->subtypes()->create([...$data, 'publication_status' => $input['status']]);
+        } else {
+            IntakeRequestType::create([...$data, 'category' => 'Trámites municipales']);
+        }
+
+        return to_route('admin.procedures.index');
     }
 
     public function update(Request $request, string $procedure, ProcedureCatalog $catalog): RedirectResponse
@@ -63,7 +92,7 @@ class ProcedureController extends Controller
         return $this->saveIntakeEntry($request, $subtype);
     }
 
-    /** @return array{id: int, name: string, status: string, revision: string, fields: array<mixed>} */
+    /** @return array<string,mixed> */
     private function intakeEntry(IntakeRequestType|IntakeRequestSubtype $entry): array
     {
         $publication = $entry instanceof IntakeRequestSubtype ? $entry->publication_status : 'published';
@@ -72,6 +101,10 @@ class ProcedureController extends Controller
         return [
             'id' => $entry->id,
             'name' => $entry->name,
+            'description' => $entry->description,
+            'cost_information' => $entry->cost_information,
+            'requirements' => $entry->requirements ?? [],
+            'details_revision' => hash('sha256', json_encode([$entry->name, $entry->description, $entry->cost_information, $entry->requirements], JSON_THROW_ON_ERROR)),
             'status' => $status,
             'revision' => hash('sha256', json_encode([$entry->active, $publication, $entry->schema], JSON_THROW_ON_ERROR)),
             'fields' => $entry->schema ?? [],
@@ -84,7 +117,8 @@ class ProcedureController extends Controller
 
         DB::transaction(function () use ($entry, $input): void {
             $current = $entry->newQuery()->whereKey($entry->getKey())->lockForUpdate()->firstOrFail();
-            if ($this->intakeEntry($current)['revision'] !== $input['revision']) {
+            $stored = $this->intakeEntry($current);
+            if ($stored['revision'] !== $input['revision'] || (isset($input['details_revision']) && $stored['details_revision'] !== $input['details_revision'])) {
                 throw ValidationException::withMessages(['revision' => 'Otra persona actualizó el trámite. Recargá la página y volvé a editar.']);
             }
 
@@ -92,6 +126,7 @@ class ProcedureController extends Controller
             if ($current instanceof IntakeRequestSubtype) {
                 $current->publication_status = $input['status'];
             }
+            $current->fill(array_intersect_key($input, array_flip(['name', 'description', 'cost_information', 'requirements'])));
             $current->schema = $input['fields'];
             $current->save();
         }, attempts: 3);

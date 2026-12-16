@@ -41,12 +41,12 @@ export function EnrollmentStatus({
             {received ? (
                 <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-400 bg-emerald-100 px-2.5 py-1 text-sm font-bold text-emerald-950">
                     <CircleCheck size={16} aria-hidden="true" />
-                    Preinscripción recibida
+                    PRE INSCRIPCIÓN recibida
                 </span>
             ) : (
                 <span className="inline-flex items-center gap-1.5 rounded-md border border-amber-400 bg-amber-100 px-2.5 py-1 text-sm font-bold text-amber-950">
                     <Clock3 size={16} aria-hidden="true" />
-                    Preinscripción pendiente
+                    PRE INSCRIPCIÓN pendiente
                 </span>
             )}
             {paid && (

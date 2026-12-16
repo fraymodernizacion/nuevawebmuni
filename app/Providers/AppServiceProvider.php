@@ -7,6 +7,7 @@ use App\Models\Enrollment;
 use App\Models\User;
 use App\Services\Notifications\BuilderBotWhatsAppNotificationService;
 use App\Services\Notifications\NullWhatsAppNotificationService;
+use App\Services\Website;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
@@ -48,13 +49,19 @@ class AppServiceProvider extends ServiceProvider
                 : false;
         });
 
-        Gate::define('manage-procedure-catalog', fn (User $user): bool => $user->active && ($user->role === 'admin' || $user->isSuperAdmin()));
+        Gate::define('manage-procedure-catalog', fn (User $user): bool => $user->active && $user->role !== 'citizen' && ($user->role === 'admin' || $user->hasAnyModulePermission(['procedures_management'])));
 
         Gate::define('manage-colonies', fn (User $user): bool => $user->active && $user->hasAnyModulePermission(['colonies_management']));
         Gate::define('scan-colony-attendance', fn (User $user): bool => $user->active
             && $user->role !== 'citizen'
             && $user->hasAnyModulePermission(['colonies_attendance', 'colonies_management']));
 
+        Gate::define('manage-workshops', fn (User $user): bool => $user->active && $user->role !== 'citizen' && $user->hasAnyModulePermission(['workshops_management']));
+        Gate::define('manage-organization', fn (User $user): bool => $user->active && $user->role !== 'citizen' && $user->hasAnyModulePermission(['organization_management']));
+        Gate::define('manage-bulletins', fn (User $user): bool => $user->active && $user->role !== 'citizen' && $user->hasAnyModulePermission(['bulletins_management']));
+        Gate::define('manage-procurements', fn (User $user): bool => $user->active && $user->role !== 'citizen' && $user->hasAnyModulePermission(['procurements_management']));
+        Gate::define('manage-website', fn (User $user): bool => $user->active && $user->role !== 'citizen' && $user->hasAnyModulePermission(array_map(fn (string $key): string => $key.'_management', Website::AREAS)));
+        Gate::define('manage-news', fn (User $user): bool => $user->active && $user->role !== 'citizen' && $user->hasAnyModulePermission(['news_management']));
         Gate::define('manage-education', fn (User $user): bool => $user->active && $user->hasAnyModulePermission(['education_management']));
         Gate::define('use-citizen-identity', fn (User $user): bool => $user->active
             && $user->dni !== null

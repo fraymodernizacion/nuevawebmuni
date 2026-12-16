@@ -4,13 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CreateEnrollmentRequest;
 use App\Http\Requests\ReviewEnrollmentPaymentRequest;
+use App\Http\Requests\UpdateEnrollmentRequest;
 use App\Models\Enrollment;
 use App\Services\EducationCalendar;
 use App\Services\EnrollmentContactProfile;
 use App\Services\EnrollmentDocuments;
+use App\Services\EnrollmentEditor;
+use App\Services\EnrollmentExport;
+use App\Services\EnrollmentHistory;
 use App\Services\EnrollmentOverview;
 use App\Services\ProcedureCatalog;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,22 +23,25 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SecretaryController extends Controller
 {
-    public function index(Request $request, EducationCalendar $calendar, EnrollmentOverview $overview, ProcedureCatalog $catalog): Response
+    public function index(Request $request, EducationCalendar $calendar, EnrollmentOverview $overview, ProcedureCatalog $catalog): Response|StreamedResponse
     {
         $selectedLevel = $request->input('level');
         $input = $request->validate([
             'dni' => ['nullable', 'digits_between:7,8'],
             'q' => ['nullable', 'string', 'max:120'],
             'status' => ['nullable', Rule::in(['submitted', 'pending', 'paid', Enrollment::PAYMENT_APPROVED, Enrollment::PAYMENT_CORRECTION])],
-            'queue' => ['nullable', Rule::in(['payment', 'academic', 'documents'])],
+            'queue' => ['nullable', Rule::in(['payment', 'academic', 'documents', 'debt', 'corrections', 'pending'])],
             'division' => ['nullable', 'string', 'max:12'],
             'modality' => ['nullable', Rule::in(array_keys(Enrollment::MODALITIES))],
             'level' => ['nullable', 'required_with:grade', Rule::in(array_keys(Enrollment::GRADES))],
-            'grade' => ['nullable', 'required_with:level', 'integer', Rule::in(is_string($selectedLevel) ? (Enrollment::GRADES[$selectedLevel] ?? []) : [])],
+            'grade' => ['nullable', 'integer', Rule::in(is_string($selectedLevel) ? (Enrollment::GRADES[$selectedLevel] ?? []) : [])],
             'review' => ['nullable', 'boolean'],
+            'export' => ['nullable', 'boolean'],
+            'history' => ['nullable', 'boolean'],
         ]);
         $dni = $input['dni'] ?? null;
         $search = $input['q'] ?? null;
@@ -43,6 +51,13 @@ class SecretaryController extends Controller
         $modality = $input['modality'] ?? null;
         $level = $input['level'] ?? null;
         $grade = isset($input['grade']) ? (int) $input['grade'] : null;
+        $hidePlacement = $level === 'secundario' && $grade === 1 && ! Enrollment::query()
+            ->where('cycle', EducationCalendar::CYCLE)->where('level', $level)->where('grade', $grade)
+            ->whereNotNull('modality_chosen_at')->exists();
+        if ($hidePlacement) {
+            $division = null;
+            $modality = null;
+        }
         $review = (bool) ($input['review'] ?? false);
         $preOpen = $calendar->preEnrollmentOpen();
         $paymentOpen = $calendar->paymentOpen();
@@ -50,17 +65,26 @@ class SecretaryController extends Controller
         $roster = Enrollment::query()->where('cycle', EducationCalendar::CYCLE)
             ->when($dni, fn ($query) => $query->where('student_dni', $dni))
             ->when($search !== null, fn ($query) => $query->matchingRosterSearch($search))
-            ->when($level !== null && $grade !== null, fn ($query) => $query->where('level', $level)->where('grade', $grade))
-            ->when($division !== null, fn ($query) => $query->where('division', $division))
-            ->when($modality !== null, fn ($query) => $query->where('modality', $modality));
+            ->when($level !== null, fn ($query) => $query->where('level', $level))
+            ->when($grade !== null, fn ($query) => $query->where('grade', $grade))
+            ->when($division !== null, fn ($query) => $query->withVisiblePlacement()->where('division', $division))
+            ->when($modality !== null, fn ($query) => $query->withVisiblePlacement()->where('modality', $modality));
 
+        $needsCorrection = fn ($query) => $query->where('payment_review_status', Enrollment::PAYMENT_CORRECTION)->orWhere('debt_review_status', Enrollment::PAYMENT_CORRECTION);
+        $unreviewed = fn ($query) => $query->whereNotNull('submitted_at')->whereNotNull('debt_path')->whereNull('debt_review_status');
         $queues = [
+            'debt' => (clone $roster)->where($unreviewed)->count(),
+            'corrections' => (clone $roster)->where($needsCorrection)->count(),
+            'pending' => (clone $roster)->whereNull('submitted_at')->count(),
             'payment' => (clone $roster)->requiringPaymentReview()->count(),
             'academic' => (clone $roster)->requiringAcademicReview()->count(),
             'documents' => (clone $roster)->missingDocuments($paymentOpen)->count(),
         ];
 
-        $enrollments = $roster
+        $filtered = $roster
+            ->when($queue === 'debt', fn ($query) => $query->where($unreviewed))
+            ->when($queue === 'corrections', fn ($query) => $query->where($needsCorrection))
+            ->when($queue === 'pending', fn ($query) => $query->whereNull('submitted_at'))
             ->when($status === 'submitted', fn ($query) => $query->whereNotNull('submitted_at'))
             ->when($status === 'pending', fn ($query) => $query->whereNull('submitted_at'))
             ->when($status === 'paid', fn ($query) => $query->whereNotNull('payment_path'))
@@ -68,7 +92,16 @@ class SecretaryController extends Controller
             ->when($review || $queue === 'academic', fn ($query) => $query->requiringAcademicReview())
             ->when($queue === 'payment', fn ($query) => $query->requiringPaymentReview())
             ->when($queue === 'documents', fn ($query) => $query->missingDocuments($paymentOpen))
-            ->orderBy('student_name')->orderBy('id')->simplePaginate(20)->withQueryString();
+            ->orderBy('student_name')->orderBy('id');
+        if ($request->boolean('export')) {
+            return app(EnrollmentExport::class)->download($filtered, $hidePlacement);
+        }
+        $enrollments = (clone $filtered)->paginate(20)->withQueryString();
+        $events = DB::table('enrollment_history as h')->join('enrollments as e', 'e.id', '=', 'h.enrollment_id')
+            ->select('h.*', 'e.student_name', 'e.reference')->orderByDesc('h.id');
+        $history = $request->boolean('history') ? (clone $events)->whereIn('h.enrollment_id', (clone $filtered)->reorder()->select('id'))
+            ->paginate(25, ['*'], 'activity')->withQueryString()->through(EnrollmentHistory::present(...)) : null;
+        $byStudent = $events->whereIntegerInRaw('h.enrollment_id', $enrollments->getCollection()->modelKeys())->get()->groupBy('enrollment_id');
 
         $paymentReviews = DB::table('enrollment_payment_reviews')
             ->whereIntegerInRaw('enrollment_id', $enrollments->getCollection()->pluck('id')->all())
@@ -78,7 +111,13 @@ class SecretaryController extends Controller
             ...$enrollment->portalData(),
             'studentDni' => $enrollment->student_dni,
             'source' => $enrollment->source,
-            'hasDebtDocument' => $enrollment->debt_path !== null,
+            'guardianDni' => $enrollment->guardian_dni,
+            'alternateGuardianDni' => $enrollment->alternate_guardian_dni,
+            'division' => $enrollment->awaitingFirstYearPlacement() ? null : $enrollment->division,
+            'modalityCode' => $enrollment->awaitingFirstYearPlacement() ? null : $enrollment->modality,
+            'version' => $enrollment->editVersion(),
+            'debtVersion' => $enrollment->debtDocumentVersion(),
+            'history' => $byStudent->get($enrollment->id, collect())->map(EnrollmentHistory::present(...))->all(),
             'paymentVersion' => $enrollment->paymentDocumentVersion(),
             'paymentReviews' => $paymentReviews->get($enrollment->id, collect())->map(fn (object $audit): array => [
                 'id' => (int) $audit->id,
@@ -106,7 +145,11 @@ class SecretaryController extends Controller
             'procedureForm' => $preOpen ? $catalog->get('escuela')['form'] : null,
             'overview' => $overview->forCycle(EducationCalendar::CYCLE),
             'queues' => $queues,
-            'divisions' => Enrollment::query()->where('cycle', EducationCalendar::CYCLE)
+            'history' => $history,
+            'hidePlacement' => $hidePlacement,
+            'divisions' => Enrollment::query()->withVisiblePlacement()->where('cycle', EducationCalendar::CYCLE)
+                ->when($level, fn ($query) => $query->where('level', $level))
+                ->when($grade, fn ($query) => $query->where('grade', $grade))
                 ->whereNotNull('division')->where('division', '!=', '')->distinct()->orderBy('division')->pluck('division'),
             'filters' => [
                 'dni' => $dni, 'q' => $search, 'status' => $status, 'level' => $level, 'grade' => $grade,
@@ -114,6 +157,13 @@ class SecretaryController extends Controller
             ],
             'notice' => $request->session()->get('notice'),
         ]);
+    }
+
+    public function checkDni(Request $request): JsonResponse
+    {
+        $input = $request->validate(['dni' => ['required', 'digits_between:7,8']]);
+
+        return response()->json(['exists' => Enrollment::query()->where('cycle', EducationCalendar::CYCLE)->where('student_dni', $input['dni'])->exists()]);
     }
 
     public function printCourse(Request $request): Response
@@ -124,12 +174,14 @@ class SecretaryController extends Controller
             'grade' => ['required', 'integer', Rule::in(is_string($level) ? (Enrollment::GRADES[$level] ?? []) : [])],
         ]);
 
+        $division = $request->validate(['division' => ['nullable', 'string', 'max:12']])['division'] ?? null;
+
         return Inertia::render('education/print', [
             'cycle' => EducationCalendar::CYCLE,
             'course' => ['level' => $input['level'], 'grade' => (int) $input['grade']],
             'entries' => Enrollment::query()->where('cycle', EducationCalendar::CYCLE)
                 ->where('level', $input['level'])->where('grade', $input['grade'])
-                ->orderBy('division')->orderBy('student_name')->orderBy('id')->get()
+                ->when($division !== null, fn ($query) => $query->withVisiblePlacement()->where('division', $division))->orderBy('division')->orderBy('student_name')->orderBy('id')->get()
                 ->map($this->printData(...)),
         ]);
     }
@@ -150,7 +202,7 @@ class SecretaryController extends Controller
     {
         return [
             ...$enrollment->portalData(),
-            'division' => $enrollment->division,
+            'division' => $enrollment->awaitingFirstYearPlacement() ? null : $enrollment->division,
             'studentDni' => $enrollment->student_dni,
             'guardianDni' => $enrollment->guardian_dni,
             'alternateGuardianDni' => $enrollment->alternate_guardian_dni,
@@ -174,7 +226,7 @@ class SecretaryController extends Controller
             'portal_form' => $catalog->submission('escuela', $request, requirePublished: false),
         ], $input['guardian_dni'], 'presential');
 
-        return back()->with('notice', 'Preinscripción presencial registrada.');
+        return back()->with('notice', 'PRE INSCRIPCIÓN presencial registrada.');
     }
 
     public function assign(Request $request, Enrollment $enrollment): RedirectResponse
@@ -201,14 +253,46 @@ class SecretaryController extends Controller
                 throw ValidationException::withMessages(['grade' => 'El curso de una ficha enviada se mantiene. Completá la modalidad de continuidad.']);
             }
 
+            $before = $record->only(['level', 'grade', 'modality']);
             $record->fill([
                 'level' => $input['level'],
                 'grade' => $input['grade'],
                 'modality' => $continuingSecondary ? $input['modality'] : null,
             ])->save();
+            EnrollmentHistory::record($record, 'Asignación académica', ['changes' => collect($before)->map(fn ($value, $key) => [$value, $record->{$key}])->all()]);
         }, attempts: 3);
 
         return back()->with('notice', 'Asignación académica actualizada.');
+    }
+
+    public function update(UpdateEnrollmentRequest $request, Enrollment $enrollment, EnrollmentEditor $editor): RedirectResponse
+    {
+        $editor->update($enrollment, $request->validated());
+
+        return back()->with('notice', 'Ficha actualizada.');
+    }
+
+    public function note(Request $request, Enrollment $enrollment): RedirectResponse
+    {
+        abort_unless($enrollment->cycle === EducationCalendar::CYCLE, 404);
+        $input = $request->validate(['note' => ['required', 'string', 'max:1500']]);
+        EnrollmentHistory::record($enrollment, 'Nota interna', ['reason' => $input['note']]);
+
+        return back()->with('notice', 'Nota interna guardada.');
+    }
+
+    public function reviewDocument(Request $request, Enrollment $enrollment, string $kind, EnrollmentDocuments $documents): RedirectResponse
+    {
+        abort_unless($enrollment->cycle === EducationCalendar::CYCLE, 404);
+        $input = $request->validate([
+            'version' => ['required', 'string', 'size:64'],
+            'decision' => ['required', Rule::in($kind === 'debt' ? ['approved', 'correction_requested', 'remove'] : ['remove'])],
+            'reason' => ['required_unless:decision,approved', 'nullable', 'string', 'max:500'],
+            'confirm' => ['required_if:decision,remove', 'nullable', 'accepted_if:decision,remove'],
+        ], ['reason.required_unless' => 'Indicá qué tiene que corregir el tutor.', 'confirm.required_if' => 'Confirmá la eliminación.']);
+        $documents->reviewDocument($enrollment, $kind, $input['version'], $input['decision'], $input['reason'] ?? null);
+
+        return back()->with('notice', $input['decision'] === 'approved' ? 'Libre Deuda aprobado.' : 'Se solicitó una nueva carga al tutor.');
     }
 
     public function reviewPayment(ReviewEnrollmentPaymentRequest $request, Enrollment $enrollment, EnrollmentDocuments $documents): RedirectResponse

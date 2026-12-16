@@ -1,293 +1,429 @@
 import { Head } from '@inertiajs/react';
-import { useEffect } from 'react';
+import {
+    ArrowRight,
+    ArrowUpRight,
+    ChevronRight,
+    ClipboardList,
+    CreditCard,
+    FileSearch,
+    GraduationCap,
+    Lightbulb,
+    Phone,
+    TreePine,
+} from 'lucide-react';
+import {
+    CitizenHeader,
+    CitizenNav,
+    CitizenSearch,
+    lighting,
+    payment,
+    programs,
+    TrackingLinks,
+} from '@/components/citizen-navigation';
+import type { CitizenProps } from '@/components/citizen-navigation';
+import { NewsCards } from '@/components/news-content';
+import type { NewsCard } from '@/components/news-content';
+import {
+    ContactCard,
+    Notices,
+    SiteCards,
+    SiteFooter,
+} from '@/components/website';
+import { useWebsite, phoneBook } from '@/lib/website';
+import { boletin, cabinet, juzgadoFaltas, rentas, sepelio } from '@/routes';
 import { portal } from '@/routes/citizen';
+import { index as intake } from '@/routes/intake/public';
+import { index as newsIndex } from '@/routes/news';
+import { index as procurements } from '@/routes/procurements';
 
-const homeMarkup = `
-  <header class="site-header">
-    <a class="brand" href="/" aria-label="Inicio">
-      <img src="/assets/optimized/fme-04.png" alt="Fray Municipalidad" width="1024" height="684" decoding="async">
-    </a>
-    <button class="icon-button menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">
-      <span></span><span></span><span></span>
-    </button>
-    <nav class="main-nav" aria-label="Menu principal">
-      <a href="${portal.url()}">Trámites</a>
-      <a href="#gobierno-abierto">Gobierno Abierto</a>
-      <a href="/juzgado-faltas">Juzgado de Faltas</a>
-      <a href="#parque-botanico">Parque Botánico</a>
-      <a href="/sepelio-san-jose.html">Sepelio San José</a>
-      <a href="/rentas">Rentas</a>
-      <a href="/gabinete.html">Gobierno</a>
-    </nav>
-  </header>
-
-  <main>
-    <section class="hero">
-      <div class="hero-media" aria-hidden="true"></div>
-      <div class="hero-content">
-        <p class="kicker">Fray Mamerto Esquiú</p>
-        <h1>Tu municipio, más cerca.</h1>
-        <p>Hacé trámites, consultá servicios y encontrá información municipal de forma simple y rápida.</p>
-      </div>
-    </section>
-
-    <section class="service-banner" aria-labelledby="registration-banner-title">
-      <div>
-        <h2 id="registration-banner-title">Inscripciones municipales 2027</h2>
-        <p>Consultá fechas y requisitos de Escuela Municipal y Colonias de Verano.</p>
-      </div>
-      <a class="button" href="${portal.url()}">Ir al Portal de Trámites</a>
-    </section>
-
-    <section class="useful-phones" aria-label="Teléfonos útiles de WhatsApp">
-      <div class="section-heading">
-        <p class="kicker">WhatsApp</p>
-        <h2>Teléfonos útiles</h2>
-      </div>
-      <div class="phone-list">
-        <a href="https://wa.me/543834586744">
-          <strong>Dirección de Rentas</strong>
-          <span>3834586744</span>
-        </a>
-        <a href="/juzgado-faltas">
-          <strong>Juzgado Administrativo Municipal de Faltas</strong>
-          <span>3834195730</span>
-        </a>
-        <a href="https://wa.me/543834804322">
-          <strong>Quiú, chatbot municipal</strong>
-          <span>3834804322</span>
-        </a>
-      </div>
-    </section>
-
-    <section class="service-banner" aria-labelledby="sepelio-banner-title">
-      <div>
-        <h2 id="sepelio-banner-title">Servicio de Sepelio San José</h2>
-        <p>Planes familiares, tarifas individuales, requisitos de inscripción y consulta telefónica.</p>
-      </div>
-      <a class="button" href="/sepelio-san-jose.html">Consultar requisitos</a>
-    </section>
-
-    <section class="botanical-section" id="parque-botanico" aria-labelledby="botanical-title">
-      <img src="/assets/optimized/parque-botanico.jpeg" alt="Ingreso al Parque Botánico" width="1280" height="960" loading="lazy" decoding="async">
-      <div class="botanical-content">
-        <div class="section-heading">
-          <p class="kicker">Nuevo</p>
-          <h2 id="botanical-title">Parque Botánico</h2>
+const government = [
+    ['Boletín Oficial', boletin.url()],
+    ['Contrataciones públicas', procurements.url()],
+    ['Gabinete y organigrama', cabinet.url()],
+];
+const payments = [
+    ['Consultar deuda y pagar tasas', payment],
+    ['Multas de tránsito', juzgadoFaltas.url() + '#pagos'],
+    ['Calendario de vencimientos', rentas.url() + '#vencimientos'],
+    ['Dirección de Rentas', rentas.url()],
+];
+function LinkList({ items }: { items: string[][] }) {
+    return (
+        <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white px-4">
+            {items.map(([label, href]) => (
+                <a
+                    href={href}
+                    key={href}
+                    className="flex min-h-14 items-center justify-between gap-2 py-3 text-sm font-semibold hover:underline"
+                >
+                    {label}
+                    {href.startsWith('http') ? (
+                        <ArrowUpRight size={18} />
+                    ) : (
+                        <ChevronRight size={18} />
+                    )}
+                </a>
+            ))}
         </div>
-        <div class="botanical-info">
-          <article>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h2v2h6V2h2v2h3v18H4V4h3V2Zm11 8H6v10h12V10ZM6 8h12V6H6v2Zm3 4h2v2H9v-2Zm4 0h2v2h-2v-2Zm-4 4h2v2H9v-2Z"/></svg>
-            <div>
-              <span>Horario de invierno</span>
-              <strong>Miércoles a domingo</strong>
-              <p>De 9 a 13 hs. y de 14 a 18 hs.</p>
-            </div>
-          </article>
-          <article>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3V6Zm2 3v6h14V9H5Zm2 2h4v2H7v-2Zm8-1.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Z"/></svg>
-            <div>
-              <span>Entrada general:</span>
-              <strong>$2.000</strong>
-              <p>Comprá tu entrada online.</p>
-            </div>
-          </article>
-        </div>
-        <div class="botanical-actions">
-          <a class="outline-button whatsapp-button" href="https://wa.me/5493834732176">WhatsApp</a>
-          <a class="outline-button" href="https://maps.app.goo.gl/H6HMCtC99nQJDf427">Ver ubicación</a>
-          <a class="button" href="https://municipalidad.com/fray/pagoconceptos">Comprar entrada</a>
-        </div>
-      </div>
-    </section>
+    );
+}
+const heading = 'mb-4 text-xl font-bold tracking-tight sm:text-2xl';
+export default function Home({
+    news,
+    directory,
+    procedures,
+}: CitizenProps & { news: NewsCard[] }) {
+    const site = useWebsite(),
+        hero = site.hero[0],
+        park = site.park[0],
+        parkContact = site.parqueContact[0],
+        contacts = phoneBook(site);
+    const assistant = site.contacts.find((item) => item.id === 'contacts-0');
+    const system = [
+        {
+            visible: directory.lighting,
+            id: 'lighting',
+            icon: Lightbulb,
+            href: lighting,
+            color: 'bg-amber-100 text-amber-800',
+        },
+        {
+            id: 'payments',
+            icon: CreditCard,
+            href: '#pagos',
+            color: 'bg-blue-100 text-blue-800',
+        },
+        {
+            visible: directory.tracking,
+            id: 'tracking',
+            icon: FileSearch,
+            href: '#seguimiento',
+            color: 'bg-teal-100 text-teal-800',
+        },
+        {
+            id: 'registration',
+            icon: GraduationCap,
+            href: '#inscripciones',
+            color: 'bg-purple-100 text-purple-800',
+        },
+        {
+            visible: directory.intake,
+            id: 'intake',
+            icon: ClipboardList,
+            href: intake.url(),
+            color: 'bg-rose-100 text-rose-800',
+        },
+        {
+            id: 'phones',
+            icon: Phone,
+            href: '#contacto',
+            color: 'bg-lime-100 text-lime-800',
+        },
+    ];
 
-    <section class="payment-landing" aria-label="Consulta y pago de tasas">
-      <div class="section-heading">
-        <p class="kicker">Dirección de Rentas</p>
-        <h2>Consulta y pago de deuda</h2>
-      </div>
-      <p>Consultá tus deudas y realizá pagos municipales de forma online.</p>
-      <div class="payment-grid">
-        <a href="https://www.municipalidad.com/fray/deuda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-6v-6h-4v6H4v-9Zm2 .9V18h2v-6h8v6h2v-6.1l-6-5.25-6 5.25Z"/></svg><span>Tasa de Barrido, Limpieza e Higiene Urbana</span></a>
-        <a href="/juzgado-faltas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13.4 4.2 6.4 6.4-1.8 1.8-.9-.9-3.9 3.9.8.8-1.8 1.8-6.4-6.4L7.6 9.8l.8.8 3.9-3.9-.8-.8 1.9-1.7ZM4 19h10v2H4v-2Z"/></svg><span>Juzgado de Faltas</span></a>
-        <a href="https://www.municipalidad.com/fray/deuda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14v11H5V9Zm1-5h12l2 4H4l2-4Zm2 8v2h8v-2H8Zm0 4v2h5v-2H8Z"/></svg><span>Tasa de Seguridad e Higiene</span></a>
-        <a href="https://www.municipalidad.com/fray/deuda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6V3Zm2 3v3h3V6H8Zm5 1v2h3V7h-3Zm-5 5v2h8v-2H8Zm0 4v2h6v-2H8Z"/></svg><span>Tasa Personal</span></a>
-        <a href="https://www.municipalidad.com/fray/deuda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 0 6 2.3 6 5.5 0 4.7-6 11.5-6 11.5S6 13.2 6 8.5C6 5.3 9 3 12 3Zm-4 15h8v2H8v-2Z"/></svg><span>Cobertura Integral de Sepelio</span></a>
-        <a href="https://www.municipalidad.com/fray/deuda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5V4Zm3 3v3h3V7H8Zm0 6v2h8v-2H8Zm0 4h6v-2H8v2Zm5-9h3V6h-3v2Z"/></svg><span>Contribución Escuela Municipal</span></a>
-        <a href="https://www.municipalidad.com/fray/deuda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4V5Zm2 2v10h12V7H6Zm2 2h4v3H8V9Zm6 0h2v6h-2V9Zm-6 5h4v1H8v-1Z"/></svg><span>Obras Privadas</span></a>
-      </div>
-      <a class="button" href="/rentas">Consultar deuda y pagar</a>
-    </section>
+    const actions = site.actions
+        .map((item) => {
+            const link = system.find((a) => a.id === item.id);
 
-    <section class="section" id="noticias" hidden>
-      <div class="section-heading">
-        <p class="kicker">Actualidad</p>
-        <h2>Noticias municipales</h2>
-      </div>
-      <div class="news-list">
-        <article class="news-card featured">
-          <img src="/assets/optimized/fme-01.jpg" alt="Iglesia histórica de Fray Mamerto Esquiú" width="1200" height="617" loading="lazy" decoding="async">
-          <div>
-            <p>Obras y espacios públicos</p>
-            <h3>Mejoras para disfrutar los puntos históricos del departamento</h3>
-            <a href="/noticia-mejoras-puntos-historicos.html">Leer más</a>
-          </div>
-        </article>
-        <article class="news-card">
-          <img src="/assets/optimized/fme-10.jpg" alt="Edificio municipal" width="1200" height="800" loading="lazy" decoding="async">
-          <div>
-            <p>Gobierno</p>
-            <h3>Nuevos canales digitales para agilizar consultas vecinales</h3>
-            <a href="/noticia-canales-digitales.html">Ver novedad</a>
-          </div>
-        </article>
-        <article class="news-card">
-          <img src="/assets/optimized/fme-05.jpg" alt="Vista institucional de Fray Mamerto Esquiú" width="1200" height="249" loading="lazy" decoding="async">
-          <div>
-            <p>Comunidad</p>
-            <h3>Agenda de actividades culturales, deportivas y recreativas</h3>
-            <a href="/noticia-agenda-actividades.html">Ver agenda</a>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <section class="services" id="agenda" hidden>
-      <div class="section-heading">
-        <p class="kicker">Servicios</p>
-        <h2>Trámites y servicios más consultados</h2>
-      </div>
-      <div class="service-grid">
-        <a href="#">Habilitaciones comerciales</a>
-        <a href="#">Licencia de conducir</a>
-        <a href="#">Catastro y obras privadas</a>
-        <a href="/rentas">Dirección de Rentas</a>
-        <a href="#">Defensa del consumidor</a>
-        <a href="#">Turismo y patrimonio</a>
-      </div>
-    </section>
-
-    <section class="open-government" id="gobierno-abierto">
-      <div class="section-heading">
-        <p class="kicker">Gobierno Abierto</p>
-        <h2>Transparencia e información pública</h2>
-      </div>
-
-      <div class="open-government-grid">
-        <article class="open-government-card">
-          <div class="document-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6V2Zm8 2.8V8h3.2L14 4.8ZM8.5 11.5v2h7v-2h-7Zm0 4v2h9v-2h-9Z"/></svg>
-          </div>
-          <div>
-            <span>Información oficial</span>
-            <h3>Boletín Municipal</h3>
-            <p>Consultá decretos, resoluciones, ordenanzas y demás publicaciones oficiales.</p>
-          </div>
-          <a class="button" href="/boletin">Consultar boletines</a>
-        </article>
-
-        <article class="open-government-card">
-          <div class="document-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M4 4h16v4H4V4Zm0 6h16v10H4V10Zm3 3v2h5v-2H7Zm0 3v2h10v-2H7Z"/></svg>
-          </div>
-          <div>
-            <span>Compras y procesos</span>
-            <h3>Contrataciones Públicas</h3>
-            <p>Consultá licitaciones, concursos de precios y contrataciones públicas del Municipio.</p>
-          </div>
-          <a class="button" href="/contrataciones.html">Consultar contrataciones</a>
-        </article>
-
-        <article class="open-government-card">
-          <div class="document-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6V2Zm8 2.8V8h3.2L14 4.8ZM9 12h6v2H9v-2Zm0 4h6v2H9v-2Z"/></svg>
-          </div>
-          <div>
-            <span>Marco institucional</span>
-            <h3>Carta Orgánica Municipal</h3>
-            <p>Conocé la norma fundamental que establece la organización, competencias y funcionamiento del Municipio.</p>
-          </div>
-          <a class="button" href="https://lideresmunicipales.cippec.org/web/archivos/uploads/2015/02/03-Fray-Mamerto-Esquiu-Catamarca-Carta-Organica.pdf">Conocer carta orgánica</a>
-        </article>
-      </div>
-
-      <section class="open-dashboard" aria-label="Dashboard de infracciones de tránsito">
-        <div>
-          <span>Datos abiertos</span>
-          <h3>Infracciones de tránsito en Fray Mamerto Esquiú</h3>
-          <p>Consultá información y estadísticas sobre las infracciones de tránsito registradas en Fray Mamerto Esquiú.</p>
-        </div>
-        <div class="dashboard-frame">
-          <iframe width="600" height="338" src="https://datastudio.google.com/embed/reporting/5035257c-ecbc-4f6c-8a74-d1b02c760c4a/page/kTItD" frameborder="0" style="border:0" allowfullscreen sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
-        </div>
-      </section>
-    </section>
-
-    <section class="mayor" id="gobierno">
-      <img src="/assets/optimized/intendenta-benavidez.jpeg" alt="Autoridad municipal de Fray Mamerto Esquiú" width="1380" height="1600" loading="lazy" decoding="async">
-      <div>
-        <p class="kicker">Gobierno municipal</p>
-        <h2>Gestión cercana, información clara.</h2>
-        <p>Conocé las autoridades municipales, las áreas de gobierno y cómo se organiza la gestión de Fray Mamerto Esquiú.</p>
-        <a class="button" href="/gabinete.html">Conocer el gabinete</a>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <img src="/assets/optimized/fme-04.png" alt="" width="1024" height="684" loading="lazy" decoding="async">
-    <p>Municipalidad de Fray Mamerto Esquiú</p>
-    <a href="https://fraymunicipalidad.gob.ar">fraymunicipalidad.gob.ar</a>
-  </footer>
-`;
-
-export default function Home() {
-    useEffect(() => {
-        const menuButton =
-            document.querySelector<HTMLButtonElement>('.menu-toggle');
-        const nav = document.querySelector<HTMLElement>('.main-nav');
-
-        if (!menuButton || !nav) {
-            return;
-        }
-
-        const onMenuClick = () => {
-            const isOpen = nav.classList.toggle('open');
-            menuButton.setAttribute('aria-expanded', String(isOpen));
-        };
-
-        const onNavClick = (event: Event) => {
-            if (event.target instanceof HTMLAnchorElement) {
-                nav.classList.remove('open');
-                menuButton.setAttribute('aria-expanded', 'false');
-            }
-        };
-
-        menuButton.addEventListener('click', onMenuClick);
-        nav.addEventListener('click', onNavClick);
-
-        return () => {
-            menuButton.removeEventListener('click', onMenuClick);
-            nav.removeEventListener('click', onNavClick);
-        };
-    }, []);
+            return {
+                id: item.id,
+                title: item.title,
+                icon: link?.icon ?? ArrowUpRight,
+                href: link?.href ?? item.url,
+                color: link?.color ?? 'bg-blue-100 text-blue-800',
+                visible:
+                    link?.visible !== false &&
+                    (item.id !== 'phones' || contacts.length > 0),
+            };
+        })
+        .filter((item) => item.visible && item.href);
 
     return (
-        <>
+        <div className="min-h-screen bg-[#f5f8fb] text-municipal-navy [color-scheme:light]">
             <Head title="Municipalidad de Fray Mamerto Esquiú">
                 <meta
                     name="description"
-                    content="Sitio web de la Municipalidad de Fray Mamerto Esquiú."
+                    content="Hacé trámites, consultá pagos, inscripciones y servicios de Fray Mamerto Esquiú."
                 />
-                <link
-                    rel="preload"
-                    as="image"
-                    href="/assets/optimized/slider1.jpg"
-                />
-                <link rel="stylesheet" href="/styles.css" />
             </Head>
+            <a className="sr-only focus:not-sr-only" href="#servicios">
+                Saltar a servicios
+            </a>
+            <CitizenHeader />
+            <Notices />
+            <main>
+                <section className="relative isolate bg-municipal-navy text-white">
+                    <img
+                        src={hero.image ?? undefined}
+                        className="absolute inset-0 -z-20 size-full object-cover object-center"
+                        alt=""
+                        fetchPriority="high"
+                    />
+                    <div className="absolute inset-0 -z-10 bg-linear-to-r from-[#082f52] via-[#103956]/80 to-[#092e47]/40 sm:via-[#123d67]/85 sm:to-transparent" />
+                    <div className="mx-auto max-w-6xl px-4 pt-6 pb-11 sm:px-6 sm:pt-12 sm:pb-20">
+                        <div className="max-w-xl">
+                            <p className="mb-2 flex items-center gap-2 text-xs font-bold tracking-widest uppercase">
+                                <span className="h-1 w-6 rounded-full bg-lime-400" />
+                                {hero.subtitle}
+                            </p>
+                            <h1 className="mb-5 text-[clamp(1.65rem,6vw,2.9rem)] leading-tight font-bold tracking-tight wrap-anywhere">
+                                {hero.title}
+                            </h1>
+                            <CitizenSearch
+                                procedures={procedures}
+                                directory={directory}
+                            />
+                        </div>
+                    </div>
+                </section>
+                <div className="relative mx-auto -mt-6 grid max-w-6xl gap-8 px-4 pb-10 sm:-mt-10 sm:gap-10 sm:px-6">
+                    <nav
+                        id="servicios"
+                        aria-label="Accesos rápidos"
+                        className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(145px,1fr))] sm:gap-3 [&>a:last-child:nth-child(odd)]:max-sm:col-span-2"
+                    >
+                        {actions.map(
+                            ({ id, title, icon: Icon, href, color }) => (
+                                <a
+                                    key={id}
+                                    href={href ?? undefined}
+                                    className="flex min-h-20 items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-2.5 text-sm leading-tight font-semibold wrap-anywhere shadow-sm transition hover:border-municipal-blue hover:shadow-md sm:flex-col sm:justify-center sm:gap-3 sm:p-4 sm:text-center sm:text-base"
+                                >
+                                    <span
+                                        className={
+                                            'grid size-9 shrink-0 place-items-center rounded-xl sm:size-12 ' +
+                                            color
+                                        }
+                                    >
+                                        <Icon className="size-5 sm:size-6" />
+                                    </span>
+                                    {title}
+                                </a>
+                            ),
+                        )}
+                    </nav>
+                    {site.banners.length > 0 && (
+                        <SiteCards items={site.banners} />
+                    )}
+                    <section id="inscripciones" className="scroll-mt-5">
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                            <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
+                                Inscripciones
+                            </h2>
+                            <a
+                                href={portal.url() + '#inscripciones'}
+                                className="flex min-h-11 items-center gap-1 text-sm font-semibold text-blue-800"
+                            >
+                                Ver portal <ArrowRight size={16} />
+                            </a>
+                        </div>
+                        {!procedures.length && (
+                            <p>
+                                Por el momento no hay inscripciones publicadas.
+                            </p>
+                        )}
+                        <div className="grid gap-3 md:grid-cols-3">
+                            {procedures.map((p) => {
+                                const program = programs[p.key];
 
-            <div dangerouslySetInnerHTML={{ __html: homeMarkup }} />
-        </>
+                                return (
+                                    <a
+                                        key={p.key}
+                                        href={program.href}
+                                        className="group flex items-center overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:shadow-md md:block"
+                                    >
+                                        <img
+                                            className={
+                                                'h-24 w-24 shrink-0 md:h-36 md:w-full ' +
+                                                (p.key === 'escuela'
+                                                    ? 'bg-slate-50 object-contain p-2'
+                                                    : 'object-cover')
+                                            }
+                                            alt=""
+                                            src={program.image}
+                                        />
+                                        <div className="flex w-full items-center justify-between gap-2 px-3 py-3 sm:p-4">
+                                            <div>
+                                                <span
+                                                    className={
+                                                        'mb-1 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ' +
+                                                        (p.open
+                                                            ? 'bg-emerald-50 text-emerald-800'
+                                                            : 'bg-slate-100 text-slate-700')
+                                                    }
+                                                >
+                                                    {p.status === 'paused'
+                                                        ? 'Pausada'
+                                                        : p.open
+                                                          ? 'Inscripción abierta'
+                                                          : 'Inscripción cerrada'}
+                                                </span>
+                                                <h3 className="font-bold group-hover:underline">
+                                                    {program.title}
+                                                </h3>
+                                            </div>
+                                            <ChevronRight className="size-5 shrink-0" />
+                                        </div>
+                                    </a>
+                                );
+                            })}
+                        </div>
+                    </section>
+                    {directory.tracking && (
+                        <section
+                            className="scroll-mt-4 rounded-2xl bg-[#e4eef8] p-4 sm:p-6"
+                            id="seguimiento"
+                        >
+                            <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
+                                Seguimiento de gestiones
+                            </h2>
+                            <p className="mt-1 mb-4 text-sm text-slate-700">
+                                Elegí qué presentaste y tené a mano el número de
+                                seguimiento.
+                            </p>
+                            <TrackingLinks hasLighting={directory.lighting} />
+                            <a
+                                className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline"
+                                href={portal.url() + '#cuenta'}
+                            >
+                                Mis inscripciones y credenciales{' '}
+                                <ArrowRight size={16} />
+                            </a>
+                        </section>
+                    )}
+                    <div className="grid gap-7 md:grid-cols-2">
+                        <section id="pagos" className="scroll-mt-4">
+                            <h2 className={heading}>Pagos y vencimientos</h2>
+                            <LinkList items={payments} />
+                        </section>
+                        <section id="barrio" className="scroll-mt-4">
+                            <h2 className={heading}>
+                                Servicios para tu barrio
+                            </h2>
+                            <LinkList
+                                items={[
+                                    ...(directory.lighting
+                                        ? [
+                                              [
+                                                  'Informar un problema de alumbrado',
+                                                  lighting,
+                                              ],
+                                          ]
+                                        : []),
+                                    ...(directory.intake
+                                        ? [
+                                              [
+                                                  'Solicitar servicios públicos',
+                                                  intake.url(),
+                                              ],
+                                          ]
+                                        : []),
+                                    [
+                                        'Servicio de Sepelio San José',
+                                        sepelio.url(),
+                                    ],
+                                    ...(assistant?.whatsapp
+                                        ? [
+                                              [
+                                                  'Consultar con ' +
+                                                      assistant.title +
+                                                      ' por WhatsApp',
+                                                  'https://wa.me/' +
+                                                      assistant.whatsapp,
+                                              ],
+                                          ]
+                                        : []),
+                                ]}
+                            />
+                        </section>
+                    </div>
+                    {news.length > 0 && (
+                        <section id="noticias">
+                            <div className="flex flex-wrap justify-between">
+                                <h2 className={heading}>
+                                    Noticias municipales
+                                </h2>
+                                <a
+                                    className="text-sm font-semibold underline"
+                                    href={newsIndex.url()}
+                                >
+                                    Ver todas
+                                </a>
+                            </div>
+                            <NewsCards items={news} />
+                        </section>
+                    )}
+                    <section id="contacto" className="scroll-mt-4">
+                        <h2 className={heading}>Teléfonos útiles</h2>
+                        <div className="grid gap-3 md:grid-cols-2">
+                            {contacts.map((item) => (
+                                <ContactCard item={item} key={item.id} />
+                            ))}
+                        </div>
+                    </section>
+                    <section
+                        id="parque-botanico"
+                        className="grid scroll-mt-4 overflow-hidden rounded-2xl bg-[#134b44] text-white md:grid-cols-2"
+                    >
+                        {park.image && (
+                            <img
+                                src={park.image}
+                                loading="lazy"
+                                className="h-40 w-full object-cover md:h-full md:max-h-80"
+                                alt=""
+                            />
+                        )}
+                        <div className="p-5 sm:p-8">
+                            <h2 className="mb-3 flex items-center gap-2 text-2xl font-bold">
+                                <TreePine />
+                                {park.title}
+                            </h2>
+                            <p>{parkContact?.hours}</p>
+                            <p className="mt-2 whitespace-pre-line">
+                                {park.text}
+                            </p>
+                            <div className="mt-4 flex flex-wrap items-center gap-4 text-sm font-semibold">
+                                {park.ticket && (
+                                    <a
+                                        className="rounded-xl bg-white px-4 py-3 text-teal-900"
+                                        href={park.ticket}
+                                    >
+                                        Comprar entrada
+                                    </a>
+                                )}
+                                {park.url && (
+                                    <a
+                                        className="py-3 underline"
+                                        href={park.url}
+                                    >
+                                        Ver ubicación
+                                    </a>
+                                )}
+                                {parkContact?.whatsapp && (
+                                    <a
+                                        className="py-3 underline"
+                                        href={
+                                            'https://wa.me/' +
+                                            parkContact.whatsapp
+                                        }
+                                    >
+                                        Consultar horarios
+                                    </a>
+                                )}
+                            </div>
+                        </div>
+                    </section>
+                    <section id="gobierno-abierto" className="scroll-mt-4">
+                        <h2 className={heading}>Gobierno abierto</h2>
+                        <LinkList items={government} />
+                        <div className="mt-3">
+                            <SiteCards items={site.institution} />
+                        </div>
+                    </section>
+                </div>
+            </main>
+            <SiteFooter />
+            <CitizenNav current="home" />
+        </div>
     );
 }

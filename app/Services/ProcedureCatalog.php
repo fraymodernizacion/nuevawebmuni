@@ -2,6 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\ColonySeason;
+use App\Models\ComplaintCategory;
+use App\Models\IntakeRequestType;
+use App\Models\Workshop;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -10,8 +14,43 @@ class ProcedureCatalog
 {
     public const array LABELS = [
         'colonias' => 'Colonias de Verano',
-        'escuela' => 'Inscripción Escuela Municipal 2027',
+        'talleres' => 'Talleres Municipales',
+        'escuela' => 'PRE INSCRIPCIÓN 2027 · Escuela Municipal N.º 1 “Fray Mamerto Esquiú”',
     ];
+
+    /** @return list<array<string,mixed>> */
+    public function publicProcedures(EducationCalendar $calendar): array
+    {
+        return collect($this->all())->where('status', '!=', 'draft')->map(function (array $procedure) use ($calendar): array {
+            $workshops = $procedure['key'] === 'talleres';
+            $season = $procedure['key'] === 'colonias' ? ColonySeason::current() : null;
+
+            return [
+                'key' => $procedure['key'],
+                'label' => $procedure['label'],
+                'featured' => $procedure['featured'],
+                'status' => $procedure['status'],
+                'open' => $procedure['status'] === 'published' && ($workshops ? Workshop::hasVacancies() : ($season?->isOpen() ?? $calendar->preEnrollmentOpen())),
+                'opensOn' => $workshops ? null : ($season ? $season->registration_opens?->toDateString() : substr(EducationCalendar::PRE_ENROLLMENT, 0, 10)),
+            ];
+        })->values()->all();
+
+    }
+
+    /** @return array{lighting:bool,tracking:bool,intake:bool,requests:list<array{slug:string,name:string,subtypes:array}>} */
+    public function directory(): array
+    {
+        $modules = CitizenModules::visibility();
+
+        return ['tracking' => $modules['tracking'], 'intake' => $modules['intake'],
+            'lighting' => $modules['lighting'] && ComplaintCategory::query()->where('slug', 'alumbrado-publico')->where('active', true)->whereHas('types', fn ($query) => $query->where('active', true))->exists(),
+            'requests' => ! $modules['intake'] ? [] : IntakeRequestType::query()->availableToPublic()->with(['publishedSubtypes:id,intake_request_type_id,slug,name'])->orderBy('name')->get(['id', 'slug', 'name'])->map(fn (IntakeRequestType $type): array => [
+                'slug' => $type->slug,
+                'name' => $type->name,
+                'subtypes' => $type->publishedSubtypes->map->only(['id', 'slug', 'name'])->all(),
+            ])->all(),
+        ];
+    }
 
     public function all(): array
     {

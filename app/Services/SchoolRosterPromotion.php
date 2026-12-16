@@ -59,7 +59,7 @@ class SchoolRosterPromotion
             'tutor_tel1' => $profile['guardian']['phone'] ?? '',
             'nivel_2027' => $nextLevel,
             'curso_2027' => (string) $nextGrade,
-            'division_2027' => Str::upper($row['alumno_seccion']),
+            'division_2027' => $nextLevel === 'secundario' && $nextGrade === 1 ? '' : Str::upper($row['alumno_seccion']),
             'modalidad_2026' => $row['modalidad'],
             'referencia_2026' => $row['id_inscripcion'],
             'contacto_json' => json_encode($profile, JSON_THROW_ON_ERROR),

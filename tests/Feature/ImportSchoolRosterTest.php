@@ -70,7 +70,8 @@ test('promotes active 2026 pupils preserving divisions and continuing modalities
         expect($entries)->toHaveCount(3)
             ->and($entries[0]->course())->toBe('1.º grado · Primario · División C')
             ->and($entries[0]->guardian_dni)->toBe('33000222')
-            ->and($entries[1]->course())->toBe('1.º año · Secundario · División B')
+            ->and($entries[1]->course())->toBe('1.º año · Secundario')
+            ->and($entries[1]->division)->toBeNull()
             ->and($entries[1]->modality)->toBeNull()
             ->and($entries[2]->course())->toBe('2.º año · Secundario · División A')
             ->and($entries[2]->modality)->toBe('AGRO');

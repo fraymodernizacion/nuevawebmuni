@@ -53,7 +53,7 @@ test('a verified tutor sees only their historical participants and can reuse the
     $tutor = User::factory()->create(['dni' => '99123456', 'name' => 'Tutora de prueba']);
     $tutorKey = ColonyRegistrationData::identityKey($tutor->dni);
     $linked = ColonyRegistration::factory()->create([
-        'year' => 2026,
+        'year' => 2026, 'location' => 'CAMPO',
         'guardian_key' => $tutorKey,
         'child_key' => ColonyRegistrationData::identityKey('57123456'),
         'data' => [
@@ -91,7 +91,7 @@ test('a verified tutor sees only their historical participants and can reuse the
     $this->post(route('colonies.verify-renewal'), ['registration' => $unlinked->id])->assertNotFound();
     $this->post(route('colonies.verify-renewal'), ['registration' => $linked->id])->assertRedirect(route('colonies.index'));
     $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
-        ->where('renewalDraft.id', $linked->id)
+        ->where('renewalDraft.id', $linked->id)->where('renewalDraft.location', 'EVITA')
         ->where('renewalDraft.child.childName', 'Participante propio')
         ->where('renewalDraft.child.childAddress', 'Domicilio de prueba')
         ->where('renewalDraft.child.allergyDetails', 'Dato de prueba')
@@ -105,10 +105,10 @@ test('a verified tutor sees only their historical participants and can reuse the
     ])->assertSessionHasErrors('renewalRegistration');
 
     $this->post(route('colonies.store'), [
-        ...colonyApplication(), 'selectedLocation' => 'CAMPO', 'renewalRegistration' => $linked->id,
+        ...colonyApplication(), 'renewalRegistration' => $linked->id,
     ])->assertSessionHasNoErrors();
     $record = ColonyRegistration::query()->where('year', 2027)->where('guardian_key', $tutorKey)->sole();
-    expect($record->source)->toBe('renewal')->and($record->location)->toBe('CAMPO');
+    expect($record->source)->toBe('renewal')->and($record->location)->toBe('EVITA')->and($linked->fresh()->location)->toBe('CAMPO');
     expect($record->data['family'])->toMatchArray(['guardianDni' => $tutor->dni, 'guardianName' => $tutor->name]);
 });
 
@@ -305,7 +305,9 @@ test('a full location refuses the whole family and DNI cannot reserve another pl
 
     $this->post(route('colonies.store'), colonyApplication())->assertSessionHasNoErrors();
     $this->post(route('colonies.store'), array_replace(colonyApplication([['childDni' => '57123456']]), ['selectedLocation' => 'CAMPO']))
-        ->assertSessionHasErrors('children.0.childDni');
+        ->assertSessionHasErrors('selectedLocation');
+    ColonySeason::query()->sole()->update(['evita_capacity' => 2]);
+    $this->post(route('colonies.store'), colonyApplication())->assertSessionHasErrors('children.0.childDni');
     expect(ColonyRegistration::query()->count())->toBe(1);
 });
 
@@ -486,15 +488,17 @@ test('legacy CSV can be validated and rerun without duplicating children', funct
     }
 });
 
-test('new Club de Campo registrations default to Tuesday and Thursday and staff overrides survive edits', function () {
+test('staff can only register at Evita and manual day overrides survive edits', function () {
     ColonySeason::factory()->acceptingRegistrations()->create();
     $staff = User::factory()->create(['module_permissions' => ['colonies_management' => true]]);
     $application = array_replace(colonyApplication(), ['selectedLocation' => 'CAMPO']);
 
-    $this->actingAs($staff)->post(route('admin.colonies.store'), $application)
-        ->assertSessionHasNoErrors();
+    $this->actingAs($staff)->post(route('admin.colonies.store'), $application)->assertSessionHasErrors('selectedLocation');
+    $application = colonyApplication([['childNeighborhood' => 'Piedra Blanca']]);
+    unset($application['selectedLocation']);
+    $this->post(route('admin.colonies.store'), $application)->assertSessionHasNoErrors();
     $registration = ColonyRegistration::query()->sole();
-    expect($registration->assigned_days)->toBe('MAR-JUE');
+    expect($registration->location)->toBe('EVITA')->and($registration->assigned_days)->toBe('MAR-JUE');
 
     $this->patch(route('admin.colonies.assign', $registration), ['days' => 'MIE-VIE'])
         ->assertSessionHasNoErrors();
@@ -612,7 +616,6 @@ test('staff can open registration without a closing date and close it from the p
         'starts_on' => '2027-01-20',
         'ends_on' => '2027-02-10',
         'evita_capacity' => 190,
-        'campo_capacity' => 40,
     ];
     $this->patch(route('admin.colonies.settings'), $settings)->assertSessionHasNoErrors();
     $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
@@ -622,7 +625,7 @@ test('staff can open registration without a closing date and close it from the p
     $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
         ->where('open', true)
         ->where('locations.EVITA.remaining', 190)
-        ->where('locations.CAMPO.remaining', 40));
+        ->missing('locations.CAMPO'));
 
     $this->travelTo(now()->parse('2027-02-10 12:00:00'));
     $this->post(route('colonies.store'), colonyApplication())->assertSessionHasNoErrors();

@@ -8,6 +8,8 @@ use Illuminate\Validation\Rule;
 
 class ColonyRegistrationData
 {
+    public const VENUE = 'EVITA';
+
     public const HEALTH_FIELDS = [
         'hasChronicDisease' => 'chronicDiseaseDetails',
         'isAllergic' => 'allergyDetails',
@@ -54,7 +56,7 @@ class ColonyRegistrationData
     public static function rules(int $maxChildren = 3): array
     {
         $rules = [
-            'selectedLocation' => ['required', Rule::in(array_keys(config('colonies.locations')))],
+            'selectedLocation' => ['required', Rule::in([self::VENUE])],
             'children' => ['required', 'array', 'list', 'min:1', 'max:'.$maxChildren],
             'guardianDni' => ['required', 'digits_between:7,8'],
             'emergencyRelation' => ['required', Rule::in(self::EMERGENCY_RELATIONSHIPS)],

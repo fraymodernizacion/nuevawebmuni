@@ -63,6 +63,7 @@ class UserManagementController extends Controller
         return [
             ['value' => 'superadmin', 'label' => 'Superadmin'],
             ['value' => 'admin', 'label' => 'Administrador'],
+            ['value' => 'staff', 'label' => 'Personal por módulos'],
             ['value' => 'operator', 'label' => 'Operador'],
             ['value' => 'crew', 'label' => 'Cuadrilla'],
             ['value' => 'intake_department', 'label' => 'Área de mesa de entrada'],

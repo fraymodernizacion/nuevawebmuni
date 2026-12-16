@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ColonySeason;
 use App\Models\User;
 use App\Services\EducationCalendar;
 use App\Services\MiCatamarca;
@@ -29,21 +28,9 @@ class CitizenAccessController extends Controller
 
         $tutor = CitizenIdentity::verifiedTutor($request);
 
-        $procedures = collect($catalog->all())->where('status', '!=', 'draft')->map(function (array $procedure) use ($calendar): array {
-            $season = $procedure['key'] === 'colonias' ? ColonySeason::current() : null;
-
-            return [
-                'key' => $procedure['key'],
-                'label' => $procedure['label'],
-                'featured' => $procedure['featured'],
-                'status' => $procedure['status'],
-                'open' => $procedure['status'] === 'published' && ($season?->isOpen() ?? $calendar->preEnrollmentOpen()),
-                'opensOn' => $season ? $season->registration_opens?->toDateString() : substr(EducationCalendar::PRE_ENROLLMENT, 0, 10),
-            ];
-        })->values();
-
         return Inertia::render('citizen-portal', [
-            'procedures' => $procedures,
+            'procedures' => $catalog->publicProcedures($calendar),
+            'directory' => $catalog->directory(),
             'signInAvailable' => $origin !== null && $request->user() === null,
             'providerConfigured' => $origin !== null,
             'signedIn' => $request->user() !== null,
@@ -57,6 +44,7 @@ class CitizenAccessController extends Controller
         $procedure = $request->query('tramite');
         $destination = match ($procedure) {
             'colonias' => 'colonies.index',
+            'talleres' => 'workshops.index',
             'escuela' => 'education.enrollment.index',
             default => 'citizen.portal',
         };
@@ -146,7 +134,9 @@ class CitizenAccessController extends Controller
 
         $this->startCitizenSession($request, $user, $dni);
 
-        return to_route($request->routeIs('colonies.local-login') ? 'colonies.index' : 'education.enrollment.index');
+        return to_route(match (true) {
+            $request->routeIs('colonies.local-login') => 'colonies.index',$request->routeIs('workshops.local-login') => 'workshops.index',default => 'education.enrollment.index'
+        });
     }
 
     public function logout(Request $request, LogoutResponse $response): HttpResponse

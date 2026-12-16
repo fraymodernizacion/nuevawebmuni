@@ -1,0 +1,840 @@
+{
+  "hero": {
+    "label": "Portada",
+    "fields": {
+      "title": "Título",
+      "subtitle": "Texto superior",
+      "image": "Imagen"
+    },
+    "max": 1,
+    "area": "website",
+    "fixed": true,
+    "items": [
+      {
+        "id": "hero-0",
+        "visible": true,
+        "title": "¿Qué necesitás hacer hoy?",
+        "subtitle": "Fray Mamerto Esquiú",
+        "image": "/assets/optimized/slider1.jpg"
+      }
+    ]
+  },
+  "alerts": {
+    "label": "Avisos y alertas",
+    "fields": {
+      "title": "Título",
+      "text": "Texto",
+      "url": "Enlace",
+      "level": "Importancia"
+    },
+    "max": 6,
+    "area": "website",
+    "fixed": false,
+    "items": []
+  },
+  "banners": {
+    "label": "Banners destacados",
+    "fields": {
+      "title": "Título",
+      "text": "Texto",
+      "url": "Enlace",
+      "image": "Imagen"
+    },
+    "max": 8,
+    "area": "website",
+    "fixed": false,
+    "items": []
+  },
+  "actions": {
+    "label": "Accesos rápidos",
+    "fields": {
+      "title": "Texto del botón",
+      "url": "Enlace"
+    },
+    "max": 12,
+    "area": "website",
+    "fixed": false,
+    "items": [
+      {
+        "id": "lighting",
+        "visible": true,
+        "title": "Reclamar por alumbrado",
+        "url": null
+      },
+      {
+        "id": "payments",
+        "visible": true,
+        "title": "Consultar y pagar",
+        "url": null
+      },
+      {
+        "id": "tracking",
+        "visible": true,
+        "title": "Seguir mi trámite",
+        "url": null
+      },
+      {
+        "id": "registration",
+        "visible": true,
+        "title": "Inscripciones",
+        "url": null
+      },
+      {
+        "id": "intake",
+        "visible": true,
+        "title": "Mesa de Entrada",
+        "url": null
+      },
+      {
+        "id": "phones",
+        "visible": true,
+        "title": "Teléfonos útiles",
+        "url": null
+      }
+    ]
+  },
+  "menu": {
+    "label": "Menú principal",
+    "fields": {
+      "title": "Título",
+      "url": "Enlace"
+    },
+    "max": 9,
+    "area": "website",
+    "fixed": false,
+    "items": [
+      {
+        "id": "menu-0",
+        "visible": true,
+        "title": "Trámites",
+        "url": "/tramites"
+      },
+      {
+        "id": "menu-1",
+        "visible": true,
+        "title": "Pagos",
+        "url": "/#pagos"
+      },
+      {
+        "id": "menu-2",
+        "visible": true,
+        "title": "Inscripciones",
+        "url": "/#inscripciones"
+      },
+      {
+        "id": "menu-3",
+        "visible": true,
+        "title": "Noticias",
+        "url": "/noticias"
+      },
+      {
+        "id": "menu-4",
+        "visible": true,
+        "title": "Gobierno abierto",
+        "url": "/#gobierno-abierto"
+      },
+      {
+        "id": "menu-5",
+        "visible": true,
+        "title": "Contacto",
+        "url": "/#contacto"
+      }
+    ]
+  },
+  "footer": {
+    "label": "Pie de página",
+    "fields": {
+      "title": "Título",
+      "text": "Texto",
+      "url": "Enlace"
+    },
+    "max": 10,
+    "area": "website",
+    "fixed": false,
+    "items": [
+      {
+        "id": "footer-0",
+        "visible": true,
+        "title": "Municipalidad de Fray Mamerto Esquiú",
+        "text": null,
+        "url": null
+      },
+      {
+        "id": "footer-1",
+        "visible": true,
+        "title": "Noticias municipales",
+        "text": null,
+        "url": "/noticias"
+      },
+      {
+        "id": "footer-2",
+        "visible": true,
+        "title": "fraymunicipalidad.gob.ar",
+        "text": null,
+        "url": "https://fraymunicipalidad.gob.ar"
+      }
+    ]
+  },
+  "institution": {
+    "label": "Información institucional",
+    "fields": {
+      "title": "Título",
+      "text": "Texto",
+      "url": "Enlace",
+      "image": "Imagen"
+    },
+    "max": 20,
+    "area": "website",
+    "fixed": false,
+    "items": [
+      {
+        "id": "institution-0",
+        "visible": true,
+        "title": "Carta Orgánica Municipal · PDF",
+        "text": null,
+        "url": "https://lideresmunicipales.cippec.org/web/archivos/uploads/2015/02/03-Fray-Mamerto-Esquiu-Catamarca-Carta-Organica.pdf",
+        "image": null
+      },
+      {
+        "id": "institution-1",
+        "visible": true,
+        "title": "Estadísticas de tránsito",
+        "text": null,
+        "url": "https://datastudio.google.com/embed/reporting/5035257c-ecbc-4f6c-8a74-d1b02c760c4a/page/kTItD",
+        "image": null
+      }
+    ]
+  },
+  "contacts": {
+    "label": "Teléfonos y horarios",
+    "fields": {
+      "title": "Área o servicio",
+      "phone": "Teléfono con código de área (sin +54)",
+      "whatsapp": "WhatsApp con código de país, solo números",
+      "hours": "Horario de atención",
+      "email": "Correo electrónico",
+      "text": "Dirección o información adicional"
+    },
+    "max": 35,
+    "area": "website",
+    "fixed": false,
+    "items": [
+      {
+        "id": "contacts-0",
+        "visible": true,
+        "title": "Quiú · Asistente municipal",
+        "phone": "383 480-4322",
+        "whatsapp": "543834804322",
+        "hours": null,
+        "email": null,
+        "text": null
+      }
+    ]
+  },
+  "rentasContact": {
+    "label": "Atención · Rentas",
+    "fields": {
+      "title": "Área o servicio",
+      "phone": "Teléfono con código de área (sin +54)",
+      "whatsapp": "WhatsApp con código de país, solo números",
+      "hours": "Horario de atención",
+      "email": "Correo electrónico",
+      "text": "Dirección o información adicional"
+    },
+    "max": 1,
+    "area": "rentas",
+    "fixed": true,
+    "items": [
+      {
+        "id": "rentasContact-0",
+        "visible": true,
+        "title": "Rentas",
+        "phone": "383 458-6744",
+        "whatsapp": "543834586744",
+        "hours": null,
+        "email": null,
+        "text": null
+      }
+    ]
+  },
+  "juzgadoContact": {
+    "label": "Atención · Juzgado de Faltas",
+    "fields": {
+      "title": "Área o servicio",
+      "phone": "Teléfono con código de área (sin +54)",
+      "whatsapp": "WhatsApp con código de país, solo números",
+      "hours": "Horario de atención",
+      "email": "Correo electrónico",
+      "text": "Dirección o información adicional"
+    },
+    "max": 1,
+    "area": "juzgado",
+    "fixed": true,
+    "items": [
+      {
+        "id": "juzgadoContact-0",
+        "visible": true,
+        "title": "Juzgado de Faltas",
+        "phone": "383 419-5730",
+        "whatsapp": "543834195730",
+        "hours": null,
+        "email": "juzgadomunicipal@fraymunicipalidad.gob.ar",
+        "text": "Av. La Callecita s/n, San José de Piedra Blanca, Fray Mamerto Esquiú."
+      }
+    ]
+  },
+  "sepelioContact": {
+    "label": "Atención · Sepelio San José",
+    "fields": {
+      "title": "Área o servicio",
+      "phone": "Teléfono con código de área (sin +54)",
+      "whatsapp": "WhatsApp con código de país, solo números",
+      "hours": "Horario de atención",
+      "email": "Correo electrónico",
+      "text": "Dirección o información adicional"
+    },
+    "max": 1,
+    "area": "sepelio",
+    "fixed": true,
+    "items": [
+      {
+        "id": "sepelioContact-0",
+        "visible": true,
+        "title": "Sepelio San José",
+        "phone": "383 473-4611",
+        "whatsapp": "5493834734611",
+        "hours": null,
+        "email": null,
+        "text": null
+      }
+    ]
+  },
+  "parqueContact": {
+    "label": "Atención · Parque Botánico",
+    "fields": {
+      "title": "Área o servicio",
+      "phone": "Teléfono con código de área (sin +54)",
+      "whatsapp": "WhatsApp con código de país, solo números",
+      "hours": "Horario de atención",
+      "email": "Correo electrónico",
+      "text": "Dirección o información adicional"
+    },
+    "max": 1,
+    "area": "parque",
+    "fixed": true,
+    "items": [
+      {
+        "id": "parqueContact-0",
+        "visible": true,
+        "title": "Parque Botánico",
+        "phone": "383 473-2176",
+        "whatsapp": "5493834732176",
+        "hours": "Horario de invierno · Miércoles a domingo de 9 a 13 y de 14 a 18 h.",
+        "email": null,
+        "text": null
+      }
+    ]
+  },
+  "park": {
+    "label": "Parque Botánico",
+    "fields": {
+      "title": "Título",
+      "text": "Tarifas y descripción",
+      "image": "Imagen",
+      "url": "Ubicación",
+      "ticket": "Venta de entradas"
+    },
+    "max": 1,
+    "area": "parque",
+    "fixed": true,
+    "items": [
+      {
+        "id": "park-0",
+        "visible": true,
+        "title": "Parque Botánico",
+        "text": "Entrada general · $2.000",
+        "image": "/assets/optimized/parque-botanico.jpeg",
+        "url": "https://maps.app.goo.gl/H6HMCtC99nQJDf427",
+        "ticket": "https://municipalidad.com/fray/pagoconceptos"
+      }
+    ]
+  },
+  "taxIntro": {
+    "label": "Dirección de Rentas",
+    "fields": {
+      "title": "Título",
+      "text": "Texto",
+      "year": "Título del calendario",
+      "url": "Empadronamiento de contribuyentes"
+    },
+    "max": 1,
+    "area": "rentas",
+    "fixed": true,
+    "items": [
+      {
+        "id": "taxIntro-0",
+        "visible": true,
+        "title": "Tasas y pagos",
+        "text": "Ingresá con nomenclatura, padrón o CUIT para ver y pagar tus tasas.",
+        "year": "Vencimientos 2026",
+        "url": "https://municipalidad.com/fray/etramites/verguia?idTipoTramiteDet=11"
+      }
+    ]
+  },
+  "taxes": {
+    "label": "Vencimientos",
+    "fields": {
+      "title": "Título",
+      "dates": "Concepto y vencimiento, uno por línea",
+      "text": "Aclaraciones"
+    },
+    "max": 40,
+    "area": "rentas",
+    "fixed": false,
+    "items": [
+      {
+        "id": "taxes-0",
+        "visible": true,
+        "title": "Barrido, Limpieza e Higiene Urbana",
+        "dates": "Anticipo 1 · 31/03/2026\nAnticipo 2 · 29/05/2026\nAnticipo 3 · 31/08/2026\nAnticipo 4 · 30/10/2026",
+        "text": "Pago anual anticipado con descuento del 25% hasta el primer vencimiento, sujeto a requisitos."
+      },
+      {
+        "id": "taxes-1",
+        "visible": true,
+        "title": "Seguridad e Higiene",
+        "dates": "Ene · 20/02\nFeb · 20/03\nMar · 20/04\nAbr · 20/05\nMay · 22/06\nJun · 20/07\nJul · 20/08\nAgo · 21/09\nSep · 20/10\nOct · 23/11\nNov · 21/12\nDic · 20/01",
+        "text": "Incluye declaraciones juradas determinativas, informativas y extinción mensual del tributo."
+      },
+      {
+        "id": "taxes-2",
+        "visible": true,
+        "title": "Verificación",
+        "dates": "Servicios públicos y otros servicios · día 10 del mes siguiente",
+        "text": "El vencimiento cae el día 10 del mes inmediato siguiente al período fiscal."
+      },
+      {
+        "id": "taxes-3",
+        "visible": true,
+        "title": "Vehicular",
+        "dates": "Hecho imponible · al solicitar el servicio",
+        "text": "Vence al momento de solicitar el servicio que produce el hecho imponible."
+      },
+      {
+        "id": "taxes-4",
+        "visible": true,
+        "title": "Servicios diversos",
+        "dates": "Autorización · 30 días hábiles",
+        "text": "Vence a los 30 días hábiles posteriores a la resolución de autorización."
+      },
+      {
+        "id": "taxes-5",
+        "visible": true,
+        "title": "Cementerio",
+        "dates": "Nichos · 31/03/2026\nMausoleos y panteones · 31/03/2026\nOtros hechos imponibles · 5 días hábiles posteriores",
+        "text": "Vencimientos diferenciales según el tipo de obligación."
+      },
+      {
+        "id": "taxes-6",
+        "visible": true,
+        "title": "Antenas",
+        "dates": "Construcción y registración · 5 días hábiles posteriores a la habilitación\nVerificación - Anticipo 1 · 31/03/2026\nVerificación - Anticipo 2 · 30/04/2026\nVerificación - Anticipo 3 · Fecha a confirmar con Rentas",
+        "text": "Incluye construcción, registración y anticipos de verificación."
+      }
+    ]
+  },
+  "laws": {
+    "label": "Normativa tributaria",
+    "fields": {
+      "title": "Título",
+      "text": "Tipo, número y fecha",
+      "url": "Enlace al documento"
+    },
+    "max": 90,
+    "area": "rentas",
+    "fixed": false,
+    "items": [
+      {
+        "id": "laws-0",
+        "visible": true,
+        "title": "VENCIMIENTOS 2026",
+        "text": "Resolución · RS-2026-00000522-MUNIFMESQ-DR-SH · 02/01/2026",
+        "url": "/assets/rentas/vencimientos-2026.pdf"
+      },
+      {
+        "id": "laws-1",
+        "visible": true,
+        "title": "ORDENANZA IMPOSITIVA 2026",
+        "text": "Resolución · ACTA-2025-00058226-MUNIFMESQ-HCD · 02/01/2026",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/ACTA-2025-00058226-MUNIFMESQ-HCD.pdf"
+      },
+      {
+        "id": "laws-2",
+        "visible": true,
+        "title": "ORDENANZA IMPOSITIVA 2025",
+        "text": "Ordenanza · ORDE-2024-1437-E-MUNIFMESQ-HCD · 26/12/2024",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/ORDE-2024-1437-E-MUNIFMESQ-HCD.pdf"
+      },
+      {
+        "id": "laws-3",
+        "visible": true,
+        "title": "CODIGO TRIBUTARIO 2024",
+        "text": "Ordenanza · ORDE-2023-00068397-MUNIFMESQ-HCD · 22/12/2023",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/ORDE-2023-00068397-MUNIFMESQ-HCD.pdf"
+      },
+      {
+        "id": "laws-4",
+        "visible": true,
+        "title": "ORDENANZA IMPOSITIVA 2024",
+        "text": "Ordenanza · ORDE-2023-00068190-MUNIFMESQ-HCD · 26/12/2023",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/ORDE-2023-00068190-MUNIFMESQ-HCD.pdf"
+      },
+      {
+        "id": "laws-5",
+        "visible": true,
+        "title": "ORDENANZA IMPOSITIVA 2022",
+        "text": "Ordenanza · 1362-2022 · 17/03/2022",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/1362-2022.pdf"
+      },
+      {
+        "id": "laws-6",
+        "visible": true,
+        "title": "ORDENANZA - MODIFICACION DEL ART. 36º DE ORDENANZA IMPOSITIVA Nº 1362-2022",
+        "text": "Ordenanza · 1386-2022 · 15/09/2022",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/1386-2022.pdf"
+      },
+      {
+        "id": "laws-7",
+        "visible": true,
+        "title": "ORDENANZA - MODIFICACION CODIGO TRIBUTARIO 1089-2014",
+        "text": "Ordenanza · 1319-2020 · 03/09/2020",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/1319-2020.pdf"
+      },
+      {
+        "id": "laws-8",
+        "visible": true,
+        "title": "TASA SEGURIDAD E HIGIENE 1ERA PRORROGA PERIODO FISCAL ENERO 2024",
+        "text": "Ordenanza · 1194-2017 · 17/08/2017",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/1194-2017.pdf"
+      },
+      {
+        "id": "laws-9",
+        "visible": true,
+        "title": "CODIGO TRIBUTARIO 2014",
+        "text": "Ordenanza · 1089-2014 · 19/06/2014",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/1089-2014.pdf"
+      },
+      {
+        "id": "laws-10",
+        "visible": true,
+        "title": "RESOLUCIÓN PARA EXTENDER LA FECHA DE VENCIMIENTO DEL PRIMER ANTICIPO PARA EXTINGUIR EL TRIBUTO TASA DE BARRIDO, LIMPIEZA E HIGIENE URBANA",
+        "text": "Resolución · RS-2025-00013805-MUNIFMESQ-DR_SH · 27/03/2025",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/RS-2025-00013805-MUNIFMESQ-DR_SH.pdf"
+      },
+      {
+        "id": "laws-11",
+        "visible": true,
+        "title": "LUGAR MODO Y MEDIO DE PAGO DE OBLIGACIONES TRIBUTARIAS 2025",
+        "text": "Resolución · RS-2025-00001159-MUNIFMESQ-DR_SH · 08/01/2025",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/RS-2025-00001159-MUNIFMESQ-DR_SH.pdf"
+      },
+      {
+        "id": "laws-12",
+        "visible": true,
+        "title": "VENCIMIENTOS, DESCUENTOS Y REQUISITOS FORMALES PARA EL CUMPLIMIENTO DE LAS OBLIGACIONES TRIBUTARIAS 2025",
+        "text": "Resolución · RS-2025-00001503-MUNIFMESQ-DR_SH · 10/01/2025",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/RS-2025-00001503-MUNIFMESQ-DR_SH.pdf"
+      },
+      {
+        "id": "laws-13",
+        "visible": true,
+        "title": "NOMENCLADOR DE ACTIVIDADES TRIBUTO TASA DE SEGURIDAD E HIGIENE 2024",
+        "text": "Resolución · RS-2024-00002667-MUNIFMESQ-DR_SH · 26/01/2024",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/RS-2024-00002667-MUNIFMESQ-DR_SH.pdf"
+      },
+      {
+        "id": "laws-14",
+        "visible": true,
+        "title": "MODOS LUGARES DE PAGO OBLIGACIONES TRIBUTARIAS 2024",
+        "text": "Resolución · RS-2024-00002699-MUNIFMESQ-DR_SH · 29/01/2024",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/RS-2024-00002699-MUNIFMESQ-DR_SH.pdf"
+      },
+      {
+        "id": "laws-15",
+        "visible": true,
+        "title": "VENCIMIENTOS, DESCUENTOS Y REQUISITOS FORMALES PARA EL CUMPLIMIENTO DE LAS OBLIGACIONES TRIBUTARIAS 2024",
+        "text": "Resolución · RS-2024-00002718-MUNIFMESQ-DR_SH · 29/01/2024",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/RS-2024-00002718-MUNIFMESQ-DR_SH.pdf"
+      },
+      {
+        "id": "laws-16",
+        "visible": true,
+        "title": "REGIMEN INFORMATIVO TASA DE VERIFICACION POR EL EMPLAZAMIENTO DE ESTRUCTURAS DE ANTENAS DE COMUNICACIONES MOVILES Y SUS INFRAESTRUCTURAS RELACIONADAS",
+        "text": "Resolución · RS-2024-00002968-MUNIFMESQ-DR_SH · 31/01/2024",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/RS-2024-00002968-MUNIFMESQ-DR_SH.pdf"
+      },
+      {
+        "id": "laws-17",
+        "visible": true,
+        "title": "MODIFICACION ARTICULO 6° Y 7° RESOL-2024-3-E-MUNIFMESQ-DR#SH",
+        "text": "Resolución · RS-2024-00006294-MUNIFMESQ-DR_SH · 21/02/2024",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/RS-2024-00006294-MUNIFMESQ-DR_SH.pdf"
+      },
+      {
+        "id": "laws-18",
+        "visible": true,
+        "title": "CLAVE FISCAL Y FORMULARIO ANEXO",
+        "text": "Resolución · RS-2024-00007660-MUNIFMESQ-DR_SH · 28/02/2024",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/RS-2024-00007660-MUNIFMESQ-DR_SH.pdf"
+      },
+      {
+        "id": "laws-19",
+        "visible": true,
+        "title": "TASA DE SEGURIDAD E HIGIENE 2DA PRORROGA PERIODO FISCAL ENERO 2024",
+        "text": "Resolución · RS-2024-00011000-MUNIFMESQ-DR_SH · 19/03/2024",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/RS-2024-00011000-MUNIFMESQ-DR_SH.pdf"
+      },
+      {
+        "id": "laws-20",
+        "visible": true,
+        "title": "FORMULARIO 01 Y ANEXO",
+        "text": "Resolución · RS-2024-00012455-MUNIFMESQ-DR_SH · 26/03/2024",
+        "url": "https://fraymunicipalidad.gob.ar/archivos/legislacion/RS-2024-00012455-MUNIFMESQ-DR_SH.pdf"
+      }
+    ]
+  },
+  "court": {
+    "label": "Juzgado de Faltas",
+    "fields": {
+      "title": "Título",
+      "text": "Texto",
+      "payment": "Instrucciones de pago",
+      "debt": "Libre deuda",
+      "url": "Ubicación"
+    },
+    "max": 1,
+    "area": "juzgado",
+    "fixed": true,
+    "items": [
+      {
+        "id": "court-0",
+        "visible": true,
+        "title": "Juzgado Administrativo Municipal de Faltas",
+        "text": "Órgano encargado de juzgar y sancionar las infracciones cometidas dentro del ejido municipal, en cumplimiento de las normativas vigentes.",
+        "payment": "Ingresá a municipalidad.com/fray/deuda.\nBuscá la sección Juzgado de Faltas.\nEn Tipo de acta, seleccioná Tránsito.\nIngresá el número de acta que figura en tu multa.\nPresioná Aceptar.\nAl finalizar la consulta vas a poder ver el monto a pagar y generar el pago online.",
+        "debt": "En el Juzgado Administrativo Municipal de Faltas se puede solicitar el libre deuda de infracciones municipal de manera presencial, por WhatsApp o por correo electrónico. El tiempo de respuesta será en días y horarios hábiles del juzgado.",
+        "url": "https://maps.app.goo.gl/jXrEDoeKjeg87uB17"
+      }
+    ]
+  },
+  "offences": {
+    "label": "Infracciones",
+    "fields": {
+      "title": "Título",
+      "text": "Texto"
+    },
+    "max": 25,
+    "area": "juzgado",
+    "fixed": false,
+    "items": [
+      {
+        "id": "offences-0",
+        "visible": true,
+        "title": "Tránsito",
+        "text": "Infracciones vehiculares, exceso de velocidad, estacionamiento indebido y alcoholemia positiva, entre otras."
+      },
+      {
+        "id": "offences-1",
+        "visible": true,
+        "title": "Sanidad Ambiental",
+        "text": "Vertido de residuos en espacios públicos y ruidos molestos, entre otras situaciones."
+      },
+      {
+        "id": "offences-2",
+        "visible": true,
+        "title": "Inspección General y Comercios",
+        "text": "Falta de habilitación comercial e incumplimiento de normas sanitarias."
+      },
+      {
+        "id": "offences-3",
+        "visible": true,
+        "title": "Bromatología",
+        "text": "Control de alimentos y condiciones de higiene en locales gastronómicos."
+      },
+      {
+        "id": "offences-4",
+        "visible": true,
+        "title": "Obras Particulares",
+        "text": "Por incumplimiento de las normas del Plan Urbano Territorial."
+      }
+    ]
+  },
+  "process": {
+    "label": "Procedimiento de Faltas",
+    "fields": {
+      "title": "Título",
+      "text": "Texto"
+    },
+    "max": 15,
+    "area": "juzgado",
+    "fixed": false,
+    "items": [
+      {
+        "id": "process-0",
+        "visible": true,
+        "title": "Notificación",
+        "text": "El infractor recibe una citación o acta de infracción."
+      },
+      {
+        "id": "process-1",
+        "visible": true,
+        "title": "Descargo",
+        "text": "Puede presentar pruebas y realizar su defensa."
+      },
+      {
+        "id": "process-2",
+        "visible": true,
+        "title": "Resolución",
+        "text": "Se emite una sentencia con la posible aplicación de una sanción."
+      },
+      {
+        "id": "process-3",
+        "visible": true,
+        "title": "Pago o Apelación",
+        "text": "Se puede abonar la multa o recurrir la decisión."
+      }
+    ]
+  },
+  "staff": {
+    "label": "Autoridades del Juzgado",
+    "fields": {
+      "title": "Título",
+      "text": "Texto",
+      "image": "Imagen"
+    },
+    "max": 12,
+    "area": "juzgado",
+    "fixed": false,
+    "items": [
+      {
+        "id": "staff-0",
+        "visible": true,
+        "title": "Dra. Santillan Natalia Patricia",
+        "text": "Jueza Administrativa Municipal de Faltas",
+        "image": "/assets/optimized/gabinete/image3.jpg"
+      },
+      {
+        "id": "staff-1",
+        "visible": true,
+        "title": "Dra. Comelli Godoy Marianella",
+        "text": "Secretaria del Juzgado Administrativo Municipal de Faltas",
+        "image": null
+      }
+    ]
+  },
+  "funeral": {
+    "label": "Servicio de Sepelio",
+    "fields": {
+      "title": "Título",
+      "text": "Texto",
+      "payment": "Instrucciones de pago"
+    },
+    "max": 1,
+    "area": "sepelio",
+    "fixed": true,
+    "items": [
+      {
+        "id": "funeral-0",
+        "visible": true,
+        "title": "Servicio de Sepelio San José",
+        "text": "Servicio municipal con planes familiares, tarifas individuales y opciones de pago para vecinos de Fray Mamerto Esquiú.",
+        "payment": "Para personas ya afiliadas con número de afiliado asignado.\nIngresá al portal de pago y seleccioná Cobertura Integral de Sepelio.\nEn el campo Vencimiento, dejá la opción tal como aparece en pantalla.\nEn Número de cuenta, ingresá el número de afiliado que te asignaron.\nHacé clic en Aceptar.\nEl sistema mostrará los datos del afiliado y, debajo, los meses disponibles para abonar.\nSeleccioná los meses que querés pagar y continuá con el pago."
+      }
+    ]
+  },
+  "plans": {
+    "label": "Planes y tarifas",
+    "fields": {
+      "title": "Título",
+      "price": "Valor",
+      "text": "Texto"
+    },
+    "max": 25,
+    "area": "sepelio",
+    "fixed": false,
+    "items": [
+      {
+        "id": "plans-0",
+        "visible": true,
+        "title": "Plan familiar hasta 4 personas",
+        "price": "$20.000",
+        "text": "Cuota mensual. Incluye hasta primer grado de consanguinidad: padres e hijos. Primer grado de afinidad: cónyuge, suegros, yernos y nueras."
+      },
+      {
+        "id": "plans-1",
+        "visible": true,
+        "title": "Plan familiar hasta 8 personas",
+        "price": "$32.000",
+        "text": "Cuota mensual. Incluye hasta segundo grado de consanguinidad: hermanos, abuelos y nietos. Segundo grado de afinidad: cuñados, abuelos del cónyuge, nietos del cónyuge y hermanos del cónyuge."
+      },
+      {
+        "id": "plans-2",
+        "visible": true,
+        "title": "Tarifa individual",
+        "price": "$10.000",
+        "text": "Cuota mensual para personas recién nacidas hasta 60 años."
+      },
+      {
+        "id": "plans-3",
+        "visible": true,
+        "title": "Inscripción mayores",
+        "price": "$15.000",
+        "text": "Cuota mensual desde 61 años en adelante. Mayores de 70 años: $50.000 de inscripción única."
+      },
+      {
+        "id": "plans-4",
+        "visible": true,
+        "title": "Alquiler de sala velatoria",
+        "price": "$250.000",
+        "text": null
+      },
+      {
+        "id": "plans-5",
+        "visible": true,
+        "title": "Contrato de servicio completo",
+        "price": "$1.000.000",
+        "text": null
+      }
+    ]
+  },
+  "requirements": {
+    "label": "Requisitos de sepelio",
+    "fields": {
+      "title": "Título",
+      "text": "Texto"
+    },
+    "max": 15,
+    "area": "sepelio",
+    "fixed": false,
+    "items": [
+      {
+        "id": "requirements-0",
+        "visible": true,
+        "title": "Requisitos de inscripción",
+        "text": "Fotocopia de DNI del titular.\nEn caso de grupo familiar, fotocopia de DNI de los integrantes."
+      },
+      {
+        "id": "requirements-1",
+        "visible": true,
+        "title": "Adultos mayores",
+        "text": "Presentar un garante.\nFotocopia de DNI del titular y del garante."
+      },
+      {
+        "id": "requirements-2",
+        "visible": true,
+        "title": "Financiación",
+        "text": "Se realizan planes de pago."
+      }
+    ]
+  }
+}

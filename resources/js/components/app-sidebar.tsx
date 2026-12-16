@@ -3,10 +3,16 @@ import {
     BarChart3,
     ClipboardList,
     Cog,
+    Globe,
+    Rss,
+    FileText,
+    Network,
+    Newspaper,
     GraduationCap,
     Inbox,
     LayoutGrid,
     Package2,
+    Palette,
     RadioTower,
     ScanLine,
     Sun,
@@ -26,6 +32,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as bulletinsIndex } from '@/routes/admin/bulletins';
 import { index as coloniesIndex } from '@/routes/admin/colonies';
 import { index as colonyScanner } from '@/routes/admin/colonies/scanner';
 import {
@@ -38,8 +45,13 @@ import {
     index as intakeIndex,
 } from '@/routes/admin/intake';
 import { index as inventoryIndex } from '@/routes/admin/inventory';
+import { index as newsIndex } from '@/routes/admin/news';
+import { index as organizationIndex } from '@/routes/admin/organization';
 import { index as procedureIndex } from '@/routes/admin/procedures';
+import { index as procurementsIndex } from '@/routes/admin/procurements';
 import { index as usersIndex } from '@/routes/admin/users';
+import { index as siteIndex } from '@/routes/admin/website';
+import { index as workshopsIndex } from '@/routes/admin/workshops';
 import { index as crewWorkIndex } from '@/routes/crew/work';
 import { index as secretaryIndex } from '@/routes/education/secretary';
 import { index as intakeDepartmentIndex } from '@/routes/intake/department';
@@ -87,6 +99,7 @@ const mainNavItems: NavItem[] = [
         href: colonyScanner(),
         icon: ScanLine,
     },
+    { title: 'Talleres Municipales', href: workshopsIndex(), icon: Palette },
     {
         title: 'Secretaría Escolar',
         href: secretaryIndex(),
@@ -96,6 +109,15 @@ const mainNavItems: NavItem[] = [
         title: 'Portal de Trámites',
         href: procedureIndex(),
         icon: Cog,
+    },
+    { title: 'Sitio web', href: siteIndex(), icon: Globe },
+    { title: 'Noticias', href: newsIndex(), icon: Rss },
+    { title: 'Organigrama', href: organizationIndex(), icon: Network },
+    { title: 'Boletín Oficial', href: bulletinsIndex(), icon: Newspaper },
+    {
+        title: 'Contrataciones públicas',
+        href: procurementsIndex(),
+        icon: FileText,
     },
     {
         title: 'Usuarios',
@@ -143,7 +165,8 @@ export function AppSidebar() {
     const visibleMainNavItems = mainNavItems.filter(
         (item) =>
             (item.title !== 'Tablero' ||
-                auth.user?.role !== 'colony_instructor') &&
+                (auth.user?.role !== 'colony_instructor' &&
+                    auth.user?.role !== 'staff')) &&
             (item.title !== 'Gestión de Reclamos' ||
                 canUseComplaintManagement) &&
             (item.title !== 'Mesa de Entrada' || canUseIntakeManagement) &&
@@ -152,9 +175,31 @@ export function AppSidebar() {
                 canConfigureIntakeDerivations) &&
             (item.title !== 'Inventario' || canManageInventory) &&
             (item.title !== 'Portal de Trámites' ||
+                (auth.user?.role !== 'citizen' &&
+                    canUseModule(auth.user, 'procedures_management')) ||
                 auth.user?.role === 'admin' ||
                 auth.user?.role === 'superadmin') &&
+            (item.title !== 'Organigrama' ||
+                (auth.user?.role !== 'citizen' &&
+                    canUseModule(auth.user, 'organization_management'))) &&
+            (item.title !== 'Boletín Oficial' ||
+                (auth.user?.role !== 'citizen' &&
+                    canUseModule(auth.user, 'bulletins_management'))) &&
+            (item.title !== 'Contrataciones públicas' ||
+                (auth.user?.role !== 'citizen' &&
+                    canUseModule(auth.user, 'procurements_management'))) &&
+            (item.title !== 'Sitio web' ||
+                (auth.user?.role !== 'citizen' &&
+                    ['website', 'rentas', 'parque', 'sepelio', 'juzgado'].some(
+                        (area) => canUseModule(auth.user, area + '_management'),
+                    ))) &&
+            (item.title !== 'Noticias' ||
+                (auth.user?.role !== 'citizen' &&
+                    canUseModule(auth.user, 'news_management'))) &&
             (item.title !== 'Usuarios' || canManageUsers) &&
+            (item.title !== 'Talleres Municipales' ||
+                (auth.user?.role !== 'citizen' &&
+                    canUseModule(auth.user, 'workshops_management'))) &&
             (item.title !== 'Secretaría Escolar' ||
                 canUseModule(auth.user, 'education_management')) &&
             (item.title !== 'Colonias de Verano' ||

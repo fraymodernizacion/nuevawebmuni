@@ -1,5 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { CheckCircle2 } from 'lucide-react';
+import { useCitizenModules } from '@/components/citizen-navigation';
+import { home } from '@/routes';
 import { index, track as trackCreate } from '@/routes/intake/public';
 
 export default function IntakeReceived({
@@ -7,6 +9,8 @@ export default function IntakeReceived({
 }: {
     request: { public_code: string };
 }) {
+    const modules = useCitizenModules();
+
     return (
         <>
             <Head title="Solicitud recibida" />
@@ -27,19 +31,29 @@ export default function IntakeReceived({
                         {request.public_code}
                     </div>
                     <div className="grid gap-2 sm:grid-cols-2">
-                        <Link
-                            href={trackCreate()}
-                            className="inline-flex min-h-12 items-center justify-center rounded-md bg-municipal-action px-4 py-2 text-center font-semibold text-municipal-on-action"
-                        >
-                            Consultar estado
-                        </Link>
-                        <Link
-                            href={index()}
-                            className="inline-flex min-h-12 items-center justify-center rounded-md border border-zinc-400 px-4 py-2 text-center font-semibold dark:border-zinc-600"
-                        >
-                            Nueva solicitud
-                        </Link>
+                        {modules.tracking && (
+                            <Link
+                                href={trackCreate()}
+                                className="inline-flex min-h-12 items-center justify-center rounded-md bg-municipal-action px-4 py-2 text-center font-semibold text-municipal-on-action"
+                            >
+                                Consultar estado
+                            </Link>
+                        )}
+                        {modules.intake && (
+                            <Link
+                                href={index()}
+                                className="inline-flex min-h-12 items-center justify-center rounded-md border border-zinc-400 px-4 py-2 text-center font-semibold dark:border-zinc-600"
+                            >
+                                Nueva solicitud
+                            </Link>
+                        )}
                     </div>
+                    <Link
+                        className="block p-3 text-center underline"
+                        href={home()}
+                    >
+                        Volver al inicio
+                    </Link>
                 </section>
             </main>
         </>

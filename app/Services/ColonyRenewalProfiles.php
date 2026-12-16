@@ -61,7 +61,7 @@ class ColonyRenewalProfiles
         return [
             'family' => Arr::only($record->data['family'] ?? [], $familyFields),
             'child' => Arr::only($record->data['child'] ?? [], $childFields),
-            'location' => $record->location,
+            'location' => ColonyRegistrationData::VENUE,
         ];
     }
 }

@@ -143,6 +143,16 @@ class Enrollment extends Model
         });
     }
 
+    public function editVersion(): string
+    {
+        return hash('sha256', serialize($this->getRawOriginal()));
+    }
+
+    public function debtDocumentVersion(): ?string
+    {
+        return $this->debt_path === null ? null : hash('sha256', $this->debt_path);
+    }
+
     public function paymentDocumentVersion(): ?string
     {
         return $this->payment_path === null ? null : hash('sha256', $this->payment_path);
@@ -151,6 +161,19 @@ class Enrollment extends Model
     public function isFirstYear(): bool
     {
         return $this->level === 'secundario' && $this->grade === 1;
+    }
+
+    public function awaitingFirstYearPlacement(): bool
+    {
+        return $this->isFirstYear() && $this->modality_chosen_at === null;
+    }
+
+    /** @param Builder<self> $query */
+    public function scopeWithVisiblePlacement(Builder $query): void
+    {
+        $query->where(fn (Builder $visible) => $visible->where('level', '!=', 'secundario')
+            ->orWhere('grade', '!=', 1)->orWhereNotNull('modality_chosen_at')
+            ->orWhereNull('level')->orWhereNull('grade'));
     }
 
     public function hasAcademicReview(): bool
@@ -172,7 +195,7 @@ class Enrollment extends Model
             default => null,
         };
 
-        return $course !== null && filled($this->division) ? $course.' · División '.$this->division : $course;
+        return $course !== null && ! $this->awaitingFirstYearPlacement() && filled($this->division) ? $course.' · División '.$this->division : $course;
     }
 
     /** @return array<string, mixed> */
@@ -185,12 +208,16 @@ class Enrollment extends Model
             'level' => $this->level,
             'grade' => $this->grade,
             'preRegistered' => $this->submitted_at !== null,
+            'hasDebtDocument' => $this->debt_path !== null,
+            'debtReviewStatus' => $this->debt_review_status,
+            'debtReviewReason' => $this->debt_review_reason,
             'paymentUploaded' => $this->payment_path !== null,
             'paymentReviewStatus' => $this->payment_review_status,
             'paymentReviewReason' => $this->payment_review_reason,
             'firstYear' => $this->isFirstYear(),
             'academicReview' => $this->hasAcademicReview(),
-            'modality' => self::MODALITIES[$this->modality] ?? null,
+            'awaitingPlacement' => $this->awaitingFirstYearPlacement(),
+            'modality' => $this->awaitingFirstYearPlacement() ? null : (self::MODALITIES[$this->modality] ?? null),
         ];
     }
 }

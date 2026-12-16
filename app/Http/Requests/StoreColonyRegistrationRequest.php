@@ -24,6 +24,9 @@ class StoreColonyRegistrationRequest extends FormRequest
         $data = $registration instanceof ColonyRegistration ? $registration->data : [];
         $localities = config('colonies.localities');
         $rules = ColonyRegistrationData::rules($registration instanceof ColonyRegistration ? 1 : 3);
+        if ($registration instanceof ColonyRegistration) {
+            $rules['selectedLocation'] = ['required', Rule::in([$registration->location])];
+        }
         $requiresEmergencyDni = ! $registration instanceof ColonyRegistration || filled($data['family']['emergencyDni'] ?? null);
         $rules['emergencyDni'] = [$requiresEmergencyDni ? 'required' : 'nullable', 'digits_between:7,8'];
         $guardianLocality = $data['family']['guardianNeighborhood'] ?? null;
@@ -47,6 +50,8 @@ class StoreColonyRegistrationRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $public = $this->routeIs('colonies.store');
+        $registration = $this->route('colonyRegistration');
+        $this->mergeIfMissing(['selectedLocation' => $registration instanceof ColonyRegistration ? $registration->location : ColonyRegistrationData::VENUE]);
         $children = $this->input('children');
         if (is_array($children)) {
             foreach ($children as &$child) {
@@ -101,6 +106,7 @@ class StoreColonyRegistrationRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'selectedLocation.in' => 'La sede de esta temporada es el Polideportivo Evita. Actualizá la página para continuar.',
             'required' => 'Completá este campo.',
             'required_if' => 'Completá este campo.',
             'accepted' => 'Marcá esta autorización para continuar.',

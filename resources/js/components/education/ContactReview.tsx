@@ -53,63 +53,67 @@ export const contactFields: Record<
 
 export function ContactReview({
     profile,
-    id,
+    student = false,
 }: {
     profile: ContactProfile;
-    id: string;
+    student?: boolean;
 }) {
     return (
-        <section className="grid gap-3" aria-labelledby={`contact-${id}`}>
-            <div>
-                <h3 id={`contact-${id}`} className="text-lg font-bold">
-                    Revisá los datos de la ficha
-                </h3>
-                <p className="mt-1 text-sm text-pine/80">
-                    Abrí cada sección y corregí los datos que hayan cambiado.
-                    Para cambiar un DNI o agregar un tutor, consultá con
-                    Secretaría.
-                </p>
-            </div>
+        <div className="grid gap-4">
+            <p className="text-sm text-pine/80">
+                {student
+                    ? 'Completá los datos que faltan y corregí los que hayan cambiado. Para modificar el DNI, consultá con Secretaría.'
+                    : 'Revisá y completá los datos de los tutores vinculados. Para agregar un tutor, consultá con Secretaría.'}
+            </p>
             {contactGroups
-                .filter(({ key }) => profile[key] !== undefined)
-                .map(({ key, label, fields: keys }) => (
-                    <details
+                .filter(
+                    ({ key }) =>
+                        profile[key] !== undefined &&
+                        (key === 'student') === student,
+                )
+                .map(({ key, label, fields }) => (
+                    <fieldset
                         key={key}
-                        className="rounded-xl border border-pine/15 bg-paper px-4 py-3"
+                        className="grid min-w-0 gap-4 rounded-xl border border-pine/15 bg-paper p-4 sm:grid-cols-2"
                     >
-                        <summary className="min-h-11 cursor-pointer py-2.5 font-bold text-leaf lg:min-h-0 lg:py-1">
-                            {label}
-                        </summary>
-                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                            {keys.map((field) => (
-                                <ContactInput
-                                    key={field}
-                                    group={key}
-                                    field={field}
-                                    value={profile[key]?.[field]}
-                                />
-                            ))}
-                        </div>
-                    </details>
+                        <legend className="px-1 font-bold">{label}</legend>
+                        {fields.map((field) => (
+                            <ContactInput
+                                key={field}
+                                group={key}
+                                field={field}
+                                value={profile[key]?.[field]}
+                                required={
+                                    (key === 'student' &&
+                                        field === 'birth_date') ||
+                                    (key === 'guardian' && field === 'phone')
+                                }
+                            />
+                        ))}
+                    </fieldset>
                 ))}
-            <label className="flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border-2 border-amber-500 bg-amber-100 p-4 text-amber-950 transition focus-within:ring-2 focus-within:ring-pine focus-within:ring-offset-2 hover:bg-amber-200 has-checked:border-emerald-600 has-checked:bg-emerald-100 has-checked:text-emerald-950 has-checked:hover:bg-emerald-200">
-                <input
-                    type="checkbox"
-                    name="contact_reviewed"
-                    value="1"
-                    className="size-6 shrink-0 cursor-pointer accent-leaf"
-                    required
-                />
-                <span>
-                    <span className="block text-xs font-bold">
-                        Confirmación obligatoria
-                    </span>
-                    <span className="block text-base font-extrabold">
-                        Revisé los datos y confirmé que están al día.
-                    </span>
+        </div>
+    );
+}
+export function ReviewConfirmation() {
+    return (
+        <label className="flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border-2 border-amber-500 bg-amber-100 p-4 text-amber-950 transition focus-within:ring-2 focus-within:ring-pine focus-within:ring-offset-2 hover:bg-amber-200 has-checked:border-emerald-600 has-checked:bg-emerald-100 has-checked:text-emerald-950 has-checked:hover:bg-emerald-200">
+            <input
+                type="checkbox"
+                name="contact_reviewed"
+                value="1"
+                className="size-6 shrink-0 cursor-pointer accent-leaf"
+                required
+            />
+            <span>
+                <span className="block text-xs font-bold">
+                    Confirmación obligatoria
                 </span>
-            </label>
-        </section>
+                <span className="block text-base font-extrabold">
+                    Revisé los datos y confirmé que están al día.
+                </span>
+            </span>
+        </label>
     );
 }
 
@@ -119,7 +123,9 @@ export function ContactInput({
     group,
     field,
     value,
+    required = false,
 }: {
+    required?: boolean;
     group: ContactGroup;
     field: ContactField;
     value?: string | null;
@@ -129,11 +135,15 @@ export function ContactInput({
     return (
         <label className="text-sm font-bold">
             {label}
+            {required && (
+                <span className="ml-2 text-xs text-amber-900">Obligatorio</span>
+            )}
             <input
                 name={`contact[${group}][${field}]`}
                 type={type}
                 className="field"
                 defaultValue={value ?? ''}
+                required={required || (group === 'student' && field === 'name')}
                 maxLength={length}
             />
         </label>

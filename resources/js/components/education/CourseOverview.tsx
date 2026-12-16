@@ -48,12 +48,12 @@ const metrics: { key: keyof Counts; label: string; column: string }[] = [
     { key: 'total', label: 'Fichas en el padrón', column: 'Fichas' },
     {
         key: 'preRegistered',
-        label: 'Preinscripciones recibidas',
+        label: 'PRE INSCRIPCIONES recibidas',
         column: 'Preinscriptos',
     },
     {
         key: 'pending',
-        label: 'Preinscripciones pendientes',
+        label: 'PRE INSCRIPCIONES pendientes',
         column: 'Por enviar',
     },
     {
@@ -85,7 +85,10 @@ export function CourseOverview({ overview }: { overview: Overview }) {
                     <Layers3 aria-hidden="true" size={22} /> Resumen general
                     2027
                 </h2>
-                <a className="button-outline w-full sm:w-auto" href="#padron">
+                <a
+                    className="button-outline w-full sm:w-auto"
+                    href={index.url() + '#padron'}
+                >
                     Ir al padrón <ArrowDownRight aria-hidden="true" size={17} />
                 </a>
             </div>

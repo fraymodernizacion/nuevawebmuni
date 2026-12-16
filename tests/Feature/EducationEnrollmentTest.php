@@ -38,10 +38,10 @@ it('opens pre-enrollment December 4 and requires a reviewed fiche with Libre Deu
     $this->travelTo(schoolDate('2026-12-04 00:00:00'));
 
     $this->post(route('education.enrollment.submit', $entry), [])->assertSessionHasErrors('debt');
-    $this->post(route('education.enrollment.submit', $entry), ['debt' => schoolPdf(), 'contact_reviewed' => '1'])->assertSessionHasNoErrors();
+    $this->post(route('education.enrollment.submit', $entry), ['debt' => schoolPdf(), 'contact_reviewed' => '1', 'contact' => ['student' => ['birth_date' => '2014-05-01'], 'guardian' => ['phone' => $phone ?? '3834000001']], 'modality' => 'AGRO'])->assertSessionHasNoErrors();
     expect($entry->refresh()->submitted_at)->not->toBeNull();
     expect($entry->modality)->toBeNull()
-        ->and($entry->guardian_phone)->toBe($phone);
+        ->and($entry->guardian_phone)->toBe($phone ?? '3834000001');
     Storage::disk('local')->assertExists($entry->debt_path);
 })->with([[null], ['3834000000']]);
 
@@ -65,7 +65,7 @@ it('only shows linked students and protects private documents and actions', func
     $this->get(route('education.secretary.index'))->assertForbidden();
 });
 
-it('accepts one application per cycle and never lets applicants assign themselves a modality', function () {
+it('prevents authenticated tutors from adding students even with a complete application', function () {
     $guardian = User::factory()->create(['dni' => '99000103']);
     $this->travelTo(schoolDate('2026-12-14'));
     $this->withSession(['citizen_identity' => ['user_id' => $guardian->id, 'dni' => $guardian->dni]])->actingAs($guardian);
@@ -78,19 +78,21 @@ it('accepts one application per cycle and never lets applicants assign themselve
         'modality' => 'AGRO',
     ];
 
-    $this->post(route('education.enrollment.store'), [...$data, 'debt' => schoolPdf()])->assertSessionHasNoErrors();
-    $this->assertDatabaseHas('enrollments', ['student_dni' => $data['student_dni'], 'modality' => null, 'guardian_dni' => $guardian->dni]);
-    $this->post(route('education.enrollment.store'), [...$data, 'debt' => schoolPdf()])->assertSessionHasErrors('student_dni');
-    expect(Storage::disk('local')->allFiles())->toHaveCount(1);
+    $this->get(route('education.enrollment.index'))->assertInertia(fn (Assert $page) => $page
+        ->has('enrollments', 0)->missing('grades'));
+    $this->post(route('education.enrollment.index'), [...$data, 'debt' => schoolPdf()])->assertMethodNotAllowed();
+    $this->post(route('education.secretary.store'), [...$data, 'guardian_dni' => $guardian->dni, 'debt' => schoolPdf()])->assertForbidden();
+    $this->assertDatabaseCount('enrollments', 0);
+    expect(Storage::disk('local')->allFiles())->toBeEmpty();
 });
 
-it('validates new school applications before saving the enrollment or its receipt', function () {
-    $guardian = User::factory()->create(['dni' => '99000103']);
-    $this->travelTo(schoolDate('2026-12-14'));
-    $this->withSession(['citizen_identity' => ['user_id' => $guardian->id, 'dni' => $guardian->dni]])->actingAs($guardian);
-    $route = route('education.enrollment.store');
+it('validates new school applications in the secretary office before saving the enrollment or its receipt', function () {
+    $staff = User::factory()->create(['module_permissions' => ['education_management' => true]]);
+    $this->actingAs($staff)->travelTo(schoolDate('2026-12-14'));
+    $route = route('education.secretary.store');
     $data = [
         'student_name' => 'María-José D’Angelo',
+        'guardian_dni' => '99000103',
         'student_dni' => '99100201',
         'guardian_phone' => '+54 (383) 400-0000',
         'level' => 'primario',
@@ -117,6 +119,8 @@ it('validates new school applications before saving the enrollment or its receip
     expect(Storage::disk('local')->allFiles())->toBeEmpty();
 
     $this->post($route, [...$data, 'debt' => schoolPdf()])->assertSessionHasNoErrors();
+    $this->post($route, [...$data, 'debt' => schoolPdf()])->assertSessionHasErrors('student_dni');
+    expect(Storage::disk('local')->allFiles())->toHaveCount(1);
     $this->assertDatabaseHas('enrollments', [
         'student_dni' => $data['student_dni'], 'student_name' => $data['student_name'], 'guardian_phone' => $data['guardian_phone'],
     ]);
@@ -377,13 +381,13 @@ it('only lets authorized users preview supported attachments inline and keeps th
 it('shows the school service from the municipal portal and keeps enrollment private', function () {
     $this->get(route('home'))->assertInertia(fn (Assert $page) => $page->component('home'));
     $this->get(route('education.index'))->assertInertia(fn (Assert $page) => $page
-        ->component('education/home')
+        ->component('education/home')->missing('preOpen')->missing('paymentOpen')
         ->where('localLogin', false)
         ->where('canEnroll', false)
         ->where('signedIn', false)
         ->missing('canManageEducation')
     );
-    $this->post(route('education.enrollment.store'))->assertForbidden();
+    $this->get(route('education.enrollment.index'))->assertForbidden();
 });
 
 it('keeps the public school page focused on tutors when a secretary is signed in', function () {

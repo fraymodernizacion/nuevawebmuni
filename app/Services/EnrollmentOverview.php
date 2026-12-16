@@ -22,7 +22,7 @@ final class EnrollmentOverview
     {
         $groups = Enrollment::query()->where('cycle', $cycle)
             ->groupBy('level', 'grade', 'modality')->select('level', 'grade', 'modality')
-            ->selectRaw('COUNT(*) AS entries')
+            ->selectRaw('COUNT(*) AS entries, COUNT(modality_chosen_at) AS confirmed')
             ->selectRaw('SUM(CASE WHEN submitted_at IS NOT NULL THEN 1 ELSE 0 END) AS sent')
             ->selectRaw('SUM(CASE WHEN payment_path IS NOT NULL THEN 1 ELSE 0 END) AS payments')
             ->get();
@@ -46,8 +46,9 @@ final class EnrollmentOverview
 
             $key = "{$group->level}:{$group->grade}";
             $courses[$key]['counts'] = $this->addCounts($courses[$key]['counts'] ?? self::EMPTY_COUNTS, $counts);
-            if (isset(Enrollment::MODALITIES[$group->modality])) {
-                $courses[$key]['modalities'][$group->modality] = $entries;
+            $assigned = $group->isFirstYear() ? (int) $group->getAttribute('confirmed') : $entries;
+            if ($assigned > 0 && isset(Enrollment::MODALITIES[$group->modality])) {
+                $courses[$key]['modalities'][$group->modality] = $assigned;
             }
         }
 

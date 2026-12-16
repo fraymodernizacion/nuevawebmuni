@@ -27,7 +27,7 @@ test('an administrator can publish, review and pause Mesa de Entrada entries in 
     $this->actingAs(User::factory()->create(['role' => 'citizen']))->patch($url, [])->assertForbidden();
     $this->actingAs(User::factory()->admin()->create())->get(route('admin.procedures.index'))
         ->assertInertia(fn (Assert $page) => $page
-            ->has('procedures', 2)
+            ->has('procedures', 3)
             ->where('intake.0.subtypes.0.name', $subtype->name)
             ->where('intake.0.subtypes.0.revision', $revision()));
 

@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\CitizenModules;
+use App\Services\Website;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Middleware;
@@ -36,6 +38,8 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $publicPage = $request->routeIs('home', 'citizen.portal', 'rentas', 'juzgado-faltas', 'sepelio', 'cabinet', 'boletin', 'procurements.index', 'news.index', 'news.show', 'colonies.index', 'workshops.index', 'education.index', 'education.enrollment.index');
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -45,6 +49,8 @@ class HandleInertiaRequests extends Middleware
             'features' => [
                 'routePlanning' => (bool) config('complaints.route_planning_enabled'),
             ],
+            ...($publicPage || $request->routeIs('intake.public.*', 'complaints.public.*', 'admin.procedures.index') ? ['citizenModules' => fn (): array => CitizenModules::visibility()] : []),
+            ...($publicPage ? ['website' => fn (): array => app(Website::class)->sections(page: $request->routeIs('juzgado-faltas') ? 'juzgado' : $request->route()->getName())] : []),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

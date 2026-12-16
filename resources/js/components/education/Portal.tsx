@@ -1,6 +1,8 @@
 import { Form, Link, router } from '@inertiajs/react';
-import { ArrowUpRight, BookOpen, LogOut } from 'lucide-react';
+import { ArrowUpRight, LogOut } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { CitizenHeader } from '@/components/citizen-navigation';
+import { SiteFooter, Notices } from '@/components/website';
 import { logout, portal } from '@/routes/citizen';
 import { index as educationIndex } from '@/routes/education';
 
@@ -12,22 +14,30 @@ export function Portal({
     signedIn?: boolean;
 }) {
     return (
-        <div className="school-portal flex min-h-screen flex-col bg-paper text-pine">
+        <div className="school-portal flex min-h-screen flex-col bg-paper text-pine [--color-gold:#b4e660] [--color-leaf:#165a94] [--color-paper:#f5f8fb] [--color-pine:var(--color-municipal-navy)]">
+            <div className="print:hidden">
+                <CitizenHeader />
+                <Notices />
+            </div>
             <header className="border-b border-pine/12 bg-white">
                 <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8">
                     <Link
                         href={educationIndex()}
                         className="flex items-center gap-3"
                     >
-                        <span className="grid size-11 place-items-center rounded-xl bg-pine text-white">
-                            <BookOpen size={22} aria-hidden="true" />
+                        <span className="relative size-16 shrink-0 overflow-hidden rounded-full">
+                            <img
+                                src="/assets/escuela-municipal-1.png"
+                                alt=""
+                                className="absolute -top-[30%] -left-[40%] w-[173%] max-w-none"
+                            />
                         </span>
                         <span>
                             <span className="block text-[17px] leading-tight font-extrabold">
-                                Escuela Municipal
+                                Escuela Municipal N.º 1
                             </span>
-                            <span className="block text-xs text-pine/75">
-                                Fray Mamerto Esquiú
+                            <span className="block text-sm text-pine/75">
+                                “Fray Mamerto Esquiú”
                             </span>
                         </span>
                     </Link>
@@ -59,16 +69,7 @@ export function Portal({
             <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-7 sm:px-8 sm:py-10">
                 {children}
             </main>
-            <footer className="border-t border-pine/12 bg-white">
-                <div className="mx-auto flex max-w-6xl items-center gap-4 px-5 py-4 text-sm text-pine/75 sm:px-8">
-                    <img
-                        src="/assets/optimized/fme-04.png"
-                        alt=""
-                        className="max-h-12 w-24 object-contain object-left"
-                    />
-                    <span>Municipalidad de Fray Mamerto Esquiú</span>
-                </div>
-            </footer>
+            <SiteFooter />
         </div>
     );
 }

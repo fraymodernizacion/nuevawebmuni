@@ -62,7 +62,7 @@ class ColonyRegistrationController extends Controller
                 'ends_on' => $season->ends_on?->toDateString(),
             ],
             'ageRange' => [config('colonies.age_min'), config('colonies.age_max')],
-            'locations' => collect(config()->array('colonies.locations'))->map(fn (string $name, string $code) => [
+            'locations' => collect(config()->array('colonies.locations'))->only([ColonyRegistrationData::VENUE])->map(fn (string $name, string $code) => [
                 'name' => $name,
                 'remaining' => max(0, $season->capacity($code) - ($counts[$code] ?? 0)),
             ]),

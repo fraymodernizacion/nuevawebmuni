@@ -2,6 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { track } from '@/actions/App/Http/Controllers/PublicIntakeRequestController';
+import { CitizenNav, useCitizenModules } from '@/components/citizen-navigation';
 import { IntakePublicField as Field } from '@/components/intake-public-field';
 import { index } from '@/routes/intake/public';
 
@@ -10,6 +11,7 @@ export default function TrackIntakeRequest({
 }: {
     currentYear: string;
 }) {
+    const modules = useCitizenModules();
     const { data, setData, post, processing, errors } = useForm({
         year: currentYear,
         number: '',
@@ -125,13 +127,17 @@ export default function TrackIntakeRequest({
                         <Search className="size-5" />{' '}
                         {processing ? 'Consultando…' : 'Ver estado del trámite'}
                     </button>
-                    <Link
-                        href={index()}
-                        className="inline-flex min-h-12 items-center justify-center text-center text-base font-medium text-municipal-link underline"
-                    >
-                        Volver a Mesa de Entrada
-                    </Link>
+                    {modules.intake && (
+                        <Link
+                            href={index()}
+                            className="inline-flex min-h-12 items-center justify-center text-center text-base font-medium text-municipal-link underline"
+                        >
+                            Volver a Mesa de Entrada
+                        </Link>
+                    )}
                 </form>
+                <div className="h-24 md:hidden" />
+                <CitizenNav />
             </main>
         </>
     );

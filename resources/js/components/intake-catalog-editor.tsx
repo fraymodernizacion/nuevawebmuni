@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { store } from '@/routes/admin/procedures';
 import { update as updateSubtype } from '@/routes/admin/procedures/intake-subtypes';
 import { update as updateType } from '@/routes/admin/procedures/intake-types';
 
@@ -34,6 +35,10 @@ type Entry = {
     id: number;
     name: string;
     status: keyof typeof states;
+    description: string | null;
+    requirements: string[];
+    cost_information: string | null;
+    details_revision: string;
     revision: string;
     fields: Field[];
 };
@@ -45,13 +50,23 @@ type EditableField = Omit<Field, 'options'> & { optionsText: string };
 function IntakeEntryEditor({
     entry,
     category,
+    categories,
+    onSaved,
     subtype,
 }: {
     entry: Entry;
-    category: IntakeCategory;
+    category?: IntakeCategory;
+    categories: IntakeCategory[];
+    onSaved: (name: string) => void;
     subtype: boolean;
 }) {
+    const creating = entry.id === 0;
     const form = useForm({
+        name: entry.name,
+        description: entry.description ?? '',
+        requirements: entry.requirements.join('\n'),
+        cost_information: entry.cost_information ?? '',
+        category_id: '',
         revision: entry.revision,
         status: entry.status,
         fields: entry.fields.map(({ options, ...field }) => ({
@@ -62,6 +77,9 @@ function IntakeEntryEditor({
         })) as EditableField[],
     });
 
+    const parent = creating
+        ? categories.find((c) => String(c.id) === form.data.category_id)
+        : category;
     function editField(name: string, changes: Partial<EditableField>) {
         form.setData(
             'fields',
@@ -72,42 +90,125 @@ function IntakeEntryEditor({
     }
 
     function save() {
-        form.transform(({ fields, ...data }) => ({
-            ...data,
-            fields: fields.map(({ optionsText, ...field }) => ({
-                ...field,
-                ...(field.type === 'select'
-                    ? {
-                          options: [
-                              ...new Set(
-                                  optionsText
-                                      .split('\n')
-                                      .map((option) => option.trim())
-                                      .filter(Boolean),
-                              ),
-                          ],
-                      }
-                    : {}),
-            })),
-        }));
-        form.patch(
-            subtype ? updateSubtype.url(entry.id) : updateType.url(entry.id),
-            {
-                preserveScroll: true,
-            },
+        form.transform(
+            ({ fields, revision, category_id, requirements, ...data }) => ({
+                ...(creating
+                    ? { category_id: category_id || null }
+                    : { revision, details_revision: entry.details_revision }),
+                requirements: requirements
+                    .split('\n')
+                    .map((r) => r.trim())
+                    .filter(Boolean),
+                ...data,
+                fields: fields.map(({ optionsText, ...field }) => ({
+                    ...field,
+                    ...(field.type === 'select'
+                        ? {
+                              options: [
+                                  ...new Set(
+                                      optionsText
+                                          .split('\n')
+                                          .map((option) => option.trim())
+                                          .filter(Boolean),
+                                  ),
+                              ],
+                          }
+                        : {}),
+                })),
+            }),
         );
+        const options = {
+            preserveScroll: true,
+            onSuccess: () => onSaved(form.data.name),
+        };
+
+        if (creating) {
+            form.post(store.url(), options);
+        } else {
+            form.patch(
+                subtype
+                    ? updateSubtype.url(entry.id)
+                    : updateType.url(entry.id),
+                options,
+            );
+        }
     }
 
     return (
         <form
-            className="grid content-start gap-4 rounded-lg border p-4"
+            className="grid min-w-0 content-start gap-4 rounded-xl border p-3 sm:p-5"
             onSubmit={(event) => {
                 event.preventDefault();
                 save();
             }}
         >
-            <h3 className="text-lg font-semibold">{entry.name}</h3>
-            {subtype && category.status !== 'published' && (
+            <h3 className="text-lg font-semibold">
+                {creating ? 'Nuevo trámite' : entry.name}
+            </h3>
+            {creating && (
+                <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+                    Categoría
+                    <select
+                        className={selectClass + ' w-full min-w-0'}
+                        value={form.data.category_id}
+                        onChange={(event) =>
+                            form.setData('category_id', event.target.value)
+                        }
+                    >
+                        <option value="">Trámite independiente</option>
+                        {categories
+                            .filter((c) => c.subtypes.length)
+                            .map((c) => (
+                                <option key={c.id} value={c.id}>
+                                    {c.name}
+                                    {c.status === 'paused' ? ' (pausada)' : ''}
+                                </option>
+                            ))}
+                    </select>
+                </label>
+            )}
+            <label className="grid gap-1.5 text-sm font-medium">
+                Nombre
+                <Input
+                    required
+                    maxLength={255}
+                    value={form.data.name}
+                    onChange={(e) => form.setData('name', e.target.value)}
+                />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">
+                Descripción
+                <textarea
+                    required={(!creating && !subtype) || (creating && !parent)}
+                    maxLength={255}
+                    className="min-h-20 rounded-md border p-3"
+                    value={form.data.description}
+                    onChange={(e) =>
+                        form.setData('description', e.target.value)
+                    }
+                />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">
+                Requisitos (uno por línea)
+                <textarea
+                    className="min-h-24 rounded-md border p-3"
+                    value={form.data.requirements}
+                    onChange={(e) =>
+                        form.setData('requirements', e.target.value)
+                    }
+                />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">
+                Costo o gratuidad
+                <Input
+                    maxLength={255}
+                    value={form.data.cost_information}
+                    onChange={(e) =>
+                        form.setData('cost_information', e.target.value)
+                    }
+                />
+            </label>
+            {(subtype || creating) && parent?.status === 'paused' && (
                 <p className="text-sm text-muted-foreground">
                     La categoría está pausada. Publicala para que sus trámites
                     publicados aparezcan en Mesa de Entrada.
@@ -130,7 +231,7 @@ function IntakeEntryEditor({
                     {subtype && <option value="draft">{states.draft}</option>}
                 </select>
             </label>
-            {(!category.subtypes.length || subtype) && (
+            {(!category?.subtypes.length || subtype) && (
                 <>
                     <h4 className="font-medium">Campos del formulario</h4>
                     {form.data.fields.map((field) => (
@@ -256,7 +357,11 @@ function IntakeEntryEditor({
                 className="w-fit"
                 disabled={!form.isDirty || form.processing}
             >
-                Guardar cambios
+                {form.processing
+                    ? 'Guardando…'
+                    : creating
+                      ? 'Crear trámite'
+                      : 'Guardar cambios'}
             </Button>
         </form>
     );
@@ -274,6 +379,8 @@ export function IntakeCatalogEditor({
 }: {
     categories: IntakeCategory[];
 }) {
+    const [creating, setCreating] = useState(false);
+    const [notice, setNotice] = useState('');
     const [search, setSearch] = useState('');
     const [selection, setSelection] = useState<Selection>();
     const query = normalize(search.trim());
@@ -291,12 +398,35 @@ export function IntakeCatalogEditor({
     return (
         <section
             id="catalogo-mesa-de-entrada"
-            className="grid scroll-mt-4 gap-4 rounded-xl border p-5 sm:p-6"
+            className="grid min-w-0 scroll-mt-4 gap-4 rounded-xl border p-3 sm:p-6"
         >
-            <h2 className="text-xl font-semibold">
-                Catálogo de Mesa de Entrada
-            </h2>
-            <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-semibold">
+                    Catálogo de Mesa de Entrada
+                </h2>
+                <Button
+                    type="button"
+                    className="min-h-11"
+                    onClick={() => {
+                        setNotice('');
+                        setSelection(undefined);
+                        setCreating(!creating && !entry);
+                    }}
+                >
+                    {creating || entry
+                        ? 'Volver al catálogo'
+                        : '+ Nuevo trámite'}
+                </Button>
+            </div>
+            {notice && !entry && !creating && (
+                <p
+                    role="status"
+                    className="rounded-lg bg-teal-50 p-3 text-sm text-teal-950"
+                >
+                    {notice}
+                </p>
+            )}
+            {!creating && !entry && (
                 <div className="grid gap-3">
                     <label className="grid gap-1.5 text-sm font-medium">
                         Buscar categoría o trámite
@@ -306,7 +436,7 @@ export function IntakeCatalogEditor({
                             onChange={(event) => setSearch(event.target.value)}
                         />
                     </label>
-                    <div className="grid max-h-[32rem] content-start gap-2 overflow-y-auto">
+                    <div className="grid max-h-[60dvh] content-start gap-2 overflow-y-auto">
                         {visible.map((item) => {
                             const results = normalize(item.name).includes(query)
                                 ? item.subtypes
@@ -326,7 +456,7 @@ export function IntakeCatalogEditor({
                                     <div className="mt-2 grid gap-1">
                                         <button
                                             type="button"
-                                            className="flex justify-between gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-muted aria-pressed:bg-muted"
+                                            className="flex min-h-11 items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-muted aria-pressed:bg-muted"
                                             aria-pressed={
                                                 category?.id === item.id &&
                                                 !subtype
@@ -348,7 +478,7 @@ export function IntakeCatalogEditor({
                                             <button
                                                 key={child.id}
                                                 type="button"
-                                                className="flex justify-between gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-muted aria-pressed:bg-muted"
+                                                className="flex min-h-11 items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-muted aria-pressed:bg-muted"
                                                 aria-pressed={
                                                     subtype?.id === child.id
                                                 }
@@ -378,15 +508,43 @@ export function IntakeCatalogEditor({
                         )}
                     </div>
                 </div>
-                {entry && category && (
-                    <IntakeEntryEditor
-                        key={`${category.id}:${subtype?.id ?? 'category'}:${entry.revision}`}
-                        entry={entry}
-                        category={category}
-                        subtype={Boolean(subtype)}
-                    />
-                )}
-            </div>
+            )}
+            {(creating || entry) && (
+                <IntakeEntryEditor
+                    key={
+                        entry
+                            ? String(category?.id) +
+                              ':' +
+                              entry.id +
+                              ':' +
+                              entry.revision +
+                              entry.details_revision
+                            : 'new'
+                    }
+                    entry={
+                        entry ?? {
+                            id: 0,
+                            name: '',
+                            revision: '',
+                            status: 'paused',
+                            fields: [],
+                            requirements: [],
+                            description: '',
+                            cost_information: '',
+                            details_revision: '',
+                        }
+                    }
+                    category={category}
+                    categories={categories}
+                    subtype={Boolean(subtype)}
+                    onSaved={(name) => {
+                        setNotice('Se guardó «' + name + '».');
+                        setSelection(undefined);
+                        setCreating(false);
+                        setSearch(name);
+                    }}
+                />
+            )}
         </section>
     );
 }

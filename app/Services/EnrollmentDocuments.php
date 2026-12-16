@@ -43,6 +43,8 @@ class EnrollmentDocuments
                     'contact_profile' => $contact === [] ? null : EnrollmentContactProfile::reviewed($enrollment, $contact)['contact_profile'],
                 ])->save();
 
+                EnrollmentHistory::record($enrollment, 'Alta presencial');
+
                 return $enrollment;
             });
         } catch (Throwable $exception) {
@@ -80,7 +82,63 @@ class EnrollmentDocuments
                 'debt_path' => $path,
                 'submitted_at' => now(),
             ])->save();
+            EnrollmentHistory::record($record, 'Pre inscripción enviada');
         });
+    }
+
+    public function replaceDebt(Enrollment $entry, UploadedFile $file): void
+    {
+        $previous = $this->save($file, function (string $path) use ($entry): ?string {
+            $record = Enrollment::query()->lockForUpdate()->findOrFail($entry->id);
+            Gate::authorize('update', $record);
+            if (! $record->submitted_at || $record->debt_review_status !== Enrollment::PAYMENT_CORRECTION) {
+                throw ValidationException::withMessages(['debt' => 'No hay una corrección pendiente para el Libre Deuda.']);
+            }
+            $previous = $record->debt_path;
+            $record->forceFill(['debt_path' => $path, 'debt_review_status' => null, 'debt_review_reason' => null])->save();
+            EnrollmentHistory::record($record, 'Libre Deuda corregido');
+
+            return $previous;
+        });
+        if ($previous !== null) {
+            Storage::disk('local')->delete($previous);
+        }
+    }
+
+    public function reviewDocument(Enrollment $entry, string $kind, string $version, string $decision, ?string $reason): void
+    {
+        $removed = DB::transaction(function () use ($entry, $kind, $version, $decision, $reason): ?string {
+            $record = Enrollment::query()->lockForUpdate()->findOrFail($entry->id);
+            $current = $kind === 'debt' ? $record->debtDocumentVersion() : $record->paymentDocumentVersion();
+            $path = $record->{$kind.'_path'};
+            if (! $record->submitted_at || $current !== $version) {
+                throw ValidationException::withMessages(['version' => 'El archivo cambió. Actualizá la ficha.']);
+            }
+            $remove = $decision === 'remove';
+            if (! $remove && ($kind !== 'debt' || $record->debt_review_status !== null)) {
+                throw ValidationException::withMessages(['decision' => 'Este documento ya fue revisado.']);
+            }
+            if ($decision === Enrollment::PAYMENT_APPROVED && ! Storage::disk('local')->exists($path)) {
+                throw ValidationException::withMessages(['version' => 'El archivo no está disponible.']);
+            }
+            $record->forceFill([
+                $kind.'_path' => $remove ? null : $path,
+                $kind.'_review_status' => $remove ? Enrollment::PAYMENT_CORRECTION : $decision,
+                $kind.'_review_reason' => $decision === Enrollment::PAYMENT_APPROVED ? null : $reason,
+            ])->save();
+            $label = $kind === 'debt' ? 'Libre Deuda' : 'Comprobante de pago';
+            $action = match ($decision) {
+                'remove' => 'Archivo eliminado y nueva carga solicitada',
+                Enrollment::PAYMENT_APPROVED => 'Documento aprobado',
+                default => 'Corrección solicitada',
+            };
+            EnrollmentHistory::record($record, $action.' · '.$label, ['reason' => $record->{$kind.'_review_reason'}, 'version' => $version]);
+
+            return $remove ? $path : null;
+        }, attempts: 3);
+        if ($removed !== null) {
+            Storage::disk('local')->delete($removed);
+        }
     }
 
     public function uploadPayment(Enrollment $enrollment, UploadedFile $file): void
@@ -89,7 +147,7 @@ class EnrollmentDocuments
             $record = Enrollment::query()->lockForUpdate()->findOrFail($enrollment->id);
             Gate::authorize('update', $record);
             if ($record->submitted_at === null) {
-                throw ValidationException::withMessages(['payment' => 'Primero completá la preinscripción.']);
+                throw ValidationException::withMessages(['payment' => 'Primero completá la PRE INSCRIPCIÓN.']);
             }
             if ($record->payment_review_status === Enrollment::PAYMENT_APPROVED) {
                 throw ValidationException::withMessages(['payment' => 'El comprobante ya fue aprobado por Secretaría.']);
@@ -101,6 +159,8 @@ class EnrollmentDocuments
                 'payment_review_status' => null,
                 'payment_review_reason' => null,
             ])->save();
+
+            EnrollmentHistory::record($record, 'Comprobante de pago cargado');
 
             return $previous;
         });
@@ -125,6 +185,7 @@ class EnrollmentDocuments
             }
 
             $reason = $decision === Enrollment::PAYMENT_CORRECTION ? $reason : null;
+            EnrollmentHistory::record($record, $decision === Enrollment::PAYMENT_APPROVED ? 'Pago aprobado' : 'Corrección de pago solicitada', ['reason' => $reason]);
             DB::table('enrollment_payment_reviews')->insert([
                 'enrollment_id' => $record->id,
                 'reviewer_id' => $reviewer->id,

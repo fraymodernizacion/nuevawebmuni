@@ -1,0 +1,50 @@
+[
+    {
+        "slug": "agenda-actividades",
+        "title": "Agenda de actividades culturales, deportivas y recreativas",
+        "category": "Comunidad",
+        "summary": "El municipio presenta una agenda de actividades pensada para acompañar la vida comunitaria en distintos puntos del departamento.",
+        "body": "Las propuestas incluyen encuentros culturales, actividades deportivas, recorridos recreativos y acciones de participación vecinal coordinadas con instituciones locales.\n\nLa programación se actualizará periódicamente en los canales oficiales para facilitar la consulta desde cualquier dispositivo.",
+        "author": "Área de Cultura y Deportes",
+        "publish_at": "2026-05-21T00:00",
+        "caption": "La agenda reúne propuestas municipales abiertas a vecinos y visitantes.",
+        "photos": [
+            {
+                "path": "/assets/optimized/fme-05.jpg",
+                "alt": "Vista institucional de Fray Mamerto Esquiú"
+            }
+        ]
+    },
+    {
+        "slug": "canales-digitales",
+        "title": "Nuevos canales digitales para agilizar consultas vecinales",
+        "category": "Gobierno",
+        "summary": "El municipio incorpora nuevos canales digitales para simplificar el contacto con los vecinos y mejorar el seguimiento de cada consulta.",
+        "body": "La propuesta concentra la información de trámites, reclamos, turnos y servicios en un entorno más claro, pensado para acceder desde el celular y reducir traslados innecesarios.\n\nLas áreas municipales podrán registrar solicitudes, derivarlas internamente y comunicar el estado de cada gestión con mayor trazabilidad.",
+        "author": "Dirección de Modernización",
+        "publish_at": "2026-05-24T00:00",
+        "caption": "La atención digital permite ordenar consultas, derivaciones y respuestas de las áreas municipales.",
+        "photos": [
+            {
+                "path": "/assets/optimized/fme-10.jpg",
+                "alt": "Edificio municipal"
+            }
+        ]
+    },
+    {
+        "slug": "mejoras-puntos-historicos",
+        "title": "Mejoras para disfrutar los puntos históricos del departamento",
+        "category": "Obras y espacios públicos",
+        "summary": "La Municipalidad de Fray Mamerto Esquiú avanza con tareas de mantenimiento, señalización y mejoras urbanas en puntos históricos del departamento para fortalecer el uso comunitario y turístico de estos espacios.",
+        "body": "Las intervenciones incluyen limpieza integral, reacondicionamiento de sectores peatonales, revisión de luminarias y renovación de cartelería informativa. El objetivo es facilitar recorridos más seguros, accesibles y ordenados para vecinos, instituciones educativas y visitantes.\n\nDesde el área de Obras y Servicios Públicos se trabaja de manera coordinada con equipos municipales para sostener el cuidado de los espacios patrimoniales durante todo el año.\n\n> Atención al vecino\n\n> Los pedidos vinculados a espacios públicos pueden canalizarse por mesa de entrada o por los canales digitales del municipio.\n\n## Próximas tareas\n\nDurante las próximas semanas se completará la revisión de sectores verdes, se reforzará la señalización preventiva y se incorporarán nuevas acciones de mantenimiento en circuitos de alto tránsito.",
+        "author": "Dirección de Comunicación",
+        "publish_at": "2026-05-26T00:00",
+        "caption": "Los trabajos priorizan espacios de circulación, iluminación y puesta en valor patrimonial.",
+        "photos": [
+            {
+                "path": "/assets/optimized/fme-01.jpg",
+                "alt": "Iglesia histórica de Fray Mamerto Esquiú"
+            }
+        ]
+    }
+]

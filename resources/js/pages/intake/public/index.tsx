@@ -25,7 +25,9 @@ import {
     Wrench,
 } from 'lucide-react';
 import { useRef } from 'react';
+import { CitizenNav, useCitizenModules } from '@/components/citizen-navigation';
 import { MunicipalBrand } from '@/components/municipal-brand';
+import { searchAliases, searchTerms, normalize } from '@/lib/citizen-search';
 import { create as createComplaint } from '@/routes/complaints/public';
 import { create, track } from '@/routes/intake/public';
 
@@ -76,27 +78,6 @@ const subtypeIcons: Record<string, typeof FileText> = {
     poda: TreeDeciduous,
 };
 
-const searchAliases: Record<string, string> = {
-    'que-bien-te-veo': 'lentes anteojos gafas receta oftalmológica',
-    'prestamo-ortopedia': 'silla de ruedas muletas andador bastón',
-    'retiro-residuos-domicilio':
-        'recolección basura retirar basura domiciliaria',
-    'desmalezado-limpieza': 'cortar pasto sacar yuyos limpiar terreno',
-    'poda-cerca-cables': 'ramas sobre cables árbol en luminaria',
-    'modulo-alimentario': 'ayuda alimentaria bolsón de alimentos mercadería',
-    'castracion-domiciliaria': 'castrar esterilizar perro gato mascota',
-    'exencion-tasas': 'exención descuento en impuestos municipales',
-    'charla-ambiente': 'charla para la escuela escolar',
-    'charlas-alimentacion': 'charla para la escuela escolar',
-    'emociones-bullying': 'charla para la escuela escolar',
-};
-
-const stopWords = new Set(
-    'a al como con de del el en es la las lo los me mi necesito para pedir por puedo que quiero se tengo un una y'.split(
-        ' ',
-    ),
-);
-
 const lighting = {
     title: 'Alumbrado público',
     description: 'Informá un problema de iluminación.',
@@ -105,22 +86,6 @@ const lighting = {
     action: 'Hacer reclamo',
 };
 
-function searchTerms(query: string): string[] {
-    const words = normalize(query).split(' ').filter(Boolean);
-    const meaningful = words.filter((word) => !stopWords.has(word));
-
-    return meaningful.length ? meaningful : words;
-}
-
-function normalize(text: string): string {
-    return text
-        .normalize('NFD')
-        .replace(/\p{Diacritic}/gu, '')
-        .toLowerCase()
-        .replace(/[^\p{L}\p{N}]+/gu, ' ')
-        .trim();
-}
-
 function matches(terms: string[], ...values: (string | null | undefined)[]) {
     const text = normalize(values.filter(Boolean).join(' '));
 
@@ -128,6 +93,7 @@ function matches(terms: string[], ...values: (string | null | undefined)[]) {
 }
 
 export default function PublicIntakeIndex({ types }: { types: IntakeType[] }) {
+    const modules = useCitizenModules();
     const [{ query, groupSlug }, setBrowseState] = useRemember(
         { query: '', groupSlug: '' },
         'intake.catalog',
@@ -146,6 +112,7 @@ export default function PublicIntakeIndex({ types }: { types: IntakeType[] }) {
             : [{ type, subtype: null }],
     );
     const matchesLighting =
+        modules.lighting &&
         searching &&
         matches(
             terms,
@@ -250,16 +217,18 @@ export default function PublicIntakeIndex({ types }: { types: IntakeType[] }) {
                                     className="size-5 shrink-0"
                                 />
                             </button>
-                            <Link
-                                href={track()}
-                                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/60 bg-white px-4 py-2 text-center font-semibold text-municipal-navy hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-municipal-lime"
-                            >
-                                <ClipboardList
-                                    aria-hidden="true"
-                                    className="size-5 shrink-0 text-municipal-navy"
-                                />{' '}
-                                Consultar mi trámite
-                            </Link>
+                            {modules.tracking && (
+                                <Link
+                                    href={track()}
+                                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/60 bg-white px-4 py-2 text-center font-semibold text-municipal-navy hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-municipal-lime"
+                                >
+                                    <ClipboardList
+                                        aria-hidden="true"
+                                        className="size-5 shrink-0 text-municipal-navy"
+                                    />{' '}
+                                    Consultar mi trámite
+                                </Link>
+                            )}
                         </nav>
                     </section>
 
@@ -295,7 +264,9 @@ export default function PublicIntakeIndex({ types }: { types: IntakeType[] }) {
                                         icon={Trash2}
                                     />
                                 )}
-                                <ServiceCard {...lighting} />
+                                {modules.lighting && (
+                                    <ServiceCard {...lighting} />
+                                )}
                                 {environment && (
                                     <ServiceCard
                                         title="Ambiente y espacios verdes"
@@ -416,6 +387,8 @@ export default function PublicIntakeIndex({ types }: { types: IntakeType[] }) {
                         )}
                     </section>
                 </div>
+                <div className="h-24 md:hidden" />
+                <CitizenNav />
             </main>
         </>
     );

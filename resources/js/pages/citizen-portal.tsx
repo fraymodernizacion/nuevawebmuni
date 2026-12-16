@@ -4,36 +4,46 @@ import {
     CalendarDays,
     GraduationCap,
     LogOut,
+    Palette,
     Sun,
 } from 'lucide-react';
+import { CitizenHeader } from '@/components/citizen-navigation';
+import {
+    CitizenNav,
+    CitizenSearch,
+    TrackingLinks,
+    lighting,
+    programs,
+} from '@/components/citizen-navigation';
+import type { Directory, Procedure } from '@/components/citizen-navigation';
 import MiCatamarcaLogo from '@/components/mi-catamarca-logo';
-import { home } from '@/routes';
+import { SiteFooter, Notices } from '@/components/website';
+
 import { login, logout } from '@/routes/citizen';
 import { index as colonies } from '@/routes/colonies';
 import { index as school } from '@/routes/education';
 import { index as enrollment } from '@/routes/education/enrollment';
 
-type Procedure = {
-    key: 'colonias' | 'escuela';
-    label: string;
-    status: 'published' | 'paused';
-    featured: boolean;
-    open: boolean;
-    opensOn: string | null;
-};
-
+import { index as intake } from '@/routes/intake/public';
+import { index as workshops } from '@/routes/workshops';
 const presentation = {
+    talleres: {
+        icon: Palette,
+        description:
+            'Buscá talleres por sede, edad y horario. Inscribite o consultá tus credenciales.',
+        image: programs.talleres.image,
+    },
     colonias: {
         icon: Sun,
         description:
-            'Consultá las sedes e inscribí a un participante o renová su inscripción.',
+            'Consultá los requisitos e inscribí a un participante o renová su inscripción.',
         image: '/assets/colonias/portada.jpg',
     },
     escuela: {
         icon: GraduationCap,
         description:
-            'Consultá el calendario y los requisitos de preinscripción del ciclo lectivo 2027.',
-        image: null,
+            'Consultá los requisitos para la PRE INSCRIPCIÓN escolar 2027.',
+        image: programs.escuela.image,
     },
 };
 
@@ -46,17 +56,23 @@ function ProcedureCard({
 }) {
     const { icon: Icon, description, image } = presentation[procedure.key];
     const href =
-        procedure.key === 'colonias'
-            ? colonies()
-            : identified
-              ? enrollment()
-              : school();
+        procedure.key === 'talleres'
+            ? workshops()
+            : procedure.key === 'colonias'
+              ? colonies()
+              : identified
+                ? enrollment()
+                : school();
+    const registration =
+        procedure.key === 'escuela' ? 'PRE INSCRIPCIÓN' : 'Inscripción';
     const status =
         procedure.status === 'paused'
-            ? 'Inscripciones pausadas'
+            ? procedure.key === 'escuela'
+                ? 'PRE INSCRIPCIONES pausadas'
+                : 'Inscripciones pausadas'
             : procedure.open
-              ? 'Inscripción abierta'
-              : 'Inscripción cerrada';
+              ? `${registration} abierta`
+              : `${registration} cerrada`;
     const date =
         procedure.opensOn &&
         new Intl.DateTimeFormat('es-AR', {
@@ -103,9 +119,13 @@ function ProcedureCard({
                     {description}
                 </p>
                 <Link href={href} className="button-outline mt-2">
-                    {identified && procedure.key === 'escuela'
-                        ? 'Mis inscripciones'
-                        : 'Ver requisitos e inscripción'}
+                    {procedure.key === 'escuela'
+                        ? identified
+                            ? 'Mis PRE INSCRIPCIONES'
+                            : 'Ver requisitos y PRE INSCRIPCIÓN'
+                        : procedure.key === 'talleres'
+                          ? 'Ver talleres y credenciales'
+                          : 'Ver requisitos e inscripción'}
                     <ArrowRight size={17} aria-hidden="true" />
                 </Link>
             </div>
@@ -119,6 +139,7 @@ export default function CitizenPortal({
     signedIn,
     citizenName,
     signInError,
+    directory,
     procedures,
 }: {
     signInAvailable: boolean;
@@ -126,50 +147,48 @@ export default function CitizenPortal({
     signedIn: boolean;
     citizenName: string | null;
     signInError: string | null;
+    directory: Directory;
     procedures: Procedure[];
 }) {
     const featured = procedures.filter((procedure) => procedure.featured);
     const remaining = procedures.filter((procedure) => !procedure.featured);
 
     return (
-        <div className="school-portal min-h-screen bg-paper text-pine">
+        <div className="school-portal min-h-screen bg-[#f5f8fb] text-municipal-navy [--color-gold:#b4e660] [--color-leaf:#165a94] [--color-paper:#f5f8fb] [--color-pine:var(--color-municipal-navy)]">
             <Head title="Portal de Trámites" />
-            <header className="border-b border-pine/12 bg-white">
-                <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
-                    <Link
-                        href={home()}
-                        className="flex items-center gap-3 text-sm font-bold"
-                    >
-                        <img
-                            src="/assets/optimized/fme-04.png"
-                            alt=""
-                            className="h-11 w-20 object-contain"
-                        />
-                        Fray Mamerto Esquiú
-                    </Link>
-                    {signedIn && (
-                        <div className="flex flex-wrap items-center gap-3">
-                            <Form
-                                {...logout.form()}
-                                onSuccess={() => router.clearHistory()}
-                            >
-                                <button
-                                    type="submit"
-                                    className="button-outline"
-                                >
-                                    <LogOut size={16} aria-hidden="true" />{' '}
-                                    Cerrar sesión
-                                </button>
-                            </Form>
-                        </div>
-                    )}
-                    {signInAvailable && (
-                        <a href={login.url()} className="button-outline">
-                            <MiCatamarcaLogo /> Ingresar con Mi Catamarca
-                        </a>
-                    )}
+            <div id="cuenta">
+                <div className="print:hidden">
+                    <CitizenHeader />
+                    <Notices />
                 </div>
-            </header>
+            </div>
+            {(signedIn || signInAvailable) && (
+                <header className="border-b border-slate-200 bg-white">
+                    <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-end gap-4 px-5 py-3 sm:px-8">
+                        {signedIn && (
+                            <div className="flex flex-wrap items-center gap-3">
+                                <Form
+                                    {...logout.form()}
+                                    onSuccess={() => router.clearHistory()}
+                                >
+                                    <button
+                                        type="submit"
+                                        className="button-outline"
+                                    >
+                                        <LogOut size={16} aria-hidden="true" />{' '}
+                                        Cerrar sesión
+                                    </button>
+                                </Form>
+                            </div>
+                        )}
+                        {signInAvailable && (
+                            <a href={login.url()} className="button-outline">
+                                <MiCatamarcaLogo /> Ingresar con Mi Catamarca
+                            </a>
+                        )}
+                    </div>
+                </header>
+            )}
             <main className="mx-auto grid max-w-6xl gap-8 px-5 py-7 sm:px-8 sm:py-10">
                 <div>
                     <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">
@@ -189,8 +208,28 @@ export default function CitizenPortal({
                             Hola, {citizenName}
                         </h2>
                         <p className="mt-1 text-sm text-pine/85">
-                            Ya podés continuar con tus trámites.
+                            Accedé a tus inscripciones y credenciales.
                         </p>
+                        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                            {procedures.map(({ key }) => (
+                                <a
+                                    key={key}
+                                    className="flex min-h-12 items-center justify-between gap-2 rounded-xl bg-paper p-3 text-sm font-bold"
+                                    href={
+                                        key === 'escuela'
+                                            ? enrollment.url()
+                                            : programs[key].href
+                                    }
+                                >
+                                    {key === 'escuela'
+                                        ? 'Preinscripciones escolares'
+                                        : key === 'talleres'
+                                          ? 'Talleres y credenciales'
+                                          : 'Colonias de verano'}
+                                    <ArrowRight size={16} />
+                                </a>
+                            ))}
+                        </div>
                     </section>
                 )}
                 {signInError && (
@@ -207,9 +246,43 @@ export default function CitizenPortal({
                         Catamarca.
                     </p>
                 )}
+                <CitizenSearch procedures={procedures} directory={directory} />
+                {(directory.lighting || directory.intake) && (
+                    <section className="grid gap-3">
+                        <h2 className="text-xl font-extrabold">
+                            Iniciar una gestión
+                        </h2>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            {directory.lighting && (
+                                <a className="button-outline" href={lighting}>
+                                    Reclamar por alumbrado{' '}
+                                    <ArrowRight size={18} />
+                                </a>
+                            )}
+                            {directory.intake && (
+                                <a
+                                    className="button-outline"
+                                    href={intake.url()}
+                                >
+                                    Mesa de Entrada <ArrowRight size={18} />
+                                </a>
+                            )}
+                        </div>
+                    </section>
+                )}
+                {directory.tracking && (
+                    <section className="grid gap-3">
+                        <h2 className="text-xl font-extrabold">Seguimiento</h2>
+                        <TrackingLinks hasLighting={directory.lighting} />
+                    </section>
+                )}
+
+                <h2 className="text-3xl font-extrabold" id="inscripciones">
+                    Inscripciones
+                </h2>
                 {!procedures.length && (
                     <p className="panel">
-                        No hay trámites publicados en este momento.
+                        No hay inscripciones publicadas en este momento.
                     </p>
                 )}
                 {[
@@ -236,7 +309,13 @@ export default function CitizenPortal({
                             <h2 id={id} className="text-xl font-extrabold">
                                 {title}
                             </h2>
-                            <div className="grid gap-4 md:grid-cols-2">
+                            <div
+                                className={
+                                    items.length === 3
+                                        ? 'grid gap-4 md:grid-cols-2 lg:grid-cols-3'
+                                        : 'grid gap-4 md:grid-cols-2'
+                                }
+                            >
                                 {items.map((procedure) => (
                                     <ProcedureCard
                                         key={procedure.key}
@@ -248,6 +327,8 @@ export default function CitizenPortal({
                         </section>
                     ))}
             </main>
+            <SiteFooter />
+            <CitizenNav current="portal" />
         </div>
     );
 }

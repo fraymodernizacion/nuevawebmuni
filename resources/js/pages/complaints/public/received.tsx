@@ -1,6 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
 import { CheckCircle2 } from 'lucide-react';
+import { useCitizenModules } from '@/components/citizen-navigation';
 import { MunicipalBrand } from '@/components/municipal-brand';
+import { home } from '@/routes';
 import { track } from '@/routes/complaints/public';
 
 export default function ComplaintReceived({
@@ -8,6 +10,8 @@ export default function ComplaintReceived({
 }: {
     complaint: { public_code: string };
 }) {
+    const modules = useCitizenModules();
+
     return (
         <>
             <Head title="Reclamo recibido" />
@@ -26,11 +30,19 @@ export default function ComplaintReceived({
                     <div className="rounded-md bg-zinc-100 p-4 text-center text-2xl font-bold tracking-normal dark:bg-zinc-800">
                         {complaint.public_code}
                     </div>
+                    {modules.tracking && (
+                        <Link
+                            href={track()}
+                            className="inline-flex min-h-11 items-center justify-center rounded-md bg-emerald-700 px-4 font-semibold text-white"
+                        >
+                            Consultar mi reclamo
+                        </Link>
+                    )}
                     <Link
-                        href={track()}
-                        className="inline-flex min-h-11 items-center justify-center rounded-md bg-emerald-700 px-4 font-semibold text-white"
+                        className="block p-3 text-center underline"
+                        href={home()}
                     >
-                        Consultar mi reclamo
+                        Volver al inicio
                     </Link>
                 </section>
             </main>

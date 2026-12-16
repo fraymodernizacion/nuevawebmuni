@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { CitizenHeader } from '@/components/citizen-navigation';
 import RegistrationForm, {
     Field,
 } from '@/components/colonies/registration-form';
@@ -27,8 +28,9 @@ import {
 } from '@/components/tutor-access-panel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SiteFooter, Notices } from '@/components/website';
 import { index as adminIndex } from '@/routes/admin/colonies';
-import { portal } from '@/routes/citizen';
+
 import {
     clearRenewal,
     index,
@@ -343,8 +345,8 @@ export default function ColonyPublic({
     useEffect(() => {
         if (
             !open ||
+            !canRegister ||
             renewalId ||
-            !savedNewDraft ||
             window.location.hash !== '#formulario-inscripcion'
         ) {
             return;
@@ -353,7 +355,7 @@ export default function ColonyPublic({
         const frame = window.requestAnimationFrame(() => setMode('new'));
 
         return () => window.cancelAnimationFrame(frame);
-    }, [open, renewalId, savedNewDraft]);
+    }, [open, renewalId, canRegister]);
 
     useEffect(() => {
         if (!renewalId) {
@@ -371,6 +373,11 @@ export default function ColonyPublic({
     function startNewRegistration() {
         setRenewalDnis(null);
         setMode('new');
+        requestAnimationFrame(() => {
+            const target = document.getElementById('formulario-inscripcion');
+            target?.focus({ preventScroll: true });
+            target?.scrollIntoView({ block: 'start' });
+        });
     }
 
     const openLabel = open
@@ -388,33 +395,12 @@ export default function ColonyPublic({
     }
 
     return (
-        <div className="min-h-screen bg-[#f9f7f0] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+        <div className="min-h-screen bg-[#f5f8fb] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
             <Head title={`Colonias de Verano ${year}`} />
-            <header className="border-b border-[#dedbd1] bg-[#f9f7f0] dark:border-slate-800 dark:bg-slate-950 print:hidden">
-                <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4 sm:px-8">
-                    <Link
-                        href={index()}
-                        className="flex items-center gap-3 font-semibold"
-                    >
-                        <img
-                            src="/assets/colonias/logo.png"
-                            alt=""
-                            className="size-11 rounded-md object-contain dark:bg-white"
-                        />
-                        <span className="leading-tight">
-                            Municipalidad de
-                            <br />
-                            Fray Mamerto Esquiú
-                        </span>
-                    </Link>
-                    <a
-                        href={portal.url()}
-                        className="text-sm font-semibold text-teal-800 underline-offset-4 hover:underline dark:text-teal-300"
-                    >
-                        Portal de Trámites
-                    </a>
-                </div>
-            </header>
+            <div className="print:hidden">
+                <CitizenHeader />
+                <Notices />
+            </div>
             <main>
                 {!receipt && (
                     <div className="mx-auto max-w-6xl px-5 pt-7 sm:px-8 sm:pt-10 print:hidden">
@@ -440,8 +426,9 @@ export default function ColonyPublic({
                                     de Verano
                                 </h1>
                                 <p className="mt-6 max-w-md text-lg leading-relaxed text-white/85">
-                                    Juegos, deportes y actividades acuáticas
-                                    para chicos y chicas de Fray Mamerto Esquiú.
+                                    Juegos, deportes y actividades acuáticas en
+                                    el Polideportivo Evita para chicos y chicas
+                                    de Fray Mamerto Esquiú.
                                 </p>
                             </div>
                             <TutorAccessPanel
@@ -473,9 +460,8 @@ export default function ColonyPublic({
                                                     inscripción nueva.
                                                 </li>
                                                 <li>
-                                                    Elegí la sede, completá los
-                                                    datos y revisá las
-                                                    autorizaciones.
+                                                    Completá los datos y revisá
+                                                    las autorizaciones.
                                                 </li>
                                                 <li>
                                                     Enviá la preinscripción y
@@ -664,8 +650,8 @@ export default function ColonyPublic({
                                                 De {ageRange[0]} a {ageRange[1]}{' '}
                                                 años cumplidos al inicio. Cada
                                                 responsable puede inscribir
-                                                hasta tres participantes en la
-                                                misma sede.
+                                                hasta tres participantes en el
+                                                Polideportivo Evita.
                                             </p>
                                         </div>
                                     </div>
@@ -687,8 +673,8 @@ export default function ColonyPublic({
                                                 Revisá tu ficha de reinscripción
                                             </h2>
                                             <p className="mt-1 text-sm text-muted-foreground">
-                                                Confirmá la sede y actualizá los
-                                                datos si hace falta.
+                                                Actualizá los datos si hace
+                                                falta.
                                             </p>
                                         </div>
                                         <Button
@@ -728,12 +714,6 @@ export default function ColonyPublic({
                                             verifiedTutor !== null
                                         }
                                         childrenProfiles={[renewalDraft.child]}
-                                        selectedLocation={
-                                            locations[renewalDraft.location]
-                                                ?.remaining
-                                                ? renewalDraft.location
-                                                : undefined
-                                        }
                                         startsOn={dates.starts_on}
                                         ageRange={ageRange}
                                     />
@@ -918,9 +898,9 @@ export default function ColonyPublic({
                                     </div>
                                 </div>
                             )}
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <h2 className="text-2xl font-bold tracking-tight sm:col-span-2">
-                                    Sedes
+                            <div className="grid gap-4">
+                                <h2 className="text-2xl font-bold tracking-tight">
+                                    Sede de la colonia
                                 </h2>
                                 {Object.entries(locations).map(
                                     ([code, location]) => (
@@ -955,14 +935,15 @@ export default function ColonyPublic({
                     )}
                 </section>
             </main>
-            <footer className="border-t border-[#e2ded3] dark:border-slate-800 print:hidden">
-                <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-5 py-5 text-sm text-slate-600 sm:px-8 dark:text-slate-300">
-                    <span>Municipalidad de Fray Mamerto Esquiú</span>
-                    <Link href={adminIndex()} className="hover:underline">
-                        Acceso municipal
-                    </Link>
-                </div>
-            </footer>
+            <div className="print:hidden">
+                <Link
+                    className="mx-auto block max-w-6xl px-5 py-3 text-sm underline"
+                    href={adminIndex()}
+                >
+                    Acceso municipal
+                </Link>
+                <SiteFooter />
+            </div>
         </div>
     );
 }

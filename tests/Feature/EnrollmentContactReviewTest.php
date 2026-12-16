@@ -24,7 +24,7 @@ it('prefills contact data for linked guardians and saves changes as part of conf
         'alternate_guardian_dni' => $guardian->dni,
         'guardian_phone' => '3834000000',
         'contact_profile' => [
-            'student' => ['address' => 'Domicilio anterior', 'email' => 'dato-anterior@example.test'],
+            'student' => ['birth_date' => '2014-05-01', 'address' => 'Domicilio anterior', 'email' => 'dato-anterior@example.test'],
             'guardian' => ['email' => 'tutor@example.test'],
             'alternate_guardian' => ['name' => 'Tutor alternativo'],
         ],
@@ -40,7 +40,7 @@ it('prefills contact data for linked guardians and saves changes as part of conf
         'debt' => UploadedFile::fake()->create('documento.pdf', 50, 'application/pdf'),
         'contact_reviewed' => '1',
         'contact' => [
-            'student' => ['address' => 'Domicilio nuevo'],
+            'student' => ['birth_date' => '2014-05-01', 'address' => 'Domicilio nuevo'],
             'guardian' => ['phone' => '3834000001', 'email' => 'tutor@example.test'],
             'alternate_guardian' => ['email' => 'alternativo@example.test'],
         ],
@@ -114,4 +114,29 @@ it('shows the available student and guardian data in an unreviewed roster entry 
         ->where('enrollments.data.0.contactProfile.guardian.phone', '3834000000')
         ->where('enrollments.data.0.contactProfile.alternate_guardian.email', 'alternativo@example.test'));
     expect($entry->refresh()->contact_reviewed_at)->toBeNull();
+});
+
+it('lets a linked guardian complete a partial roster record before submitting it', function () {
+    $guardian = User::factory()->create(['dni' => '99000807']);
+    $entry = Enrollment::factory()->create([
+        'guardian_dni' => $guardian->dni,
+        'guardian_phone' => null,
+        'contact_profile' => ['student' => ['birth_date' => null], 'guardian' => ['name' => 'Tutor de prueba', 'phone' => '']],
+    ]);
+    $this->withSession(['citizen_identity' => ['user_id' => $guardian->id, 'dni' => $guardian->dni]])->actingAs($guardian)
+        ->get(route('education.enrollment.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('enrollments.0.contactProfile.guardian.name', 'Tutor de prueba')
+        ->where('enrollments.0.contactProfile.student.birth_date', null));
+    $url = route('education.enrollment.submit', $entry);
+    $data = ['debt' => UploadedFile::fake()->create('libre.pdf', 50, 'application/pdf'), 'contact_reviewed' => '1'];
+    $this->post($url, $data)->assertSessionHasErrors(['contact.student.birth_date', 'contact.guardian.phone']);
+    expect($entry->refresh()->submitted_at)->toBeNull();
+
+    $this->post($url, [...$data, 'contact' => [
+        'student' => ['birth_date' => '2014-05-01'], 'guardian' => ['phone' => '3834000001'],
+    ]])->assertSessionHasNoErrors();
+    expect($entry->refresh()->submitted_at)->not->toBeNull()
+        ->and($entry->contact_profile['student']['birth_date'])->toBe('2014-05-01')
+        ->and($entry->contact_profile['guardian']['name'])->toBe('Tutor de prueba')
+        ->and($entry->guardian_phone)->toBe('3834000001');
 });

@@ -45,7 +45,6 @@ type Season = {
     starts_on: string | null;
     ends_on: string | null;
     evita_capacity: number;
-    campo_capacity: number;
 };
 type Row = {
     id: number;
@@ -135,7 +134,6 @@ function SeasonSettings({ season }: { season: Season }) {
         starts_on: season.starts_on ?? '',
         ends_on: season.ends_on ?? '',
         evita_capacity: season.evita_capacity,
-        campo_capacity: season.campo_capacity,
     });
     const dates = {
         registration_opens: 'Apertura de inscripción',
@@ -188,24 +186,6 @@ function SeasonSettings({ season }: { season: Season }) {
                         onChange={(event) =>
                             form.setData(
                                 'evita_capacity',
-                                event.target.valueAsNumber,
-                            )
-                        }
-                    />
-                </Field>
-                <Field
-                    label="Cupos de Club de Campo Municipal"
-                    error={form.errors.campo_capacity}
-                >
-                    <Input
-                        type="number"
-                        min={0}
-                        max={10000}
-                        required
-                        value={form.data.campo_capacity}
-                        onChange={(event) =>
-                            form.setData(
-                                'campo_capacity',
                                 event.target.valueAsNumber,
                             )
                         }
@@ -504,7 +484,6 @@ export default function ColonyAdmin({
                     }}
                     capacities={{
                         EVITA: season.evita_capacity,
-                        CAMPO: season.campo_capacity,
                     }}
                 />
             ) : (

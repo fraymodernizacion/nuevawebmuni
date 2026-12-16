@@ -2,9 +2,7 @@ import { useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
     ArrowRight,
-    Check,
     HeartPulse,
-    Info,
     MapPin,
     Plus,
     ShieldCheck,
@@ -15,6 +13,10 @@ import type { FormEvent, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { ProcedureFields } from '@/components/procedure-fields';
 import type { ProcedureForm } from '@/components/procedure-fields';
+import {
+    RegistrationSteps,
+    ImageUseNotice,
+} from '@/components/registration-steps';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -118,20 +120,22 @@ type Props = {
 const steps = [
     {
         label: 'Responsable',
-        title: 'Sede y datos del responsable',
-        description:
-            'Elegí la sede y completá tus datos y los de un contacto de emergencia.',
+        short: 'Tutor',
+        title: 'Datos del responsable',
+        description: 'Completá tus datos y los de un contacto de emergencia.',
         icon: UserRound,
     },
     {
         label: 'Participantes',
+        short: 'Chicos',
         title: '¿Quiénes van a participar?',
         description:
-            'Cargá los datos de cada participante. Si van a la misma sede, podés agregar hasta tres.',
+            'Podés inscribir hasta tres participantes. Completá los datos de cada uno.',
         icon: UsersRound,
     },
     {
         label: 'Salud',
+        short: 'Salud',
         title: 'Ficha de salud',
         description:
             'Seleccioná el grupo sanguíneo de cada participante. Si marcás una condición, completá el detalle.',
@@ -139,6 +143,7 @@ const steps = [
     },
     {
         label: 'Confirmación',
+        short: 'Envío',
         title: 'Revisá y confirmá',
         description:
             'Revisá la sede y los participantes. Leé las autorizaciones antes de enviar.',
@@ -411,7 +416,7 @@ export default function RegistrationForm({
     emergencyRelationships,
     family,
     childrenProfiles,
-    selectedLocation = '',
+    selectedLocation,
     staff = false,
     verifiedGuardian = false,
     recordId,
@@ -448,11 +453,8 @@ export default function RegistrationForm({
               }
             : {}),
         selectedLocation:
-            typeof saved?.selectedLocation === 'string' &&
-            locations[saved.selectedLocation] &&
-            locations[saved.selectedLocation].remaining !== 0
-                ? saved.selectedLocation
-                : selectedLocation,
+            (staff && recordId && selectedLocation) ||
+            Object.keys(locations)[0],
         procedureFormVersion: procedureForm?.version,
         renewalRegistration,
         answers:
@@ -527,9 +529,12 @@ export default function RegistrationForm({
         { form: data, step, editing: editingProfile },
         processing,
     );
+    const venue = locations[data.selectedLocation];
     const hasAvailableLocation =
         staff ||
-        Object.values(locations).some((location) => location.remaining !== 0);
+        (venue &&
+            (venue.remaining === undefined ||
+                venue.remaining >= data.children.length));
 
     useEffect(() => {
         if (!navigation.focus) {
@@ -749,46 +754,12 @@ export default function RegistrationForm({
             )}
             {!quickRenewal && (
                 <>
-                    <ol
-                        aria-label="Pasos de la inscripción"
-                        className="grid grid-cols-4 gap-1 sm:gap-3"
-                    >
-                        {steps.map(({ label, icon: Icon }, index) => {
-                            const active = index === step;
-                            const complete = index < step;
-                            const Marker = complete ? Check : Icon;
-
-                            return (
-                                <li
-                                    key={label}
-                                    aria-current={active ? 'step' : undefined}
-                                    className={
-                                        'grid min-w-0 justify-items-center gap-1.5 rounded-xl border px-0.5 py-2 text-center text-xs sm:gap-2 sm:p-3 sm:text-sm ' +
-                                        (active
-                                            ? 'border-teal-600 bg-teal-50 font-semibold text-teal-950 dark:border-teal-500 dark:bg-teal-950 dark:text-teal-100'
-                                            : 'border-transparent text-muted-foreground')
-                                    }
-                                >
-                                    <span
-                                        className={
-                                            'grid size-8 place-items-center rounded-full ' +
-                                            (active || complete
-                                                ? 'bg-teal-700 text-white'
-                                                : 'bg-muted')
-                                        }
-                                    >
-                                        <Marker
-                                            className="size-4"
-                                            aria-hidden="true"
-                                        />
-                                    </span>
-                                    <span className="max-w-full break-words">
-                                        {label}
-                                    </span>
-                                </li>
-                            );
-                        })}
-                    </ol>
+                    <RegistrationSteps
+                        steps={steps}
+                        step={step}
+                        goTo={goTo}
+                        processing={processing}
+                    />
                     <div className="grid gap-1">
                         <p className="text-xs font-semibold text-muted-foreground">
                             Paso {step + 1} de {steps.length}
@@ -796,7 +767,7 @@ export default function RegistrationForm({
                         <h2
                             ref={headingRef}
                             tabIndex={-1}
-                            className="scroll-mt-6 text-2xl font-bold tracking-tight outline-none"
+                            className="scroll-mt-44 text-2xl font-bold tracking-tight outline-none"
                         >
                             {steps[step].title}
                         </h2>
@@ -847,73 +818,39 @@ export default function RegistrationForm({
             )}
 
             {(step === 0 || quickRenewal) && (
-                <fieldset className="grid gap-2">
-                    <legend className="mb-2 flex items-center gap-2 font-semibold">
-                        <MapPin
-                            className="size-4 text-teal-700 dark:text-teal-300"
-                            aria-hidden="true"
-                        />{' '}
-                        Elegí una sede
-                    </legend>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                        {Object.entries(locations).map(([code, location]) => (
-                            <label
-                                key={code}
-                                className="flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border p-2.5 hover:border-teal-600 has-checked:border-teal-600 has-checked:bg-teal-50 dark:has-checked:bg-teal-950"
-                            >
-                                <input
-                                    className="size-5 shrink-0 accent-teal-700"
-                                    type="radio"
-                                    name="selectedLocation"
-                                    value={code}
-                                    checked={data.selectedLocation === code}
-                                    required
-                                    aria-invalid={Boolean(
-                                        errors.selectedLocation,
-                                    )}
-                                    disabled={
-                                        !staff && location.remaining === 0
-                                    }
-                                    onChange={() => {
-                                        setData('selectedLocation', code);
-                                        form.clearErrors('selectedLocation');
-                                    }}
-                                />
-                                <img
-                                    className="size-14 shrink-0 rounded-md object-cover sm:size-16"
-                                    src={
-                                        '/assets/colonias/' +
-                                        code.toLowerCase() +
-                                        '.jpg'
-                                    }
-                                    alt=""
-                                />
-                                <span className="grid gap-0.5 text-sm">
-                                    <span className="font-semibold">
-                                        {location.name}
-                                    </span>
-                                    {location.remaining !== undefined && (
-                                        <span className="text-muted-foreground">
-                                            {location.remaining > 0
-                                                ? location.remaining + ' cupos'
-                                                : 'Sin cupos'}
-                                        </span>
-                                    )}
-                                </span>
-                            </label>
-                        ))}
+                <div className="flex items-center gap-3 rounded-xl border bg-muted/35 p-3">
+                    <MapPin
+                        className="size-5 shrink-0 text-teal-700 dark:text-teal-300"
+                        aria-hidden="true"
+                    />
+                    <div>
+                        <p className="text-xs font-semibold text-muted-foreground">
+                            Sede asignada
+                        </p>
+                        <p className="font-semibold">{venue?.name}</p>
                     </div>
-                    {!hasAvailableLocation && (
-                        <p className="text-sm text-muted-foreground">
-                            Por el momento no hay cupos disponibles.
-                        </p>
+                    {venue?.remaining !== undefined && (
+                        <span className="ml-auto text-right text-sm font-medium">
+                            {venue.remaining === 0
+                                ? 'Sin cupos'
+                                : venue.remaining === 1
+                                  ? '1 cupo'
+                                  : venue.remaining + ' cupos'}
+                        </span>
                     )}
-                    {errors.selectedLocation && (
-                        <p role="alert" className="text-sm text-destructive">
-                            {errors.selectedLocation}
-                        </p>
-                    )}
-                </fieldset>
+                </div>
+            )}
+            {!hasAvailableLocation && (
+                <p role="alert" className="text-sm text-destructive">
+                    {venue?.remaining === 0
+                        ? 'Por el momento no hay cupos disponibles.'
+                        : 'No hay cupos suficientes para todos los participantes.'}
+                </p>
+            )}
+            {errors.selectedLocation && (
+                <p role="alert" className="text-sm text-destructive">
+                    {errors.selectedLocation}
+                </p>
             )}
 
             {(step === 0 || (quickRenewal && hasFamilyFields)) && (
@@ -1528,8 +1465,18 @@ export default function RegistrationForm({
                             <span className="text-xs font-semibold text-muted-foreground">
                                 Sede
                             </span>
-                            <span className="font-semibold">
-                                {locations[data.selectedLocation]?.name}
+                            <span className="font-semibold">{venue?.name}</span>
+                            <span className="mt-2 text-xs font-semibold text-muted-foreground">
+                                Responsable
+                            </span>
+                            <span className="text-sm wrap-anywhere">
+                                {data.guardianName} · {data.guardianPhone}
+                            </span>
+                            <span className="mt-2 text-xs font-semibold text-muted-foreground">
+                                Emergencias
+                            </span>
+                            <span className="text-sm wrap-anywhere">
+                                {data.emergencyName} · {data.emergencyPhone}
                             </span>
                         </div>
                         <div className="grid gap-1">
@@ -1538,7 +1485,13 @@ export default function RegistrationForm({
                             </span>
                             <ul className="grid gap-1 text-sm font-medium">
                                 {data.children.map((child, index) => (
-                                    <li key={index}>{child.childName}</li>
+                                    <li key={index} className="wrap-anywhere">
+                                        {child.childName}
+                                        <span className="block text-xs text-muted-foreground">
+                                            DNI {child.childDni} · Grupo{' '}
+                                            {child.bloodType}
+                                        </span>
+                                    </li>
                                 ))}
                             </ul>
                         </div>
@@ -1626,27 +1579,7 @@ export default function RegistrationForm({
                             )}
                         </fieldset>
                     ) : (
-                        <aside
-                            aria-label="Uso de imagen"
-                            className="flex items-start gap-3 rounded-xl border border-teal-200 bg-teal-50 p-4 dark:border-teal-800 dark:bg-teal-950"
-                        >
-                            <Info
-                                className="mt-0.5 size-5 shrink-0 text-teal-700 dark:text-teal-300"
-                                aria-hidden="true"
-                            />
-                            <div className="grid gap-1">
-                                <h3 className="text-sm font-semibold">
-                                    Uso de imagen
-                                </h3>
-                                <p className="text-sm">
-                                    Al enviar la preinscripción, autorizás a la
-                                    Municipalidad a utilizar fotos y videos de
-                                    la colonia para difusión institucional y
-                                    promoción de futuras actividades, sin fines
-                                    comerciales.
-                                </p>
-                            </div>
-                        </aside>
+                        <ImageUseNotice program="colonias" />
                     )}
                 </div>
             )}
@@ -1719,13 +1652,18 @@ export default function RegistrationForm({
                         processing ||
                         (step === steps.length - 1 &&
                             draft.status === 'saving') ||
-                        ((step === 0 || quickRenewal) && !hasAvailableLocation)
+                        (step === 0 && !staff && venue?.remaining === 0) ||
+                        (step === 3 && !hasAvailableLocation)
                     }
                 >
                     {processing
                         ? 'Guardando…'
                         : step < steps.length - 1
-                          ? 'Ir a ' + steps[step + 1].label.toLowerCase()
+                          ? [
+                                'Ir a participantes',
+                                'Ir a salud',
+                                'Revisar datos',
+                            ][step]
                           : recordId
                             ? 'Guardar cambios'
                             : renewalRegistration

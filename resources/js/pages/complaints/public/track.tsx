@@ -1,7 +1,8 @@
 import { Head, useForm } from '@inertiajs/react';
 import { Search } from 'lucide-react';
-import { FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { track as submitTrack } from '@/actions/App/Http/Controllers/PublicComplaintController';
+import { CitizenNav } from '@/components/citizen-navigation';
 import { MunicipalBrand } from '@/components/municipal-brand';
 
 type ComplaintCategoryOption = {
@@ -23,7 +24,9 @@ export default function TrackComplaint({
         name: 'Alumbrado publico',
     };
     const categoryOptions =
-        complaintCategories.length > 0 ? complaintCategories : [defaultCategory];
+        complaintCategories.length > 0
+            ? complaintCategories
+            : [defaultCategory];
     const { data, setData, post, processing, errors } = useForm({
         public_code: '',
         public_code_prefix: defaultCategory.prefix,
@@ -157,6 +160,8 @@ export default function TrackComplaint({
                         <Search className="size-4" /> Consultar
                     </button>
                 </form>
+                <div className="h-24 md:hidden" />
+                <CitizenNav />
             </main>
         </>
     );

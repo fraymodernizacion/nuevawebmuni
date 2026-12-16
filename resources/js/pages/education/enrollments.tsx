@@ -1,16 +1,15 @@
 import { Form, Head } from '@inertiajs/react';
 import { ArrowUpRight, CheckCircle2, FileText, UserRound } from 'lucide-react';
-import { ContactReview } from '@/components/education/ContactReview';
-import type { ContactProfile } from '@/components/education/ContactReview';
 import {
-    DocumentField,
-    EnrollmentForm,
-} from '@/components/education/EnrollmentForm';
-import type { Grades } from '@/components/education/EnrollmentForm';
+    ContactReview,
+    ReviewConfirmation,
+} from '@/components/education/ContactReview';
+import type { ContactProfile } from '@/components/education/ContactReview';
+import { DocumentField } from '@/components/education/EnrollmentForm';
 import { EnrollmentStatus } from '@/components/education/EnrollmentStatus';
 import type { PaymentReviewStatus } from '@/components/education/EnrollmentStatus';
+import { EnrollmentWizard } from '@/components/education/EnrollmentWizard';
 import { DebtHelp, Errors, Portal } from '@/components/education/Portal';
-import { ProcedureFields } from '@/components/procedure-fields';
 import type {
     ProcedureForm,
     ProcedureSubmission,
@@ -19,6 +18,7 @@ import {
     choose,
     download,
     payment,
+    replaceDebt,
     submit,
 } from '@/routes/education/enrollment';
 
@@ -29,10 +29,14 @@ export type Enrollment = {
     level: string | null;
     grade: number | null;
     preRegistered: boolean;
+    hasDebtDocument: boolean;
+    debtReviewStatus: PaymentReviewStatus;
+    debtReviewReason: string | null;
     paymentUploaded: boolean;
     paymentReviewStatus: PaymentReviewStatus;
     paymentReviewReason: string | null;
     firstYear: boolean;
+    awaitingPlacement: boolean;
     academicReview: boolean;
     modality: string | null;
     contactProfile: ContactProfile | null;
@@ -48,7 +52,6 @@ type Props = {
     preOpen: boolean;
     paymentOpen: boolean;
     enrollments: Enrollment[];
-    grades: Grades;
     modalities: Modalities;
     notice?: string;
 };
@@ -60,19 +63,18 @@ export default function Enrollments({
     preOpen,
     paymentOpen,
     enrollments,
-    grades,
     modalities,
     notice,
 }: Props) {
     return (
         <Portal signedIn>
-            <Head title="Mis inscripciones" />
+            <Head title="Mis preinscripciones" />
             <div className="mb-6">
                 <p className="mb-1 flex items-center gap-2 text-sm font-bold text-leaf">
                     <UserRound size={17} aria-hidden="true" /> Hola, {name}
                 </p>
-                <h1 className="text-4xl font-extrabold tracking-tight">
-                    Mis inscripciones
+                <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+                    Mis preinscripciones
                 </h1>
             </div>
             {notice && (
@@ -87,15 +89,14 @@ export default function Enrollments({
             {!preOpen && (
                 <p className="panel mb-5">
                     {registrationsPaused
-                        ? 'La recepción de nuevas preinscripciones está pausada.'
-                        : 'La preinscripción se habilita el 4 de diciembre de 2026.'}
+                        ? 'La recepción de nuevas PRE INSCRIPCIONES está pausada.'
+                        : 'La PRE INSCRIPCIÓN se habilita el 4 de diciembre de 2026.'}
                 </p>
             )}
             {!enrollments.length && (
                 <p className="panel mb-5">
-                    Todavía no hay fichas asociadas a tu identidad. Si ya
-                    cursaste el trámite en 2026 y tu ficha no aparece, consultá
-                    con Secretaría.
+                    No hay alumnos vinculados a tu DNI para el ciclo 2027.
+                    Consultá con Secretaría para revisar el padrón.
                 </p>
             )}
             <div className="grid gap-4">
@@ -110,23 +111,6 @@ export default function Enrollments({
                     />
                 ))}
             </div>
-            {preOpen && (
-                <details className="panel mt-5" open={enrollments.length === 0}>
-                    <summary className="cursor-pointer text-xl font-bold">
-                        Nuevo ingreso
-                    </summary>
-                    <div className="mt-3 grid gap-4">
-                        <p className="text-pine/80">
-                            Si el DNI del ingresante todavía no figura en
-                            Rentas, realizá la inscripción presencialmente.
-                        </p>
-                        <EnrollmentForm
-                            grades={grades}
-                            procedureForm={procedureForm}
-                        />
-                    </div>
-                </details>
-            )}
         </Portal>
     );
 }
@@ -147,7 +131,7 @@ function StudentCard({
     const target = { enrollment: entry.reference };
 
     return (
-        <article className="panel grid gap-4">
+        <article className="panel grid min-w-0 grid-cols-1 gap-4 wrap-anywhere">
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                     <h2 className="text-2xl font-bold">{entry.studentName}</h2>
@@ -168,41 +152,66 @@ function StudentCard({
                 </p>
             )}
             {preOpen && !entry.preRegistered && entry.contactProfile && (
-                <Form
-                    {...submit.form(target)}
+                <EnrollmentWizard
+                    action={submit.form(target).action}
                     errorBag={`renewal-${entry.reference}`}
-                    className="grid gap-4"
-                >
-                    {({ errors, processing }) => (
+                    procedureForm={procedureForm}
+                    student={
+                        <ContactReview profile={entry.contactProfile} student />
+                    }
+                    guardians={<ContactReview profile={entry.contactProfile} />}
+                    documents={
                         <>
-                            {entry.contactProfile && (
-                                <ContactReview
-                                    profile={entry.contactProfile}
-                                    id={entry.reference}
-                                />
-                            )}
                             <DocumentField
                                 name="debt"
                                 label="Libre Deuda 2026"
                             />
-                            <ProcedureFields
-                                form={procedureForm}
-                                errors={errors}
-                            />
                             <DebtHelp />
-                            <Errors errors={errors} />
-                            <button
-                                disabled={processing}
-                                className="button justify-self-start"
-                            >
-                                Confirmar preinscripción
-                            </button>
                         </>
-                    )}
-                </Form>
+                    }
+                    confirmation={<ReviewConfirmation />}
+                />
             )}
             {entry.preRegistered && (
                 <>
+                    {entry.debtReviewStatus === 'correction_requested' && (
+                        <Form
+                            {...replaceDebt.form(target)}
+                            errorBag={'debt-' + entry.reference}
+                            className="grid gap-3 rounded-xl border border-orange-400 bg-orange-50 p-4 text-orange-950"
+                        >
+                            {({ errors, processing }) => (
+                                <>
+                                    <h3 className="text-lg font-bold">
+                                        Corregí el Libre Deuda 2026
+                                    </h3>
+                                    <p className="wrap-anywhere whitespace-pre-wrap">
+                                        {entry.debtReviewReason}
+                                    </p>
+                                    <p className="text-sm">
+                                        Tu pre inscripción se conserva. Adjuntá
+                                        únicamente el archivo corregido.
+                                    </p>
+                                    <DocumentField
+                                        name="debt"
+                                        label="Nuevo Libre Deuda"
+                                    />
+                                    <Errors errors={errors} />
+                                    <button
+                                        className="button justify-self-start"
+                                        disabled={processing}
+                                    >
+                                        Enviar Libre Deuda corregido
+                                    </button>
+                                </>
+                            )}
+                        </Form>
+                    )}
+                    {entry.debtReviewStatus === 'approved' && (
+                        <p className="text-sm font-bold text-leaf">
+                            Libre Deuda aprobado
+                        </p>
+                    )}
                     {entry.paymentReviewStatus === 'correction_requested' && (
                         <div className="rounded-lg border border-orange-400 bg-orange-50 p-4 text-sm text-orange-950">
                             <p className="font-bold">
@@ -217,14 +226,16 @@ function StudentCard({
                         Número de trámite {entry.reference}
                     </p>
                     <div className="flex flex-wrap gap-3 text-sm font-bold text-leaf">
-                        <a
-                            className="flex items-center gap-1 hover:underline"
-                            href={download.url({ ...target, kind: 'debt' })}
-                        >
-                            <FileText size={16} aria-hidden="true" /> Libre
-                            Deuda 2026{' '}
-                            <ArrowUpRight size={14} aria-hidden="true" />
-                        </a>
+                        {entry.hasDebtDocument && (
+                            <a
+                                className="flex items-center gap-1 hover:underline"
+                                href={download.url({ ...target, kind: 'debt' })}
+                            >
+                                <FileText size={16} aria-hidden="true" /> Libre
+                                Deuda 2026{' '}
+                                <ArrowUpRight size={14} aria-hidden="true" />
+                            </a>
+                        )}{' '}
                         {entry.paymentUploaded && (
                             <a
                                 className="flex items-center gap-1 hover:underline"
@@ -239,13 +250,17 @@ function StudentCard({
                             </a>
                         )}
                     </div>
-                    {!paymentOpen && !entry.paymentUploaded && (
-                        <p className="rounded-lg bg-paper p-3 text-sm">
-                            La carga del comprobante se habilita el 15 de
-                            febrero de 2027 a las 00:00, hora de Catamarca.
-                        </p>
-                    )}
-                    {paymentOpen &&
+                    {!paymentOpen &&
+                        !entry.paymentUploaded &&
+                        entry.paymentReviewStatus !==
+                            'correction_requested' && (
+                            <p className="rounded-lg bg-paper p-3 text-sm">
+                                La carga del comprobante se habilita el 15 de
+                                febrero de 2027 a las 00:00, hora de Catamarca.
+                            </p>
+                        )}
+                    {(paymentOpen ||
+                        entry.paymentReviewStatus === 'correction_requested') &&
                         entry.paymentReviewStatus !== 'approved' && (
                             <Form
                                 {...payment.form(target)}
@@ -256,7 +271,7 @@ function StudentCard({
                                     <>
                                         <DocumentField
                                             name="payment"
-                                            label="Comprobante de pago de inscripción 2027"
+                                            label="Comprobante de pago de PRE INSCRIPCIÓN 2027"
                                         />
                                         <Errors errors={errors} />
                                         <button

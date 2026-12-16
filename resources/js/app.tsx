@@ -15,13 +15,18 @@ createInertiaApp({
         switch (true) {
             case name === 'welcome' ||
                 name === 'home' ||
+                name === 'cabinet' ||
+                name === 'news' ||
+                name === 'procurements' ||
                 name === 'boletin' ||
                 name === 'juzgado-faltas' ||
                 name === 'rentas' ||
+                name === 'sepelio' ||
                 name === 'citizen-portal' ||
                 name.startsWith('complaints/public/') ||
                 name.startsWith('intake/public/') ||
                 name.startsWith('education/') ||
+                name === 'workshops/public' ||
                 name === 'colonies/public' ||
                 name === 'colonies/credentials':
                 return null;

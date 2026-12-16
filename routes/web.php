@@ -11,29 +11,80 @@ use App\Http\Controllers\Admin\IntakeRequestController as AdminIntakeRequestCont
 use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\InventoryLabelController;
 use App\Http\Controllers\Admin\InventoryQrMovementController;
+use App\Http\Controllers\Admin\MunicipalAreaController;
+use App\Http\Controllers\Admin\NewsController;
+use App\Http\Controllers\Admin\OfficialBulletinController;
 use App\Http\Controllers\Admin\ProcedureController;
+use App\Http\Controllers\Admin\ProcurementController;
 use App\Http\Controllers\Admin\RoutePlanningController;
 use App\Http\Controllers\Admin\UserManagementController;
+use App\Http\Controllers\Admin\WebsiteController;
 use App\Http\Controllers\CitizenAccessController;
 use App\Http\Controllers\CrewWorkController;
 use App\Http\Controllers\IntakeDepartmentWorkController;
 use App\Http\Controllers\InventoryQrController;
 use App\Http\Controllers\PublicComplaintController;
 use App\Http\Controllers\PublicIntakeRequestController;
+use App\Http\Middleware\EnsureCitizenModuleEnabled;
 use App\Http\Middleware\UseCitizenSession;
+use App\Models\NewsArticle;
+use App\Services\CitizenModules;
+use App\Services\EducationCalendar;
 use App\Services\ProcedureCatalog;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::redirect('/index.html', '/', 301);
-Route::get('/', function () {
+Route::get('/', function (ProcedureCatalog $catalog, EducationCalendar $calendar) {
     if (request()->getHost() === config('colonies.domain')) {
         return to_route('colonies.index');
     }
 
-    return Inertia::render('home');
+    return Inertia::render('home', [
+        'procedures' => $catalog->publicProcedures($calendar),
+        'directory' => $catalog->directory(),
+        'news' => NewsArticle::visible()->where('featured', true)->latest('publish_at')->latest('id')->limit(3)->get()->map->summaryCard(),
+    ]);
 })->name('home');
-Route::inertia('/boletin', 'boletin')->name('boletin');
+Route::inertia('/sepelio-san-jose', 'sepelio')->name('sepelio');
+Route::get('/sitio/imagenes/{section}/{file}', [WebsiteController::class, 'photo'])->where('file', '[a-zA-Z0-9]+[.](jpg|jpeg|png|webp)')->name('website.photo');
+Route::get('/noticias', [NewsController::class, 'archive'])->name('news.index');
+Route::get('/noticias/{article:slug}', [NewsController::class, 'show'])->name('news.show');
+Route::get('/noticias/{article:slug}/fotos/{photo}', [NewsController::class, 'photo'])->name('news.photo');
+Route::get('/contrataciones', [ProcurementController::class, 'archive'])->name('procurements.index');
+Route::get('/contrataciones/{procurement}/documentos/{kind}', [ProcurementController::class, 'document'])->name('procurements.document');
+Route::get('/boletin', [OfficialBulletinController::class, 'archive'])->name('boletin');
+Route::get('/boletin/{bulletin}/pdf', [OfficialBulletinController::class, 'document'])->name('bulletin.document');
+Route::get('/gabinete', [MunicipalAreaController::class, 'directory'])->name('cabinet');
+Route::get('/gabinete/{area}/foto', [MunicipalAreaController::class, 'photo'])->name('cabinet.photo');
+Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(function (): void {
+    Route::middleware('can:manage-website')->prefix('sitio-web')->name('website.')->controller(WebsiteController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/{section}', 'save')->name('save');
+    });
+    Route::middleware('can:manage-organization')->prefix('organigrama')->name('organization.')->controller(MunicipalAreaController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::patch('/{area}', 'update')->name('update');
+    });
+    Route::middleware('can:manage-news')->prefix('noticias')->name('news.')->controller(NewsController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::get('/nueva', 'create')->name('create');
+        Route::get('/{article}/editar', 'edit')->name('edit');
+        Route::post('/', 'store')->name('store');
+        Route::patch('/{article}', 'update')->name('update');
+    });
+    Route::middleware('can:manage-procurements')->prefix('contrataciones')->name('procurements.')->controller(ProcurementController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::patch('/{procurement}', 'update')->name('update');
+    });
+    Route::middleware('can:manage-bulletins')->prefix('boletines')->name('bulletins.')->controller(OfficialBulletinController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::patch('/{bulletin}', 'update')->name('update');
+    });
+});
 Route::inertia('/juzgado-faltas', 'juzgado-faltas')->name('juzgado-faltas');
 Route::inertia('/rentas', 'rentas')->name('rentas');
 
@@ -55,17 +106,17 @@ Route::get('/reclamos/recibido/{complaint}', [PublicComplaintController::class, 
 Route::get('/reclamos/seguimiento/{complaint}', [PublicComplaintController::class, 'publicStatus'])
     ->middleware('signed')
     ->name('complaints.public.status');
-Route::get('/reclamos/consultar', [PublicComplaintController::class, 'trackCreate'])->name('complaints.public.track');
-Route::post('/reclamos/consultar', [PublicComplaintController::class, 'track'])->name('complaints.public.track.submit');
+Route::get('/reclamos/consultar', [PublicComplaintController::class, 'trackCreate'])->middleware(EnsureCitizenModuleEnabled::class.':tracking')->name('complaints.public.track');
+Route::post('/reclamos/consultar', [PublicComplaintController::class, 'track'])->middleware(EnsureCitizenModuleEnabled::class.':tracking')->name('complaints.public.track.submit');
 Route::redirect('/reclamos/alumbrado', '/reclamos/alumbrado-publico');
-Route::get('/reclamos/{category:slug}', [PublicComplaintController::class, 'create'])->name('complaints.public.create');
-Route::post('/reclamos/{category:slug}', [PublicComplaintController::class, 'store'])->name('complaints.public.store');
+Route::get('/reclamos/{category:slug}', [PublicComplaintController::class, 'create'])->middleware(EnsureCitizenModuleEnabled::class.':lighting')->name('complaints.public.create');
+Route::post('/reclamos/{category:slug}', [PublicComplaintController::class, 'store'])->middleware(EnsureCitizenModuleEnabled::class.':lighting')->name('complaints.public.store');
 
-Route::get('/mesa-de-entrada', [PublicIntakeRequestController::class, 'index'])->name('intake.public.index');
-Route::get('/mesa-de-entrada/consultar', [PublicIntakeRequestController::class, 'trackCreate'])->name('intake.public.track');
+Route::get('/mesa-de-entrada', [PublicIntakeRequestController::class, 'index'])->middleware(EnsureCitizenModuleEnabled::class.':intake')->name('intake.public.index');
+Route::get('/mesa-de-entrada/consultar', [PublicIntakeRequestController::class, 'trackCreate'])->middleware(EnsureCitizenModuleEnabled::class.':tracking')->name('intake.public.track');
 Route::post('/mesa-de-entrada/consultar', [PublicIntakeRequestController::class, 'track'])
     ->middleware('throttle:20,1,intake-tracking')
-    ->name('intake.public.track.submit');
+    ->middleware(EnsureCitizenModuleEnabled::class.':tracking')->name('intake.public.track.submit');
 Route::get('/mesa-de-entrada/consultar/{code}', [PublicIntakeRequestController::class, 'status'])
     ->middleware('cache.headers:private;no_store')
     ->name('intake.public.status');
@@ -79,8 +130,8 @@ Route::post('/mesa-de-entrada/consultar/{code}/documentacion', [PublicIntakeRequ
     ->middleware('throttle:10,1,intake-documentation')
     ->name('intake.public.documentation.store');
 Route::get('/mesa-de-entrada/recibido/{intakeRequest}', [PublicIntakeRequestController::class, 'received'])->middleware('signed')->name('intake.public.received');
-Route::get('/mesa-de-entrada/solicitudes/{type:slug}', [PublicIntakeRequestController::class, 'create'])->name('intake.public.create');
-Route::post('/mesa-de-entrada/solicitudes/{type:slug}', [PublicIntakeRequestController::class, 'store'])->name('intake.public.store');
+Route::get('/mesa-de-entrada/solicitudes/{type:slug}', [PublicIntakeRequestController::class, 'create'])->middleware(EnsureCitizenModuleEnabled::class.':intake')->name('intake.public.create');
+Route::post('/mesa-de-entrada/solicitudes/{type:slug}', [PublicIntakeRequestController::class, 'store'])->middleware(EnsureCitizenModuleEnabled::class.':intake')->name('intake.public.store');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('mesa-de-entrada/adjuntos/{attachment}', [IntakeDepartmentWorkController::class, 'downloadAttachment'])->name('intake.attachments.download');
@@ -91,10 +142,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return to_route(match (true) {
             $user->canUseCrewWork() => 'crew.work.index',
             $user->can('manage-colonies') => 'admin.colonies.index',
+            $user->can('manage-workshops') => 'admin.workshops.index',
             $user->can('manage-education') => 'education.secretary.index',
             $user->canUseIntakeManagement() => 'admin.intake.index',
             $user->canUseIntakeDepartmentPanel() => 'intake.department.index',
             $user->can('scan-colony-attendance') => 'admin.colonies.scanner.index',
+            $user->can('manage-organization') => 'admin.organization.index',
+            $user->can('manage-bulletins') => 'admin.bulletins.index',
+            $user->can('manage-procurements') => 'admin.procurements.index',
+            $user->can('manage-news') => 'admin.news.index',
+            $user->role === 'staff' && $user->canManageUsers() => 'admin.users.index',
+            $user->role === 'staff' && $user->canManageInventory() => 'admin.inventory.index',
+            $user->role === 'staff' && $user->canConfigureIntake() => 'admin.intake.configuration',
+            $user->role === 'staff' => 'profile.edit',
             default => 'admin.complaints.dashboard',
         });
     })->name('dashboard');
@@ -140,6 +200,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('admin/tramites')->name('admin.procedures.')->middleware('can:manage-procedure-catalog')->group(function (): void {
         Route::get('/', [ProcedureController::class, 'index'])->name('index');
+        Route::patch('modulos/{module}', [ProcedureController::class, 'visibility'])->whereIn('module', CitizenModules::KEYS)->name('visibility');
+        Route::post('mesa-de-entrada/tramites', [ProcedureController::class, 'storeIntake'])->name('store');
         Route::patch('mesa-de-entrada/categorias/{type}', [ProcedureController::class, 'updateIntakeType'])->name('intake-types.update');
         Route::patch('mesa-de-entrada/tramites/{subtype}', [ProcedureController::class, 'updateIntakeSubtype'])->name('intake-subtypes.update');
         Route::patch('{procedure}', [ProcedureController::class, 'update'])->whereIn('procedure', array_keys(ProcedureCatalog::LABELS))->name('update');
@@ -180,4 +242,5 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 require __DIR__.'/colonies.php';
 require __DIR__.'/education.php';
+require __DIR__.'/workshops.php';
 require __DIR__.'/settings.php';

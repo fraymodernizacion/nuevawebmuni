@@ -124,3 +124,23 @@ test('example', function () {
 
     $response->assertStatus(200);
 });
+
+test('module-only staff can be granted and then lose an individual management permission', function (string $module, string $gate, string $route) {
+    $user = User::factory()->create(['role' => 'staff', 'username' => 'personal.modulos']);
+    $data = [...$user->only(['name', 'username', 'email', 'role', 'active']), 'module_permissions' => [$module => true]];
+    $admin = User::factory()->superAdmin()->create();
+    $this->actingAs($admin)->patch(route('admin.users.update', $user), $data)->assertSessionHasNoErrors();
+    expect($user->refresh()->can($gate))->toBeTrue()->and($user->canManageComplaints())->toBeFalse()->and($user->canUseIntakeManagement())->toBeFalse();
+    $this->actingAs($user)->get(route('dashboard'))->assertRedirect(route($route));
+    $this->actingAs($admin)->patch(route('admin.users.update', $user), [...$data, 'module_permissions' => [$module => false]])->assertSessionHasNoErrors();
+    expect($user->refresh()->can($gate))->toBeFalse();
+    $this->actingAs($user)->get(route($route))->assertForbidden();
+})->with([
+    ['workshops_management', 'manage-workshops', 'admin.workshops.index'],
+    ['colonies_management', 'manage-colonies', 'admin.colonies.index'],
+    ['education_management', 'manage-education', 'education.secretary.index'],
+    ['organization_management', 'manage-organization', 'admin.organization.index'],
+    ['bulletins_management', 'manage-bulletins', 'admin.bulletins.index'],
+    ['procurements_management', 'manage-procurements', 'admin.procurements.index'],
+    ['news_management', 'manage-news', 'admin.news.index'],
+]);

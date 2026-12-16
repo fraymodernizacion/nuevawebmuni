@@ -32,12 +32,14 @@ class ColonyController extends Controller
     {
         Inertia::encryptHistory();
 
+        $records = $this->records();
+
         return Inertia::render('colonies/admin', [
             'season' => $this->season(),
-            'locations' => config('colonies.locations'),
+            'locations' => Arr::only(config('colonies.locations'), [ColonyRegistrationData::VENUE, ...$records->pluck('location')->unique()->all()]),
             'days' => ColonyRegistrationData::DAYS,
             'today' => Carbon::today(config('colonies.timezone'))->toDateString(),
-            'records' => $this->records(),
+            'records' => $records,
         ]);
     }
 
@@ -50,7 +52,6 @@ class ColonyController extends Controller
             'starts_on' => ['required_if:enabled,true', 'nullable', 'date_format:Y-m-d'],
             'ends_on' => ['required_if:enabled,true', 'nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
             'evita_capacity' => ['required', 'integer', 'min:0', 'max:10000'],
-            'campo_capacity' => ['required', 'integer', 'min:0', 'max:10000'],
         ]);
 
         DB::connection(config('colonies.connection'))->transaction(function () use ($input): void {
@@ -70,7 +71,7 @@ class ColonyController extends Controller
                     });
                 }
             }
-            $season->update($input);
+            $season->update([...$input, 'campo_capacity' => 0]);
         }, attempts: 3);
 
         Inertia::flash('colonyStatus', 'Temporada actualizada.');
@@ -175,7 +176,7 @@ class ColonyController extends Controller
 
         return Inertia::render('colonies/credentials', [
             'year' => config('colonies.year'),
-            'locations' => config('colonies.locations'),
+            'locations' => Arr::only(config('colonies.locations'), [ColonyRegistrationData::VENUE, ...$rows->pluck('location')->unique()->all()]),
             'records' => $rows->map(fn (array $row): array => [
                 ...Arr::only($row, ['id', 'name', 'dni', 'age', 'location', 'days', 'blood_type', 'transport', 'guardian', 'phone', 'emergency', 'emergencyPhone']),
                 'special' => $row['medical'] !== [],
@@ -234,7 +235,7 @@ class ColonyController extends Controller
 
         return Inertia::render('colonies/staff-form', [
             'season' => $this->season(),
-            'locations' => config('colonies.locations'),
+            'locations' => $record ? config('colonies.locations') : Arr::only(config('colonies.locations'), [ColonyRegistrationData::VENUE]),
             'localities' => config('colonies.localities'),
             'emergencyRelationships' => ColonyRegistrationData::EMERGENCY_RELATIONSHIPS,
             'attendanceHistory' => $record ? [
@@ -260,7 +261,7 @@ class ColonyController extends Controller
             'registration_closes' => $season->registration_closes?->toDateString(),
             'starts_on' => $season->starts_on?->toDateString(),
             'ends_on' => $season->ends_on?->toDateString(),
-            'evita_capacity' => $season->evita_capacity, 'campo_capacity' => $season->campo_capacity,
+            'evita_capacity' => $season->evita_capacity,
         ];
     }
 

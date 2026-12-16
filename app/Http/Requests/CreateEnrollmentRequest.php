@@ -13,31 +13,28 @@ class CreateEnrollmentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can($this->routeIs('education.secretary.store') ? 'manage-education' : 'use-citizen-identity');
+        return $this->user()->can('manage-education');
     }
 
     /** @return array<string, list<string|In>> */
     public function rules(): array
     {
         $level = $this->input('level');
-        $inPerson = $this->routeIs('education.secretary.store');
 
         return [
             'student_name' => ['required', 'string', 'max:160', "regex:/\\A(?=.*\\p{L})[\\p{L}\\p{M} .’'\\p{Pd}]+\\z/u"],
             'student_dni' => ['required', 'digits_between:7,8'],
-            'guardian_dni' => [$inPerson ? 'required' : 'prohibited', 'digits_between:7,8'],
+            'guardian_dni' => ['required', 'digits_between:7,8'],
             'guardian_phone' => ['required', 'string', 'max:35', 'regex:/\A\+?(?:[ ()-]*[0-9]){7,15}[ ()-]*\z/'],
             'level' => ['required', Rule::in(array_keys(Enrollment::GRADES))],
             'grade' => ['required', 'integer', Rule::in(is_string($level) ? (Enrollment::GRADES[$level] ?? []) : [])],
             'debt' => ['required', ...EnrollmentDocuments::FILE_RULES],
-            ...($inPerson ? [
-                'alternate_guardian_dni' => ['nullable', 'digits_between:7,8', 'different:guardian_dni'],
-                'division' => ['nullable', 'string', 'max:12'],
-                'prior_reference' => ['nullable', 'string', 'max:100'],
-                'modality' => [$level === 'secundario' && $this->integer('grade') > 1 ? 'nullable' : 'prohibited', Rule::in(array_keys(Enrollment::MODALITIES))],
-                'payment' => ['nullable', ...EnrollmentDocuments::FILE_RULES],
-                ...EnrollmentContactProfile::rules($this->filled('alternate_guardian_dni')),
-            ] : []),
+            'alternate_guardian_dni' => ['nullable', 'digits_between:7,8', 'different:guardian_dni'],
+            'division' => [$level === 'secundario' && $this->integer('grade') === 1 ? 'prohibited' : 'nullable', 'string', 'max:12'],
+            'prior_reference' => ['nullable', 'string', 'max:100'],
+            'modality' => [$level === 'secundario' && $this->integer('grade') > 1 ? 'nullable' : 'prohibited', Rule::in(array_keys(Enrollment::MODALITIES))],
+            'payment' => ['nullable', ...EnrollmentDocuments::FILE_RULES],
+            ...EnrollmentContactProfile::rules($this->filled('alternate_guardian_dni')),
         ];
     }
 

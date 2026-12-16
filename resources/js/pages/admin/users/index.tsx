@@ -3,12 +3,11 @@ import {
     CheckCircle2,
     CircleOff,
     KeyRound,
-    ShieldCheck,
-    ShieldOff,
     Save,
     UserPlus,
 } from 'lucide-react';
-import { FormEvent, ReactNode, useMemo, useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import {
     store,
     update,
@@ -16,7 +15,6 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { index } from '@/routes/admin/users';
 
 type ManagedUser = {
@@ -65,7 +63,7 @@ const emptyForm = (modules: ModuleOption[]): FormData => ({
     dni: '',
     email: '',
     password: '',
-    role: 'operator',
+    role: 'staff',
     active: true,
     module_permissions: Object.fromEntries(
         modules.map((module) => [module.key, false]),
@@ -90,6 +88,69 @@ function isEnabledPermission(value: unknown): boolean {
     return value === true || value === 1 || value === '1' || value === 'true';
 }
 
+function moduleGroup(key: string) {
+    if (/^(education|colonies|workshops)_/.test(key)) {
+        return 0;
+    }
+
+    if (
+        [
+            'organization_management',
+            'bulletins_management',
+            'procurements_management',
+            'news_management',
+        ].includes(key)
+    ) {
+        return 1;
+    }
+
+    return key === 'user_management' ? 3 : 2;
+}
+const roleModules: Record<string, string[]> = {
+    admin: [
+        'complaints_management',
+        'intake_management',
+        'route_planning',
+        'intake_configuration',
+        'intake_department',
+        'inventory_management',
+        'inventory_movements',
+    ],
+    operator: [
+        'complaints_management',
+        'intake_management',
+        'inventory_movements',
+    ],
+    crew: ['crew_work', 'route_planning', 'inventory_movements'],
+    warehouse_manager: ['inventory_movements'],
+    intake_department: ['intake_department'],
+};
+function inherits(
+    role: string,
+    key: string,
+    permissions: Record<string, boolean>,
+) {
+    if (role === 'superadmin' || roleModules[role]?.includes(key)) {
+        return true;
+    }
+
+    if (key === 'colonies_attendance') {
+        return !!permissions.colonies_management;
+    }
+
+    if (['crew_work', 'complaint_operations'].includes(key)) {
+        return (
+            ['admin', 'operator', 'crew'].includes(role) ||
+            !!permissions.complaints_management ||
+            (!permissions[key] &&
+                !!permissions[
+                    key === 'crew_work' ? 'complaint_operations' : 'crew_work'
+                ])
+        );
+    }
+
+    return false;
+}
 export default function UserManagementIndex({ users, options }: Props) {
     const [selectedUser, setSelectedUser] = useState<ManagedUser | null>(null);
     const initialData = useMemo(
@@ -101,7 +162,16 @@ export default function UserManagementIndex({ users, options }: Props) {
         options.roles.find((option) => option.value === role)?.label ?? role;
     const isEditing = selectedUser !== null;
 
+    const [search, setSearch] = useState('');
+    const visibleUsers = users.filter((user) =>
+        [user.name, user.username, user.dni, user.email].some((field) =>
+            field?.toLowerCase().includes(search.trim().toLowerCase()),
+        ),
+    );
     function selectUser(user: ManagedUser) {
+        document
+            .getElementById('user-editor')
+            ?.scrollIntoView({ block: 'start' });
         setSelectedUser(user);
         form.clearErrors();
         form.setData({
@@ -159,8 +229,8 @@ export default function UserManagementIndex({ users, options }: Props) {
     return (
         <>
             <Head title="Gestión de usuarios" />
-            <div className="grid gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_420px]">
-                <main className="grid gap-4">
+            <div className="grid items-start gap-4 p-4 xl:grid-cols-[minmax(0,1fr)_420px]">
+                <main className="grid min-w-0 gap-4">
                     <header className="rounded-lg border bg-card p-4">
                         <p className="text-sm font-medium text-muted-foreground">
                             Administración del sistema
@@ -171,7 +241,23 @@ export default function UserManagementIndex({ users, options }: Props) {
                     </header>
 
                     <section className="overflow-hidden rounded-lg border bg-card">
-                        {users.map((user) => (
+                        <div className="border-b p-3">
+                            <Input
+                                type="search"
+                                value={search}
+                                onChange={(event) =>
+                                    setSearch(event.target.value)
+                                }
+                                placeholder="Buscar por nombre, usuario, DNI o correo"
+                                aria-label="Buscar usuarios"
+                            />
+                        </div>
+                        {!visibleUsers.length && (
+                            <p className="p-4 text-sm">
+                                No se encontraron usuarios.
+                            </p>
+                        )}
+                        {visibleUsers.map((user) => (
                             <button
                                 key={user.id}
                                 type="button"
@@ -217,7 +303,11 @@ export default function UserManagementIndex({ users, options }: Props) {
                                     {options.modules
                                         .filter(
                                             (module) =>
-                                                user.role === 'superadmin' ||
+                                                inherits(
+                                                    user.role,
+                                                    module.key,
+                                                    user.module_permissions,
+                                                ) ||
                                                 user.module_permissions[
                                                     module.key
                                                 ],
@@ -236,7 +326,10 @@ export default function UserManagementIndex({ users, options }: Props) {
                     </section>
                 </main>
 
-                <aside className="rounded-lg border bg-card p-4">
+                <aside
+                    id="user-editor"
+                    className="scroll-mt-16 rounded-lg border bg-card p-4"
+                >
                     <div className="mb-4 flex items-center justify-between gap-3">
                         <div>
                             <h2 className="text-lg font-semibold">
@@ -434,54 +527,72 @@ export default function UserManagementIndex({ users, options }: Props) {
                                     Permisos por módulo
                                 </h3>
                             </div>
-                            <div className="grid gap-2">
-                                {options.modules.map((module) => (
-                                    <div
-                                        key={module.key}
-                                        className={`flex items-center justify-between gap-3 rounded-md border p-3 text-sm transition ${
-                                            form.data.module_permissions[
-                                                module.key
-                                            ]
-                                                ? 'border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900/70 dark:bg-emerald-950/30 dark:text-emerald-100'
-                                                : 'bg-background'
-                                        }`}
-                                    >
-                                        <span className="flex min-w-0 items-center gap-2 font-medium">
-                                            {form.data.module_permissions[
-                                                module.key
-                                            ] ? (
-                                                <ShieldCheck className="size-4 shrink-0 text-emerald-600 dark:text-emerald-300" />
-                                            ) : (
-                                                <ShieldOff className="size-4 shrink-0 text-muted-foreground" />
-                                            )}
-                                            <span className="truncate">
-                                                {module.label}
-                                            </span>
-                                        </span>
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant={
+                            <p className="text-sm text-muted-foreground">
+                                Los cambios se aplican al guardar. Para
+                                habilitar únicamente los módulos elegidos, usá
+                                el rol Personal por módulos.
+                            </p>
+                            {[
+                                'Servicios municipales',
+                                'Gobierno abierto',
+                                'Operaciones',
+                                'Administración',
+                            ].map((group, i) => (
+                                <fieldset key={group} className="grid gap-1.5">
+                                    <legend className="mb-2 pt-2 text-xs font-semibold text-muted-foreground">
+                                        {group}
+                                    </legend>
+                                    {options.modules
+                                        .filter(
+                                            ({ key }) => moduleGroup(key) === i,
+                                        )
+                                        .map(({ key, label }) => {
+                                            const inherited = inherits(
+                                                form.data.role,
+                                                key,
+                                                form.data.module_permissions,
+                                            );
+                                            const enabled =
+                                                inherited ||
                                                 form.data.module_permissions[
-                                                    module.key
-                                                ]
-                                                    ? 'outline'
-                                                    : 'secondary'
-                                            }
-                                            onClick={() =>
-                                                togglePermission(module.key)
-                                            }
-                                            className="shrink-0"
-                                        >
-                                            {form.data.module_permissions[
-                                                module.key
-                                            ]
-                                                ? 'Quitar'
-                                                : 'Asignar'}
-                                        </Button>
-                                    </div>
-                                ))}
-                            </div>
+                                                    key
+                                                ];
+
+                                            return (
+                                                <label
+                                                    key={key}
+                                                    className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm font-medium has-checked:border-teal-600/50 has-checked:bg-teal-500/5 has-disabled:cursor-default"
+                                                >
+                                                    <span>
+                                                        {label}
+                                                        {inherited && (
+                                                            <small className="block text-muted-foreground">
+                                                                Incluido por rol
+                                                                o módulo
+                                                            </small>
+                                                        )}
+                                                    </span>
+                                                    <input
+                                                        type="checkbox"
+                                                        role="switch"
+                                                        aria-label={label}
+                                                        disabled={
+                                                            inherited ||
+                                                            form.processing
+                                                        }
+                                                        checked={enabled}
+                                                        onChange={() =>
+                                                            togglePermission(
+                                                                key,
+                                                            )
+                                                        }
+                                                        className="h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-zinc-400 p-0.5 transition-colors before:block before:size-5 before:rounded-full before:bg-white before:shadow-sm before:transition-transform checked:bg-teal-700 checked:before:translate-x-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-default disabled:opacity-60"
+                                                    />
+                                                </label>
+                                            );
+                                        })}
+                                </fieldset>
+                            ))}
                         </section>
 
                         <Button disabled={form.processing} className="min-h-11">

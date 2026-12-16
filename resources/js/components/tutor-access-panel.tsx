@@ -19,7 +19,7 @@ export function TutorAccessPanel({
     instructions,
     children,
 }: {
-    procedure: 'escuela' | 'colonias';
+    procedure: 'escuela' | 'colonias' | 'talleres';
     returnUrl: string;
     signedIn: boolean;
     miCatamarcaLogin: boolean;
@@ -30,12 +30,18 @@ export function TutorAccessPanel({
 }) {
     return (
         <section
-            aria-label="Acceso para tutores"
+            aria-label={
+                procedure === 'talleres'
+                    ? 'Acceso ciudadano'
+                    : 'Acceso para tutores'
+            }
             className="z-10 m-4 self-center rounded-2xl border border-white/20 bg-white/10 p-5 text-white sm:m-7 sm:p-6"
         >
             <h2 className="mb-4 flex items-center gap-2 text-base font-bold">
                 <ShieldCheck size={21} aria-hidden="true" />
-                Acceso para tutores
+                {procedure === 'talleres'
+                    ? 'Acceso ciudadano'
+                    : 'Acceso para tutores'}
             </h2>
             {description && (
                 <p className="mb-3 text-sm leading-relaxed text-white/85">
@@ -55,8 +61,8 @@ export function TutorAccessPanel({
                         {({ processing }) => (
                             <>
                                 <p className="text-sm leading-relaxed text-white/85">
-                                    Cerrá tu sesión actual para ingresar como
-                                    tutor.
+                                    Cerrá tu sesión actual para ingresar con Mi
+                                    Catamarca.
                                 </p>
                                 <button
                                     type="submit"
@@ -82,7 +88,9 @@ export function TutorAccessPanel({
                         {({ processing, errors }) => (
                             <>
                                 <p className="text-sm text-white/90">
-                                    Acceso de prueba para el tutor autorizado.
+                                    {procedure === 'talleres'
+                                        ? 'Probá el recorrido como adulto o como responsable de un menor.'
+                                        : 'Acceso de prueba para el tutor autorizado.'}
                                 </p>
                                 {Object.entries(errors).map(
                                     ([field, message]) => (
@@ -99,7 +107,9 @@ export function TutorAccessPanel({
                                     className={tutorActionClassName}
                                     disabled={processing}
                                 >
-                                    Probar como tutor
+                                    {procedure === 'talleres'
+                                        ? 'Probar inscripción'
+                                        : 'Probar como tutor'}
                                     <ArrowRight size={19} aria-hidden="true" />
                                 </button>
                             </>

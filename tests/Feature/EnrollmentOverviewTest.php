@@ -174,7 +174,7 @@ it('counts and filters actionable education queues by division, modality and cal
     $filters = ['division' => 'A', 'modality' => 'AGRO'];
     $this->get(route('education.secretary.index', [...$filters, 'queue' => 'payment']))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('queues', ['payment' => 1, 'academic' => 0, 'documents' => 1])
+            ->where('queues.payment', 1)->where('queues.academic', 0)->where('queues.documents', 1)
             ->where('divisions', ['A', 'B'])
             ->has('enrollments.data', 1)
             ->where('enrollments.data.0.reference', $unreviewed->reference));

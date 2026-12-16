@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { useCitizenModules } from '@/components/citizen-navigation';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { index } from '@/routes/intake/public';
 import { store } from '@/routes/intake/public/documentation';
@@ -142,6 +143,7 @@ type Props = {
 };
 
 export default function PublicIntakeStatus({ request }: Props) {
+    const modules = useCitizenModules();
     const { errors } = usePage().props;
     const [copied, copy] = useClipboard();
     const [copyFailed, setCopyFailed] = useState(false);
@@ -409,6 +411,7 @@ export default function PublicIntakeStatus({ request }: Props) {
                                         ? states[item.status_code]
                                         : null;
                                     const EventIcon = event?.icon ?? Clock3;
+
                                     return (
                                         <li
                                             key={item.id}
@@ -459,16 +462,18 @@ export default function PublicIntakeStatus({ request }: Props) {
                         )}
                     </section>
 
-                    <Link
-                        href={index()}
-                        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-zinc-400 bg-white px-4 py-2 text-center font-semibold dark:border-zinc-600 dark:bg-zinc-900"
-                    >
-                        <ArrowLeft
-                            aria-hidden="true"
-                            className="size-5 shrink-0"
-                        />{' '}
-                        Volver a Mesa de Entrada
-                    </Link>
+                    {modules.intake && (
+                        <Link
+                            href={index()}
+                            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-zinc-400 bg-white px-4 py-2 text-center font-semibold dark:border-zinc-600 dark:bg-zinc-900"
+                        >
+                            <ArrowLeft
+                                aria-hidden="true"
+                                className="size-5 shrink-0"
+                            />{' '}
+                            Volver a Mesa de Entrada
+                        </Link>
+                    )}
                 </div>
             </main>
         </>
