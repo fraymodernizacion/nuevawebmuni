@@ -2,7 +2,7 @@
 
 return [
     'domain' => env('COLONIES_DOMAIN', 'talleres.fraymunicipalidad.gob.ar'),
-    'connection' => env('COLONIES_DB_CONNECTION', env('COLONIES_DATABASE_URL') ? 'colonies_pgsql' : (env('APP_ENV', 'production') === 'production' ? 'pgsql' : null)),
+    'connection' => env('COLONIES_DB_CONNECTION') ?: (env('COLONIES_DATABASE_URL') ? 'colonies_pgsql' : null),
     'require_citizen_identity' => ! in_array(env('APP_ENV', 'production'), ['local', 'testing'], true)
         || env('COLONIES_REQUIRE_CITIZEN_IDENTITY', true),
     'year' => 2027,
