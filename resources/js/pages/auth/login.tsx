@@ -1,5 +1,7 @@
 import { Form, Head } from '@inertiajs/react';
+import AlertError from '@/components/alert-error';
 import InputError from '@/components/input-error';
+import MiCatamarcaLogo from '@/components/mi-catamarca-logo';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -8,18 +10,34 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { register } from '@/routes';
-import { store } from '@/routes/login';
+import { miCatamarca, store } from '@/routes/login';
 import { request } from '@/routes/password';
 
 type Props = {
     status?: string;
     canResetPassword: boolean;
+    miCatamarcaLogin: boolean;
+    miCatamarcaError?: string | null;
 };
 
-export default function Login({ status, canResetPassword }: Props) {
+export default function Login({
+    status,
+    canResetPassword,
+    miCatamarcaLogin,
+    miCatamarcaError,
+}: Props) {
     return (
         <>
-            <Head title="Log in" />
+            <Head title="Ingresar" />
+
+            {miCatamarcaError && (
+                <div className="mb-6">
+                    <AlertError
+                        title="No se pudo ingresar con Mi Catamarca"
+                        errors={[miCatamarcaError]}
+                    />
+                </div>
+            )}
 
             <Form
                 {...store.form()}
@@ -30,30 +48,32 @@ export default function Login({ status, canResetPassword }: Props) {
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <Label htmlFor="username">
+                                    Usuario, email o DNI
+                                </Label>
                                 <Input
-                                    id="email"
-                                    type="email"
-                                    name="email"
+                                    id="username"
+                                    type="text"
+                                    name="username"
                                     required
                                     autoFocus
                                     tabIndex={1}
-                                    autoComplete="email"
-                                    placeholder="email@example.com"
+                                    autoComplete="username"
+                                    placeholder="usuario, email o DNI"
                                 />
-                                <InputError message={errors.email} />
+                                <InputError message={errors.username} />
                             </div>
 
                             <div className="grid gap-2">
                                 <div className="flex items-center">
-                                    <Label htmlFor="password">Password</Label>
+                                    <Label htmlFor="password">Contraseña</Label>
                                     {canResetPassword && (
                                         <TextLink
                                             href={request()}
                                             className="ml-auto text-sm"
                                             tabIndex={5}
                                         >
-                                            Forgot your password?
+                                            ¿Olvidaste tu contraseña?
                                         </TextLink>
                                     )}
                                 </div>
@@ -63,7 +83,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     required
                                     tabIndex={2}
                                     autoComplete="current-password"
-                                    placeholder="Password"
+                                    placeholder="Contraseña"
                                 />
                                 <InputError message={errors.password} />
                             </div>
@@ -74,7 +94,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     name="remember"
                                     tabIndex={3}
                                 />
-                                <Label htmlFor="remember">Remember me</Label>
+                                <Label htmlFor="remember">Recordarme</Label>
                             </div>
 
                             <Button
@@ -85,14 +105,39 @@ export default function Login({ status, canResetPassword }: Props) {
                                 data-test="login-button"
                             >
                                 {processing && <Spinner />}
-                                Log in
+                                Ingresar
                             </Button>
+
+                            {miCatamarcaLogin && (
+                                <>
+                                    <div className="flex items-center gap-3 text-xs text-muted-foreground uppercase">
+                                        <span className="h-px flex-1 bg-border" />
+                                        o
+                                        <span className="h-px flex-1 bg-border" />
+                                    </div>
+
+                                    <Button
+                                        asChild
+                                        variant="outline"
+                                        className="w-full"
+                                        tabIndex={6}
+                                    >
+                                        <a
+                                            href={miCatamarca.url()}
+                                            data-test="mi-catamarca-login-button"
+                                        >
+                                            <MiCatamarcaLogo />
+                                            Ingresar con Mi Catamarca
+                                        </a>
+                                    </Button>
+                                </>
+                            )}
                         </div>
 
                         <div className="text-center text-sm text-muted-foreground">
-                            Don't have an account?{' '}
+                            ¿No tenés usuario?{' '}
                             <TextLink href={register()} tabIndex={5}>
-                                Sign up
+                                Solicitar acceso
                             </TextLink>
                         </div>
                     </>
@@ -109,6 +154,6 @@ export default function Login({ status, canResetPassword }: Props) {
 }
 
 Login.layout = {
-    title: 'Log in to your account',
-    description: 'Enter your email and password below to log in',
+    title: 'Acceso interno municipal',
+    description: 'Ingresá con tu usuario municipal para continuar',
 };

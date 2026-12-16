@@ -10,6 +10,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "chmereles/laravel-mi-catamarca": "^0.2.1",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.37.2",
@@ -115,5 +116,11 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "repositories": {
+        "mi-catamarca": {
+            "type": "vcs",
+            "url": "https://github.com/chmereles/laravel-mi-catamarca"
+        }
+    }
 }

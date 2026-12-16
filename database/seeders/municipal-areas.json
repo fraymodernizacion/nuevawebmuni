@@ -1,0 +1,457 @@
+[
+    {
+        "name": "Intendencia",
+        "sort_order": 10,
+        "people": [
+            {
+                "name": "Benavidez Maria Alejandra",
+                "position": "Intendenta",
+                "email": "intendencia@fraymunicipalidad.gob.ar"
+            },
+            {
+                "name": "Aguero Orellana Carla Romina",
+                "position": "Directora de Privada",
+                "email": null
+            },
+            {
+                "name": "Villacorta Elvira del Valle",
+                "position": "Directora de Protocolo",
+                "email": "protocolo@fraymunicipalidad.gob.ar"
+            },
+            {
+                "name": "Maza Luis Alberto",
+                "position": "Jefe de Protocolo",
+                "email": null
+            },
+            {
+                "name": "Chebel Lourdes Samira",
+                "position": "Directora General de Intendencia",
+                "email": null
+            },
+            {
+                "name": "Vildoza Juana Edith del Valle",
+                "position": "Directora de Comunicación",
+                "email": "prensa@fraymunicipalidad.gob.ar"
+            },
+            {
+                "name": "Andrada Lucas Gabriel",
+                "position": "Director de Prensa",
+                "email": null
+            },
+            {
+                "name": "Diaz Ivana Karina",
+                "position": "Jefa de Radio Fray",
+                "email": null
+            }
+        ],
+        "photo": "/assets/optimized/intendenta-benavidez.jpeg",
+        "featured": true,
+        "description": "Conduce la planificación general del municipio y coordina las políticas públicas para el desarrollo del departamento.",
+        "published": true
+    },
+    {
+        "name": "Secretaría de Gobierno",
+        "sort_order": 20,
+        "people": [
+            {
+                "name": "Tardivo Cesar Ivan",
+                "position": "Secretario de Gobierno",
+                "email": "gobierno@fraymunicipalidad.gob.ar"
+            },
+            {
+                "name": "Vega Fabiana Isabel",
+                "position": "Directora de Relaciones Institucionales",
+                "email": null
+            },
+            {
+                "name": "Reinoso Ana Luz",
+                "position": "Directora de Despacho",
+                "email": "despacho@fraymunicipalidad.gob.ar"
+            },
+            {
+                "name": "Ferreyra Mariela Angelica",
+                "position": "Directora de Recursos Humanos",
+                "email": "rrhh@fraymunicipalidad.gob.ar"
+            },
+            {
+                "name": "Delgado Karen Lucia",
+                "position": "Directora de Políticas Juveniles",
+                "email": null
+            },
+            {
+                "name": "Ovejero Soledad del Valle",
+                "position": "Directora de Guardia Urbana",
+                "email": null
+            },
+            {
+                "name": "Plorion Gustavo Ariel",
+                "position": "Jefe de Guardia Urbana",
+                "email": null
+            },
+            {
+                "name": "Chayle Laura Guadalupe",
+                "position": "Jefa de Bromatología",
+                "email": "bromatologia@fraymunicipalidad.gob.ar"
+            },
+            {
+                "name": "Iramain Julio Cesar",
+                "position": "Director de Inspección y Comercio",
+                "email": "inspeccion@fraymunicipalidad.gob.ar"
+            }
+        ],
+        "photo": "/assets/optimized/gabinete/image4.jpg",
+        "featured": false,
+        "description": null,
+        "published": true
+    },
+    {
+        "name": "Fiscalía Municipal",
+        "sort_order": 30,
+        "people": [
+            {
+                "name": "Messeri María Agustina",
+                "position": "Fiscal Municipal",
+                "email": "fiscaliamunicipal@fraymunicipalidad.gob.ar"
+            },
+            {
+                "name": "Torchan Maria del Milagro",
+                "position": "Asesora Legal de Fiscalía",
+                "email": null
+            },
+            {
+                "name": "Roggia Laura",
+                "position": "Asesora Legal de Fiscalía",
+                "email": null
+            },
+            {
+                "name": "Parodi Florencia",
+                "position": "Asesora Legal de Fiscalía",
+                "email": null
+            }
+        ],
+        "photo": "/assets/optimized/gabinete/messeri-agustina.jpg",
+        "featured": false,
+        "description": null,
+        "published": true
+    },
+    {
+        "name": "Secretaría de Hacienda",
+        "sort_order": 40,
+        "people": [
+            {
+                "name": "Plaza Paula del Valle",
+                "position": "Secretaria de Hacienda",
+                "email": "hacienda@fraymunicipalidad.gob.ar"
+            },
+            {
+                "name": "Albarracin Deborah Gabriela",
+                "position": "Directora de Contaduría",
+                "email": null
+            },
+            {
+                "name": "Bustos Silvia Nilda del Valle",
+                "position": "Encargada de Hostería Municipal",
+                "email": null
+            },
+            {
+                "name": "Carrion Maria Valeria",
+                "position": "Directora de Auditoría",
+                "email": null
+            },
+            {
+                "name": "Figueroa Patricia del Carmen",
+                "position": "Jefa de Recaudación Municipal",
+                "email": null
+            },
+            {
+                "name": "Carosella Aldana",
+                "position": "Directora de Rentas",
+                "email": "drentas@fraymunicipalidad.gob.ar"
+            },
+            {
+                "name": "Moreno Nelly del Carmen",
+                "position": "Directora de Tesorería",
+                "email": null
+            },
+            {
+                "name": "Maldonado Hernandez Maria Cecilia",
+                "position": "Directora de Presupuesto y Caja Previsional",
+                "email": null
+            },
+            {
+                "name": "Mereles Eduardo Christian Uriel",
+                "position": "Director de Informática y Liquidación de Haberes",
+                "email": "liquidaciondehaberes@fraymunicipalidad.gob.ar"
+            }
+        ],
+        "photo": "/assets/optimized/gabinete/image7.jpg",
+        "featured": false,
+        "description": null,
+        "published": true
+    },
+    {
+        "name": "Secretaría de Producción y Ambiente",
+        "sort_order": 50,
+        "people": [
+            {
+                "name": "Perelló Lucas Santiago",
+                "position": "Secretario de Producción y Ambiente",
+                "email": null
+            },
+            {
+                "name": "Melnik Facundo Edgardo",
+                "position": "Director de Desarrollo",
+                "email": null
+            },
+            {
+                "name": "Garribia Kevin Daniel",
+                "position": "Director de Medio Ambiente",
+                "email": null
+            },
+            {
+                "name": "Miranda Claudia",
+                "position": "Jefa de Medio Ambiente",
+                "email": null
+            },
+            {
+                "name": "Figueroa Mariangel",
+                "position": "Directora de Zoonosis",
+                "email": null
+            }
+        ],
+        "photo": "/assets/optimized/gabinete/perello-lucas.jpg",
+        "featured": false,
+        "description": null,
+        "published": true
+    },
+    {
+        "name": "Secretaría de Educación",
+        "sort_order": 60,
+        "people": [
+            {
+                "name": "Acevedo Claudia Mercedes",
+                "position": "Secretaria de Educación",
+                "email": "educacion@fraymunicipalidad.gob.ar"
+            },
+            {
+                "name": "Oviedo Italo Rodolfo",
+                "position": "Director de Coordinación de Modalidades",
+                "email": null
+            },
+            {
+                "name": "Zurita Ramon Ricardo",
+                "position": "Director de Educación",
+                "email": null
+            },
+            {
+                "name": "Vargas Elisa Margarita",
+                "position": "Directora de Coordinación de Infancias",
+                "email": null
+            }
+        ],
+        "photo": "/assets/optimized/gabinete/image5.jpg",
+        "featured": false,
+        "description": null,
+        "published": true
+    },
+    {
+        "name": "Secretaría de Turismo, Deporte, Cultura y Emprendedurismo",
+        "sort_order": 70,
+        "people": [
+            {
+                "name": "Figueroa Clara Rocio",
+                "position": "Secretaria de Turismo, Deporte, Cultura y Emprendedurismo",
+                "email": "stdce@fraymunicipalidad.gob.ar"
+            },
+            {
+                "name": "Quispe Maria Fernanda",
+                "position": "Directora de Turismo",
+                "email": null
+            },
+            {
+                "name": "Rodriguez Luis Raul",
+                "position": "Jefe de Turismo",
+                "email": null
+            },
+            {
+                "name": "Narvaez Jose Exequiel",
+                "position": "Director de Deportes",
+                "email": null
+            },
+            {
+                "name": "Moreschini Nieves Andrea",
+                "position": "Jefa de Cancha de Hockey",
+                "email": null
+            },
+            {
+                "name": "Salcedo Antonio Franco",
+                "position": "Jefe de Polideportivo “Maradona”",
+                "email": null
+            },
+            {
+                "name": "Checa Analia Viviana",
+                "position": "Directora de Cultura",
+                "email": null
+            },
+            {
+                "name": "Acevedo Francisco Eduardo",
+                "position": "Director Ejecutivo Municipal",
+                "email": null
+            }
+        ],
+        "photo": "/assets/optimized/gabinete/image2.jpg",
+        "featured": false,
+        "description": null,
+        "published": true
+    },
+    {
+        "name": "Secretaría de Obras y Servicios Públicos",
+        "sort_order": 80,
+        "people": [
+            {
+                "name": "Sola Vigo Natacha",
+                "position": "Secretaria de Obras y Servicios Públicos",
+                "email": "obraspublicas@fraymunicipalidad.gob.ar"
+            },
+            {
+                "name": "Luna Fedra Fabiana",
+                "position": "Delegada Municipal de San Antonio Oeste",
+                "email": null
+            },
+            {
+                "name": "Peralta Francisco Ruben",
+                "position": "Delegado Municipal de San Antonio Este",
+                "email": null
+            },
+            {
+                "name": "Alvarez Juan Eduardo",
+                "position": "Delegado Municipal de La Tercena",
+                "email": null
+            },
+            {
+                "name": "Zurita Jonathan Ismael",
+                "position": "Delegado Municipal de La Carrera",
+                "email": null
+            },
+            {
+                "name": "Sueldo Juan Carlos",
+                "position": "Delegado Municipal de La Falda",
+                "email": null
+            },
+            {
+                "name": "Valdez Ramona Elena",
+                "position": "Subdelegada",
+                "email": null
+            },
+            {
+                "name": "Fernandez Maidana Marina Maria Luz",
+                "position": "Directora de Coordinación de Obras Públicas",
+                "email": null
+            },
+            {
+                "name": "Rodriguez Jose Luis",
+                "position": "Director de Obras Públicas",
+                "email": null
+            },
+            {
+                "name": "Noriega Guillermo Eduardo",
+                "position": "Director de Infraestructura Eléctrica",
+                "email": null
+            },
+            {
+                "name": "Rodriguez Juan Carlos",
+                "position": "Subsecretario de Servicios Públicos",
+                "email": null
+            },
+            {
+                "name": "Amaya Maria Cecilia",
+                "position": "Subsecretaria de Servicios Generales",
+                "email": null
+            },
+            {
+                "name": "Peñalba Julio Alberto",
+                "position": "Jefe de Mantenimiento y Parque Automotor",
+                "email": null
+            },
+            {
+                "name": "Burgos Kevin Nahuel",
+                "position": "Jefe de Administración",
+                "email": null
+            }
+        ],
+        "photo": "/assets/optimized/gabinete/image1.jpg",
+        "featured": false,
+        "description": null,
+        "published": true
+    },
+    {
+        "name": "Secretaría de Desarrollo Social",
+        "sort_order": 90,
+        "people": [
+            {
+                "name": "Romero Pablo Daniel",
+                "position": "Secretario de Desarrollo Social",
+                "email": "desarrollosocial@fraymunicipalidad.gob.ar"
+            },
+            {
+                "name": "Salado Silvina",
+                "position": "Directora de Acción Social",
+                "email": null
+            },
+            {
+                "name": "Anneca Acevedo Ailin",
+                "position": "Directora de Niñez, Adolescencia y Familia",
+                "email": null
+            },
+            {
+                "name": "Centurion Eleonora Patricia",
+                "position": "Directora de Casa de la Mujer",
+                "email": null
+            },
+            {
+                "name": "Varela Claudia Monica",
+                "position": "Directora de Administración",
+                "email": null
+            }
+        ],
+        "photo": "/assets/optimized/gabinete/image8.jpg",
+        "featured": false,
+        "description": null,
+        "published": true
+    },
+    {
+        "name": "Secretaría de Coordinación y Modernización",
+        "sort_order": 100,
+        "people": [
+            {
+                "name": "Cardozo Matias Exequiel",
+                "position": "Director de Modernización",
+                "email": "modernizacion@fraymunicipalidad.gob.ar"
+            }
+        ],
+        "photo": null,
+        "featured": false,
+        "description": null,
+        "published": true
+    },
+    {
+        "name": "Juzgado Administrativo Municipal de Faltas",
+        "sort_order": 110,
+        "people": [
+            {
+                "name": "Santillan Natalia Patricia",
+                "position": "Jueza Administrativa Municipal de Faltas",
+                "email": "juzgadomunicipal@fraymunicipalidad.gob.ar"
+            },
+            {
+                "name": "Comelli Godoy Marianella",
+                "position": "Secretaria del Juzgado Administrativo Municipal de Faltas",
+                "email": null
+            }
+        ],
+        "photo": "/assets/optimized/gabinete/image3.jpg",
+        "featured": false,
+        "description": null,
+        "published": true
+    }
+]

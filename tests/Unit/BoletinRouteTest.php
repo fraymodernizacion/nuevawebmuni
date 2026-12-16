@@ -10,5 +10,5 @@ test('boletin route points to the boletin page', function () {
 
     expect(route('boletin', absolute: false))->toBe('/boletin')
         ->and($route?->uri())->toBe('boletin')
-        ->and($route?->defaults['component'] ?? null)->toBe('boletin');
+        ->and($route?->getActionMethod())->toBe('archive');
 });
