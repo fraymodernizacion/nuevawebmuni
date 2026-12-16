@@ -7,6 +7,8 @@ use App\Models\Locality;
 use Database\Seeders\ComplaintModuleSeeder;
 use Database\Seeders\IntakeCatalogSeeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Vite;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('home and portal share only publicly available services', function () {
@@ -42,4 +44,19 @@ test('a resident can report lighting by locality without GPS', function () {
     expect($complaint->locality_id)->toBe($locality->id)
         ->and($complaint->latitude)->toBeNull()
         ->and($complaint->longitude)->toBeNull();
+});
+
+test('web responses limit preload links even when Vite discovers many assets', function () {
+    $assets = [];
+    foreach (range(1, 80) as $index) {
+        $assets["https://fraymunicipalidad.gob.ar/build/assets/page-{$index}.js"] = ['rel=modulepreload', 'as=script'];
+    }
+
+    Vite::shouldReceive('preloadedAssets')->andReturn($assets);
+    Route::middleware('web')->get('/test-preloads', fn () => response('OK'));
+
+    $header = $this->get('/test-preloads')->assertOk()->headers->get('Link');
+    expect($header)->toContain('page-1.js')
+        ->and(substr_count($header, 'rel=modulepreload'))->toBe(5)
+        ->and(strlen($header))->toBeLessThan(1024);
 });
