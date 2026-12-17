@@ -134,3 +134,14 @@ it('hides inherited placements for incoming secondary pupils until the later cho
     $this->entry->forceFill(['modality_chosen_at' => now()])->save();
     $this->get(route('education.enrollment.index'))->assertInertia(fn (Assert $page) => $page->where('enrollments.0.modality', Enrollment::MODALITIES['AGRO'])->where('enrollments.0.awaitingPlacement', false));
 });
+
+it('shares the municipal navigation when opening the school office from the admin panel', function (): void {
+    $this->get(route('education.secretary.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('education/secretary')
+        ->has('website.menu')
+        ->has('website.alerts')
+        ->has('website.footer')
+        ->missing('website.hero'));
+
+    $this->actingAs($this->tutor)->get(route('education.secretary.index'))->assertForbidden();
+});
