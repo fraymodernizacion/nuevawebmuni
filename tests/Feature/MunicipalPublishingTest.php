@@ -54,5 +54,17 @@ test('draft PDFs are private and a published edition can be replaced or withdraw
     $this->get(route('boletin'))->assertInertia(fn ($page) => $page->has('bulletins', 129)->where('bulletins.0.number', '12-2026'));
     $this->actingAs(User::factory()->create())->get(route('bulletin.document', $issue))->assertOk();
     $this->actingAs($editor)->patch(route('admin.bulletins.update', $issue), $data)->assertSessionHasNoErrors();
-    $this->actingAs(User::factory()->create())->get(route('bulletin.document',$issue))->assertNotFound();
+    $this->actingAs(User::factory()->create())->get(route('bulletin.document', $issue))->assertNotFound();
+});
+
+test('new bulletins use the local month at the year boundary and keep historical dates', function () {
+    $this->travelTo(now('UTC')->setDate(2027, 1, 1)->setTime(1, 30));
+    $this->actingAs(User::factory()->create(['role' => 'staff', 'module_permissions' => ['bulletins_management' => true]]))
+        ->get(route('admin.bulletins.index'))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('currentPeriod', '2026-12')
+            ->where('bulletins.0.issued_on', '2026-08-01'));
+
+    $this->travel(2)->hours();
+    $this->get(route('admin.bulletins.index'))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('currentPeriod', '2027-01'));
 });

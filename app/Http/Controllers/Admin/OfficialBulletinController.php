@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SaveOfficialBulletinRequest;
 use App\Models\OfficialBulletin;
+use App\Support\LocalDateTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -15,7 +16,10 @@ class OfficialBulletinController extends Controller
 {
     public function index(): Response
     {
-        return Inertia::render('admin/bulletins', ['bulletins' => $this->entries(false)]);
+        return Inertia::render('admin/bulletins', [
+            'bulletins' => $this->entries(false),
+            'currentPeriod' => LocalDateTime::today()->format('Y-m'),
+        ]);
     }
 
     public function archive(): Response
@@ -66,6 +70,6 @@ class OfficialBulletinController extends Controller
             Storage::disk('local')->delete($oldPath);
         }
 
-        return back()->with('success','Cambios guardados.');
+        return back()->with('success', 'Cambios guardados.');
     }
 }
