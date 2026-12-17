@@ -38,6 +38,13 @@ import {
     verifyRenewal,
 } from '@/routes/colonies';
 
+type Receipt = {
+    reference: string;
+    location: string;
+    children: string[];
+    days?: (string | null)[];
+};
+
 type Props = {
     year: number;
     previousYear: number;
@@ -69,7 +76,8 @@ type Props = {
     savedNewDraft: SavedColonyDraft | null;
     savedRenewalDraft: SavedColonyDraft | null;
     savedRenewalParticipants: number[];
-    receipt: { reference: string; location: string; children: string[] } | null;
+    receipt: Receipt | null;
+    currentReceipts: Receipt[];
 };
 
 export function formatDate(date: string) {
@@ -271,7 +279,14 @@ function ReceiptPanel({
                     <dd>
                         <ul className="grid gap-1 font-medium">
                             {receipt.children.map((name, position) => (
-                                <li key={position}>{name}</li>
+                                <li key={position}>
+                                    {name}
+                                    {receipt.days?.[position] && (
+                                        <span className="block text-sm font-normal text-muted-foreground">
+                                            {receipt.days[position]}
+                                        </span>
+                                    )}
+                                </li>
                             ))}
                         </ul>
                     </dd>
@@ -326,8 +341,15 @@ export default function ColonyPublic({
     savedNewDraft,
     savedRenewalDraft,
     savedRenewalParticipants,
-    receipt,
+    receipt: submittedReceipt,
+    currentReceipts = [],
 }: Props) {
+    const [selected, setSelected] = useState<string | null>(null);
+    const receipt =
+        submittedReceipt ??
+        currentReceipts.find(
+            (item) => item.reference + item.location === selected,
+        );
     const [mode, setMode] = useState<'new' | 'renew' | null>(null);
     const [renewalDnis, setRenewalDnis] = useState<RenewalDnis | null>(null);
     const renewalHeading = useRef<HTMLHeadingElement>(null);
@@ -338,7 +360,7 @@ export default function ColonyPublic({
     const singleReturning = returning.length === 1 ? returning[0] : undefined;
     const newActionLabel = savedNewDraft
         ? 'Retomar inscripción'
-        : returning.length > 0
+        : returning.length > 0 || currentReceipts.length > 0
           ? 'Inscribir a otro participante'
           : 'Empezar inscripción';
 
@@ -347,6 +369,7 @@ export default function ColonyPublic({
             !open ||
             !canRegister ||
             renewalId ||
+            currentReceipts.length > 0 ||
             window.location.hash !== '#formulario-inscripcion'
         ) {
             return;
@@ -355,7 +378,7 @@ export default function ColonyPublic({
         const frame = window.requestAnimationFrame(() => setMode('new'));
 
         return () => window.cancelAnimationFrame(frame);
-    }, [open, renewalId, canRegister]);
+    }, [open, renewalId, canRegister, currentReceipts.length]);
 
     useEffect(() => {
         if (!renewalId) {
@@ -379,6 +402,49 @@ export default function ColonyPublic({
             target?.scrollIntoView({ block: 'start' });
         });
     }
+
+    const registrationList = currentReceipts.length > 0 && (
+        <section
+            className="grid min-w-0 gap-3"
+            aria-label="Mis preinscripciones"
+        >
+            <h3 className="font-bold">Mis preinscripciones · {year}</h3>
+            {currentReceipts.map((item) => (
+                <article
+                    key={item.reference + item.location}
+                    className="grid min-w-0 gap-2 rounded-2xl bg-white p-4 text-municipal-navy"
+                >
+                    <p className="flex items-center gap-2 text-sm font-semibold text-teal-800">
+                        <CheckCircle2 size={18} aria-hidden="true" />
+                        Preinscripción registrada
+                    </p>
+                    <ul className="grid gap-2">
+                        {item.children.map((name, i) => (
+                            <li key={i} className="font-bold wrap-anywhere">
+                                {name}
+                                {item.days?.[i] && (
+                                    <span className="block text-sm font-normal">
+                                        {item.days[i]}
+                                    </span>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                    <p className="text-sm">{item.location}</p>
+                    <button
+                        type="button"
+                        className="flex min-h-11 items-center justify-between gap-2 rounded-lg bg-blue-50 px-3 text-left text-sm font-bold hover:bg-blue-100"
+                        onClick={() =>
+                            setSelected(item.reference + item.location)
+                        }
+                    >
+                        Ver comprobante N.º {item.reference}
+                        <ArrowRight size={18} aria-hidden="true" />
+                    </button>
+                </article>
+            ))}
+        </section>
+    );
 
     const openLabel = open
         ? 'Inscripción abierta'
@@ -437,11 +503,12 @@ export default function ColonyPublic({
                                 signedIn={signedIn}
                                 miCatamarcaLogin={miCatamarcaLogin}
                                 description={
-                                    open &&
                                     !canRegister &&
                                     !signedIn &&
                                     miCatamarcaLogin
-                                        ? 'Ingresá con la cuenta de Mi Catamarca de la persona responsable para inscribir o reinscribir.'
+                                        ? open
+                                            ? 'Ingresá con Mi Catamarca para consultar tus preinscripciones o inscribir a un participante.'
+                                            : 'Ingresá con Mi Catamarca para consultar tus preinscripciones.'
                                         : undefined
                                 }
                                 instructions={
@@ -476,8 +543,10 @@ export default function ColonyPublic({
                                     localLogin ? loginLocally.form() : undefined
                                 }
                             >
-                                {!open ? (
+                                {!open && canRegister ? (
                                     <div className="grid gap-3">
+                                        {registrationList}
+
                                         <p className="text-sm text-white/85">
                                             {openLabel}
                                         </p>
@@ -494,6 +563,7 @@ export default function ColonyPublic({
                                     </div>
                                 ) : canRegister ? (
                                     <div className="grid gap-3">
+                                        {registrationList}
                                         {!renewalDraft && singleReturning && (
                                             <Form
                                                 {...verifyRenewal.form()}
@@ -590,7 +660,10 @@ export default function ColonyPublic({
                         <ReceiptPanel
                             receipt={receipt}
                             year={year}
-                            onBack={() => setMode(null)}
+                            onBack={() => {
+                                setSelected(null);
+                                setMode(null);
+                            }}
                         />
                     ) : (
                         <>
@@ -725,88 +798,94 @@ export default function ColonyPublic({
                                     tabIndex={-1}
                                     className="scroll-mt-4 rounded-xl border bg-card p-5 text-card-foreground outline-none sm:p-7"
                                 >
-                                    {verifiedTutor && (
-                                        <div className="mb-5 grid gap-3">
-                                            <h2 className="text-xl font-bold">
-                                                Participantes de {previousYear}
-                                            </h2>
-                                            {previousParticipants.length ===
-                                            0 ? (
-                                                <p className="text-sm text-muted-foreground">
-                                                    Esta cuenta no tiene fichas
-                                                    del año anterior. Si
-                                                    esperabas encontrar una,
-                                                    consultá con la
-                                                    Municipalidad para verificar
-                                                    la cuenta vinculada.
-                                                </p>
-                                            ) : (
-                                                <ul className="grid gap-2">
-                                                    {previousParticipants.map(
-                                                        (participant) => (
-                                                            <li
-                                                                key={
-                                                                    participant.id
-                                                                }
-                                                                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
-                                                            >
-                                                                <span className="font-medium">
-                                                                    {
-                                                                        participant.name
+                                    {verifiedTutor &&
+                                        (currentReceipts.length === 0 ||
+                                            returning.length > 0) && (
+                                            <div className="mb-5 grid gap-3">
+                                                <h2 className="text-xl font-bold">
+                                                    Participantes de{' '}
+                                                    {previousYear}
+                                                </h2>
+                                                {previousParticipants.length ===
+                                                0 ? (
+                                                    <p className="text-sm text-muted-foreground">
+                                                        Esta cuenta no tiene
+                                                        fichas del año anterior.
+                                                        Si esperabas encontrar
+                                                        una, consultá con la
+                                                        Municipalidad para
+                                                        verificar la cuenta
+                                                        vinculada.
+                                                    </p>
+                                                ) : (
+                                                    <ul className="grid gap-2">
+                                                        {previousParticipants.map(
+                                                            (participant) => (
+                                                                <li
+                                                                    key={
+                                                                        participant.id
                                                                     }
-                                                                </span>
-                                                                {participant.registered ? (
-                                                                    <span className="text-sm text-muted-foreground">
-                                                                        Ya
-                                                                        inscripto
-                                                                        en{' '}
-                                                                        {year}
+                                                                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
+                                                                >
+                                                                    <span className="font-medium">
+                                                                        {
+                                                                            participant.name
+                                                                        }
                                                                     </span>
-                                                                ) : (
-                                                                    <Form
-                                                                        {...verifyRenewal.form()}
-                                                                        options={{
-                                                                            preserveScroll: true,
-                                                                        }}
-                                                                    >
-                                                                        {({
-                                                                            processing,
-                                                                        }) => (
-                                                                            <>
-                                                                                <input
-                                                                                    type="hidden"
-                                                                                    name="registration"
-                                                                                    value={
-                                                                                        participant.id
-                                                                                    }
-                                                                                />
-                                                                                <Button
-                                                                                    type="submit"
-                                                                                    variant="outline"
-                                                                                    disabled={
-                                                                                        processing
-                                                                                    }
-                                                                                >
-                                                                                    {savedRenewalParticipants.includes(
-                                                                                        participant.id,
-                                                                                    )
-                                                                                        ? 'Retomar reinscripción de'
-                                                                                        : 'Reinscribir a'}{' '}
-                                                                                    {
-                                                                                        participant.name
-                                                                                    }
-                                                                                </Button>
-                                                                            </>
-                                                                        )}
-                                                                    </Form>
-                                                                )}
-                                                            </li>
-                                                        ),
-                                                    )}
-                                                </ul>
-                                            )}
-                                        </div>
-                                    )}
+                                                                    {participant.registered ? (
+                                                                        <span className="text-sm text-muted-foreground">
+                                                                            Ya
+                                                                            inscripto
+                                                                            en{' '}
+                                                                            {
+                                                                                year
+                                                                            }
+                                                                        </span>
+                                                                    ) : (
+                                                                        <Form
+                                                                            {...verifyRenewal.form()}
+                                                                            options={{
+                                                                                preserveScroll: true,
+                                                                            }}
+                                                                        >
+                                                                            {({
+                                                                                processing,
+                                                                            }) => (
+                                                                                <>
+                                                                                    <input
+                                                                                        type="hidden"
+                                                                                        name="registration"
+                                                                                        value={
+                                                                                            participant.id
+                                                                                        }
+                                                                                    />
+                                                                                    <Button
+                                                                                        type="submit"
+                                                                                        variant="outline"
+                                                                                        disabled={
+                                                                                            processing
+                                                                                        }
+                                                                                    >
+                                                                                        {savedRenewalParticipants.includes(
+                                                                                            participant.id,
+                                                                                        )
+                                                                                            ? 'Retomar reinscripción de'
+                                                                                            : 'Reinscribir a'}{' '}
+                                                                                        {
+                                                                                            participant.name
+                                                                                        }
+                                                                                    </Button>
+                                                                                </>
+                                                                            )}
+                                                                        </Form>
+                                                                    )}
+                                                                </li>
+                                                            ),
+                                                        )}
+                                                    </ul>
+                                                )}
+                                            </div>
+                                        )}
                                     <div className="mb-5 grid gap-2 sm:flex sm:flex-wrap sm:gap-3">
                                         <Button
                                             className="h-11 sm:h-9"

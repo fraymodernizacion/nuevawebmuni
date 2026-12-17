@@ -752,3 +752,41 @@ test('the colony form stores its published answers and a pause blocks new regist
     $snapshot = ColonyRegistration::query()->sole()->data['portalForm'];
     expect($snapshot['version'])->toBe(2)->and($snapshot['answers'][$id])->toBe('Dato complementario');
 });
+
+test('verified guardians can reopen current family receipts after the session and registration window end', function () {
+    config(['colonies.require_citizen_identity' => true]);
+    $this->travelTo(now()->parse('2026-12-20 12:00:00'));
+    $season = ColonySeason::factory()->acceptingRegistrations()->create();
+    $tutor = User::factory()->create(['role' => 'citizen', 'dni' => '32111222']);
+    $other = User::factory()->create(['role' => 'citizen', 'dni' => '32111223']);
+    $identity = ['citizen_identity' => ['user_id' => $tutor->id, 'dni' => $tutor->dni]];
+    $this->actingAs($tutor)->withSession($identity)->post(route('colonies.store'), colonyApplication([
+        ['isAllergic' => true, 'allergyDetails' => 'Dato reservado'],
+        ['childDni' => '57222333', 'childName' => 'Segundo participante'],
+    ]))->assertSessionHasNoErrors()->assertRedirectToRoute('colonies.index');
+
+    $reference = ColonyRegistration::query()->firstOrFail()->reference;
+    $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page->where('receipt.reference', $reference));
+    $this->flushSession();
+    $this->actingAs($tutor)->withSession($identity)->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('receipt', null)->has('previousParticipants', 0)
+        ->has('currentReceipts', 1)->where('currentReceipts.0.reference', $reference)
+        ->where('currentReceipts.0.location', 'Polideportivo Evita')
+        ->where('currentReceipts.0.children', ['Participante de prueba', 'Segundo participante'])
+        ->where('currentReceipts.0.days.0', 'Miércoles y viernes')
+        ->has('currentReceipts.0', 4));
+
+    $this->post(route('colonies.store'), colonyApplication([['childDni' => '57333444', 'childName' => 'Tercer participante']]))
+        ->assertSessionHasNoErrors();
+    $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
+        ->has('currentReceipts', 2)->where('currentReceipts.0.children', ['Tercer participante'])
+        ->where('currentReceipts.1.reference', $reference));
+    $season->update(['enabled' => false]);
+    $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('open', false)->where('currentReceipts.1.reference', $reference));
+    $this->withSession(['colonies.receipt' => ['reference' => $reference]]);
+    $this->actingAs($other)->withSession(['citizen_identity' => ['user_id' => $other->id, 'dni' => $other->dni]])
+        ->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page->has('currentReceipts', 0)->where('receipt', null));
+    $this->flushSession();
+    $this->actingAs($tutor)->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page->has('currentReceipts', 0)->where('receipt', null));
+});
