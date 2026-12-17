@@ -50,7 +50,7 @@ class HandleInertiaRequests extends Middleware
                 'routePlanning' => (bool) config('complaints.route_planning_enabled'),
             ],
             ...($publicPage || $request->routeIs('intake.public.*', 'complaints.public.*', 'admin.procedures.index') ? ['citizenModules' => fn (): array => CitizenModules::visibility()] : []),
-            ...($publicPage ? ['website' => fn (): array => app(Website::class)->sections(page: $request->routeIs('juzgado-faltas') ? 'juzgado' : $request->route()->getName())] : []),
+            ...($publicPage || $request->routeIs('education.secretary.index') ? ['website' => fn (): array => app(Website::class)->sections(page: $request->routeIs('juzgado-faltas') ? 'juzgado' : $request->route()->getName())] : []),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
