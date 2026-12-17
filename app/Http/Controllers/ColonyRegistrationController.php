@@ -14,6 +14,7 @@ use App\Support\CitizenIdentity;
 use App\Support\ColonyRegistrationData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -50,6 +51,12 @@ class ColonyRegistrationController extends Controller
         ] : null;
         $tutorId = $open ? ($tutor['id'] ?? null) : null;
 
+        $receipts = $tutor ? $this->receiptsForGuardian($season->year, $tutor['dni']) : [];
+        $receipt = $request->session()->get('colonies.receipt');
+        if ($receipt && config('colonies.require_citizen_identity')) {
+            $receipt = collect($receipts)->firstWhere('reference', $receipt['reference']);
+        }
+
         return Inertia::render('colonies/public', [
             'year' => $season->year,
             'previousYear' => config('colonies.previous_year'),
@@ -74,6 +81,7 @@ class ColonyRegistrationController extends Controller
             'localLogin' => CitizenIdentity::localLoginAvailable($request),
             'miCatamarcaLogin' => $request->user() === null && $provider->portalOrigin() !== null,
             'verifiedTutor' => $tutor ? ['guardianName' => $tutor['name'], 'guardianDni' => $tutor['dni']] : null,
+            'currentReceipts' => $receipts,
             'previousParticipants' => $previous->map(fn (ColonyRegistration $record): array => [
                 'id' => $record->id,
                 'name' => $record->data['child']['childName'] ?? '',
@@ -83,8 +91,26 @@ class ColonyRegistrationController extends Controller
             'savedNewDraft' => $tutorId === null ? null : $drafts->read($tutorId, $season->year),
             'savedRenewalDraft' => $tutorId === null || $profile === null ? null : $drafts->read($tutorId, $season->year, $profile->id),
             'savedRenewalParticipants' => $tutorId === null ? [] : $drafts->participants($tutorId, $season->year),
-            'receipt' => $request->session()->get('colonies.receipt'),
+            'receipt' => $receipt,
         ]);
+    }
+
+    /** @return list<array{reference: string, location: string, children: list<string>, days: list<string|null>}> */
+    private function receiptsForGuardian(int $year, string $dni): array
+    {
+        return ColonyRegistration::query()
+            ->where('year', $year)
+            ->where('guardian_key', ColonyRegistrationData::identityKey($dni))
+            ->orderBy('id')
+            ->get(['reference', 'location', 'data', 'assigned_days'])
+            ->groupBy(fn (ColonyRegistration $row): string => $row->reference.':'.$row->location)
+            ->reverse()
+            ->map(fn (Collection $family): array => [
+                'reference' => $family->first()->reference,
+                'location' => config('colonies.locations')[$family->first()->location],
+                'children' => $family->map(fn (ColonyRegistration $row): string => $row->data['child']['childName'] ?? 'Participante')->all(),
+                'days' => $family->map(fn (ColonyRegistration $row): ?string => ColonyRegistrationData::DAYS[$row->assigned_days] ?? null)->all(),
+            ])->values()->all();
     }
 
     public function store(StoreColonyRegistrationRequest $request, ColonyEnrollment $enrollment, ProcedureCatalog $catalog, ColonyRenewalProfiles $profiles, ColonyFormDrafts $drafts): RedirectResponse
