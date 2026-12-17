@@ -11,6 +11,7 @@ import { CitizenHeader } from '@/components/citizen-navigation';
 import {
     CitizenNav,
     CitizenSearch,
+    useCitizenModules,
     TrackingLinks,
     lighting,
     programs,
@@ -150,6 +151,7 @@ export default function CitizenPortal({
     directory: Directory;
     procedures: Procedure[];
 }) {
+    const modules = useCitizenModules();
     const featured = procedures.filter((procedure) => procedure.featured);
     const remaining = procedures.filter((procedure) => !procedure.featured);
 
@@ -246,31 +248,40 @@ export default function CitizenPortal({
                         Catamarca.
                     </p>
                 )}
-                <CitizenSearch procedures={procedures} directory={directory} />
-                {(directory.lighting || directory.intake) && (
-                    <section className="grid gap-3">
-                        <h2 className="text-xl font-extrabold">
-                            Iniciar una gestión
-                        </h2>
-                        <div className="grid gap-2 sm:grid-cols-2">
-                            {directory.lighting && (
-                                <a className="button-outline" href={lighting}>
-                                    Reclamar por alumbrado{' '}
-                                    <ArrowRight size={18} />
-                                </a>
-                            )}
-                            {directory.intake && (
-                                <a
-                                    className="button-outline"
-                                    href={intake.url()}
-                                >
-                                    Mesa de Entrada <ArrowRight size={18} />
-                                </a>
-                            )}
-                        </div>
-                    </section>
+                {modules.account_search && (
+                    <CitizenSearch
+                        procedures={procedures}
+                        directory={directory}
+                    />
                 )}
-                {directory.tracking && (
+                {modules.account_start &&
+                    (directory.lighting || directory.intake) && (
+                        <section className="grid gap-3">
+                            <h2 className="text-xl font-extrabold">
+                                Iniciar una gestión
+                            </h2>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                                {directory.lighting && (
+                                    <a
+                                        className="button-outline"
+                                        href={lighting}
+                                    >
+                                        Reclamar por alumbrado{' '}
+                                        <ArrowRight size={18} />
+                                    </a>
+                                )}
+                                {directory.intake && (
+                                    <a
+                                        className="button-outline"
+                                        href={intake.url()}
+                                    >
+                                        Mesa de Entrada <ArrowRight size={18} />
+                                    </a>
+                                )}
+                            </div>
+                        </section>
+                    )}
+                {modules.account_tracking && directory.tracking && (
                     <section className="grid gap-3">
                         <h2 className="text-xl font-extrabold">Seguimiento</h2>
                         <TrackingLinks hasLighting={directory.lighting} />

@@ -74,5 +74,28 @@ test('a category can receive new procedures without replacing standalone forms',
     IntakeRequestSubtype::factory()->for($category, 'type')->create();
     $this->post($url, $data)->assertSessionHasNoErrors();
     $child = $category->publishedSubtypes()->where('name', $data['name'])->sole();
-    $this->get(route('intake.public.create', ['type' => $category->slug, 'subtipo' => $child->id]))->assertInertia(fn (Assert $page) => $page->where('initialSubtypeId',$child->id));
+    $this->get(route('intake.public.create', ['type' => $category->slug, 'subtipo' => $child->id]))->assertInertia(fn (Assert $page) => $page->where('initialSubtypeId', $child->id));
+});
+
+test('home and account sections default to visible and can be toggled independently', function () {
+    $this->actingAs(User::factory()->admin()->create());
+    $settings = array_fill_keys(['home_search', 'home_tracking', 'account_search', 'account_start', 'account_tracking'], true);
+
+    foreach (['admin.procedures.index', 'home', 'citizen.portal'] as $route) {
+        $this->get(route($route))->assertInertia(fn (Assert $page) => $page->where('citizenModules', fn ($values) => collect($values)->only(array_keys($settings))->all() == $settings));
+    }
+    foreach ($settings as $key => $value) {
+        $url = route('admin.procedures.visibility', $key);
+        $this->patch($url, ['enabled' => false])->assertRedirectToRoute('admin.procedures.index');
+        $settings[$key] = false;
+        foreach (['home', 'citizen.portal'] as $route) {
+            $this->get(route($route))->assertInertia(fn (Assert $page) => $page
+                ->where('citizenModules', fn ($values) => collect($values)->only(array_keys($settings))->all() == $settings)
+                ->where('directory.tracking', true)->where('directory.intake', true));
+        }
+        $this->patch($url, ['enabled' => true])->assertRedirectToRoute('admin.procedures.index');
+        $this->get(route('admin.procedures.index'))->assertInertia(fn (Assert $page) => $page->where('citizenModules.'.$key, true));
+        $settings[$key] = true;
+    }
+    $this->get(route('intake.public.track'))->assertOk();
 });
