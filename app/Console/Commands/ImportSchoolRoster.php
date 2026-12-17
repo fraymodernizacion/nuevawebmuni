@@ -13,7 +13,7 @@ use InvalidArgumentException;
 
 class ImportSchoolRoster extends Command
 {
-    protected $signature = 'educacion:importar-padron {csv : CSV UTF-8 escolar} {--promover-2026 : Avanzar al siguiente curso desde el listado 2026} {--dry-run : Validar sin guardar}';
+    protected $signature = 'educacion:importar-padron {csv : CSV UTF-8 escolar} {--promover-2026 : Avanzar al siguiente curso desde el listado 2026} {--solo-nuevos : Conservar también las fichas pendientes existentes} {--dry-run : Validar sin guardar}';
 
     protected $description = 'Importa el padrón escolar para el ciclo 2027';
 
@@ -86,7 +86,7 @@ class ImportSchoolRoster extends Command
                 foreach ($rows as $row) {
                     $record = Enrollment::query()->where('cycle', EducationCalendar::CYCLE)
                         ->where('student_dni', $row['student_dni'])->lockForUpdate()->first();
-                    if ($record && ($record->source !== 'roster' || $record->submitted_at !== null)) {
+                    if ($record && ($this->option('solo-nuevos') || $record->source !== 'roster' || $record->submitted_at !== null)) {
                         $changes['omitidas']++;
 
                         continue;
