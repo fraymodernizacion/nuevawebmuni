@@ -4,6 +4,7 @@ import {
     Lightbulb,
     ClipboardList,
     FileSearch,
+    Search,
     ExternalLink,
     ArrowUp,
     Plus,
@@ -331,6 +332,61 @@ const switches = [
         description: 'Consulta por número de reclamo o expediente y DNI.',
     },
 ] as const;
+const groups = [
+    {
+        title: 'Página de inicio',
+        description:
+            'Estos controles solo cambian lo que se muestra en la portada.',
+        items: [
+            {
+                key: 'home_search',
+                label: 'Buscador del inicio',
+                icon: Search,
+                description: 'Campo de búsqueda sobre la foto de portada.',
+            },
+            {
+                key: 'home_tracking',
+                label: 'Seguimiento de gestiones',
+                icon: FileSearch,
+                description:
+                    'Sección del inicio y accesos a ella, incluida la barra del celular.',
+            },
+        ],
+    },
+    {
+        title: 'Mi cuenta',
+        description:
+            'Estos controles solo cambian lo que se muestra en el Portal de Trámites. El acceso con Mi Catamarca se mantiene.',
+        items: [
+            {
+                key: 'account_search',
+                label: 'Buscador de Mi cuenta',
+                icon: Search,
+                description: 'Campo de búsqueda de trámites y servicios.',
+            },
+            {
+                key: 'account_start',
+                label: 'Iniciar una gestión',
+                icon: ClipboardList,
+                description:
+                    'Accesos a los servicios habilitados de alumbrado y Mesa de Entrada.',
+            },
+            {
+                key: 'account_tracking',
+                label: 'Seguimiento',
+                icon: FileSearch,
+                description:
+                    'Consultas de reclamos y expedientes dentro de Mi cuenta.',
+            },
+        ],
+    },
+    {
+        title: 'Módulos visibles para el vecino',
+        description:
+            'Desactivar un módulo oculta sus accesos en todo el sitio y bloquea el ingreso directo a sus formularios. Seguir mi trámite controla el seguimiento en ambas páginas.',
+        items: switches,
+    },
+] as const;
 const tabs = ['Visibilidad', 'Trámites', 'Inscripciones'] as const;
 
 export default function Procedures({
@@ -413,72 +469,83 @@ export default function Procedures({
                     ))}
                 </nav>
                 <div hidden={section !== 'Visibilidad'}>
-                    <section className="overflow-hidden rounded-2xl border bg-card">
-                        <div className="border-b p-4 sm:p-6">
-                            <h2 className="text-lg font-semibold">
-                                Módulos visibles para el vecino
-                            </h2>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                Los cambios se guardan al instante. Al
-                                desactivar un módulo se ocultan sus accesos y se
-                                bloquea el ingreso directo a sus formularios.
-                            </p>
-                        </div>
-                        <div className="divide-y">
-                            {switches.map(
-                                ({ key, label, description, icon: Icon }) => (
-                                    <button
-                                        key={key}
-                                        type="button"
-                                        role="switch"
-                                        aria-checked={citizenModules[key]}
-                                        aria-label={label}
-                                        disabled={!!busy}
-                                        onClick={() => toggle(key, label)}
-                                        className="flex w-full items-center gap-3 p-4 text-left hover:bg-muted/40 disabled:opacity-70 sm:gap-4 sm:p-6"
-                                    >
-                                        <span className="hidden size-11 shrink-0 place-items-center rounded-xl bg-muted sm:grid">
-                                            <Icon size={21} />
-                                        </span>
-                                        <span className="grow">
-                                            <span className="block font-semibold">
-                                                {label}
+                    <p className="mb-3 text-sm text-muted-foreground">
+                        Los cambios se guardan al instante.
+                    </p>
+                    {groups.map(({ title, description, items }) => (
+                        <section
+                            key={title}
+                            className="mb-4 overflow-hidden rounded-2xl border bg-card"
+                        >
+                            <div className="border-b p-4 sm:p-6">
+                                <h2 className="text-lg font-semibold">
+                                    {title}
+                                </h2>
+                                <p className="mt-1 text-sm text-muted-foreground">
+                                    {description}
+                                </p>
+                            </div>
+                            <div className="divide-y">
+                                {items.map(
+                                    ({
+                                        key,
+                                        label,
+                                        description,
+                                        icon: Icon,
+                                    }) => (
+                                        <button
+                                            key={key}
+                                            type="button"
+                                            role="switch"
+                                            aria-checked={citizenModules[key]}
+                                            aria-label={label}
+                                            disabled={!!busy}
+                                            onClick={() => toggle(key, label)}
+                                            className="flex w-full items-center gap-3 p-4 text-left hover:bg-muted/40 disabled:opacity-70 sm:gap-4 sm:p-6"
+                                        >
+                                            <span className="hidden size-11 shrink-0 place-items-center rounded-xl bg-muted sm:grid">
+                                                <Icon size={21} />
                                             </span>
-                                            <span className="mt-1 block text-sm text-muted-foreground">
-                                                {description}
+                                            <span className="grow">
+                                                <span className="block font-semibold">
+                                                    {label}
+                                                </span>
+                                                <span className="mt-1 block text-sm text-muted-foreground">
+                                                    {description}
+                                                </span>
                                             </span>
-                                        </span>
-                                        <span className="grid shrink-0 justify-items-center gap-1">
-                                            <span
-                                                className={
-                                                    'flex h-7 w-12 items-center rounded-full p-1 ' +
-                                                    (citizenModules[key]
-                                                        ? 'bg-teal-700'
-                                                        : 'bg-slate-500')
-                                                }
-                                            >
+                                            <span className="grid shrink-0 justify-items-center gap-1">
                                                 <span
                                                     className={
-                                                        'size-5 rounded-full bg-white shadow transition-transform ' +
+                                                        'flex h-7 w-12 items-center rounded-full p-1 ' +
                                                         (citizenModules[key]
-                                                            ? 'translate-x-5'
-                                                            : '')
+                                                            ? 'bg-teal-700'
+                                                            : 'bg-slate-500')
                                                     }
-                                                />
+                                                >
+                                                    <span
+                                                        className={
+                                                            'size-5 rounded-full bg-white shadow transition-transform ' +
+                                                            (citizenModules[key]
+                                                                ? 'translate-x-5'
+                                                                : '')
+                                                        }
+                                                    />
+                                                </span>
+                                                <span className="text-xs font-medium">
+                                                    {busy === key
+                                                        ? 'Guardando…'
+                                                        : citizenModules[key]
+                                                          ? 'Activo'
+                                                          : 'Inactivo'}
+                                                </span>
                                             </span>
-                                            <span className="text-xs font-medium">
-                                                {busy === key
-                                                    ? 'Guardando…'
-                                                    : citizenModules[key]
-                                                      ? 'Activo'
-                                                      : 'Inactivo'}
-                                            </span>
-                                        </span>
-                                    </button>
-                                ),
-                            )}
-                        </div>
-                    </section>
+                                        </button>
+                                    ),
+                                )}
+                            </div>
+                        </section>
+                    ))}
                     <p className="mt-3 text-sm text-muted-foreground">
                         El seguimiento funciona por separado. Se conservan las
                         solicitudes, los comprobantes y los enlaces de respuesta

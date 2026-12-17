@@ -15,6 +15,7 @@ import {
     CitizenHeader,
     CitizenNav,
     CitizenSearch,
+    useCitizenModules,
     lighting,
     payment,
     programs,
@@ -73,6 +74,8 @@ export default function Home({
     directory,
     procedures,
 }: CitizenProps & { news: NewsCard[] }) {
+    const modules = useCitizenModules();
+    const showTracking = directory.tracking && modules.home_tracking;
     const site = useWebsite(),
         hero = site.hero[0],
         park = site.park[0],
@@ -94,7 +97,7 @@ export default function Home({
             color: 'bg-blue-100 text-blue-800',
         },
         {
-            visible: directory.tracking,
+            visible: showTracking,
             id: 'tracking',
             icon: FileSearch,
             href: '#seguimiento',
@@ -166,13 +169,15 @@ export default function Home({
                                 <span className="h-1 w-6 rounded-full bg-lime-400" />
                                 {hero.subtitle}
                             </p>
-                            <h1 className="mb-5 text-[clamp(1.65rem,6vw,2.9rem)] leading-tight font-bold tracking-tight wrap-anywhere">
+                            <h1 className="text-[clamp(1.65rem,6vw,2.9rem)] leading-tight font-bold tracking-tight wrap-anywhere not-last:mb-5">
                                 {hero.title}
                             </h1>
-                            <CitizenSearch
-                                procedures={procedures}
-                                directory={directory}
-                            />
+                            {modules.home_search && (
+                                <CitizenSearch
+                                    procedures={procedures}
+                                    directory={directory}
+                                />
+                            )}
                         </div>
                     </div>
                 </section>
@@ -269,7 +274,7 @@ export default function Home({
                             })}
                         </div>
                     </section>
-                    {directory.tracking && (
+                    {showTracking && (
                         <section
                             className="scroll-mt-4 rounded-2xl bg-[#e4eef8] p-4 sm:p-6"
                             id="seguimiento"

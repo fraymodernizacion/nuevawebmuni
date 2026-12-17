@@ -47,14 +47,20 @@ export type Procedure = {
     open: boolean;
     opensOn: string | null;
 };
+type ServiceKey = 'intake' | 'lighting' | 'tracking';
 export type CitizenModules = Record<
-    'intake' | 'lighting' | 'tracking',
+    | ServiceKey
+    | 'home_search'
+    | 'home_tracking'
+    | 'account_search'
+    | 'account_start'
+    | 'account_tracking',
     boolean
 >;
 export function useCitizenModules() {
     return usePage<{ citizenModules: CitizenModules }>().props.citizenModules;
 }
-export type Directory = CitizenModules & {
+export type Directory = Pick<CitizenModules, ServiceKey> & {
     requests: {
         slug: string;
         name: string;
@@ -404,7 +410,7 @@ export function CitizenHeader() {
 }
 
 export function CitizenNav({ current }: { current?: 'home' | 'portal' }) {
-    const { tracking } = useCitizenModules();
+    const modules = useCitizenModules();
     const links = [
         { label: 'Inicio', href: home.url(), icon: House, key: 'home' },
         {
@@ -425,7 +431,10 @@ export function CitizenNav({ current }: { current?: 'home' | 'portal' }) {
             icon: CircleUserRound,
             key: 'account',
         },
-    ].filter((link) => tracking || link.key !== 'track');
+    ].filter(
+        (link) =>
+            (modules.tracking && modules.home_tracking) || link.key !== 'track',
+    );
 
     return (
         <nav
