@@ -91,7 +91,7 @@ test('a verified tutor sees only their historical participants and can reuse the
     $this->post(route('colonies.verify-renewal'), ['registration' => $unlinked->id])->assertNotFound();
     $this->post(route('colonies.verify-renewal'), ['registration' => $linked->id])->assertRedirect(route('colonies.index'));
     $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
-        ->where('renewalDraft.id', $linked->id)->where('renewalDraft.location', 'EVITA')
+        ->where('renewalDraft.id', $linked->id)->missing('renewalDraft.location')
         ->where('renewalDraft.child.childName', 'Participante propio')
         ->where('renewalDraft.child.childAddress', 'Domicilio de prueba')
         ->where('renewalDraft.child.allergyDetails', 'Dato de prueba')
@@ -488,15 +488,12 @@ test('legacy CSV can be validated and rerun without duplicating children', funct
     }
 });
 
-test('staff can only register at Evita and manual day overrides survive edits', function () {
+test('staff cannot spoof the assigned venue and manual day overrides survive edits', function () {
     ColonySeason::factory()->acceptingRegistrations()->create();
     $staff = User::factory()->create(['module_permissions' => ['colonies_management' => true]]);
-    $application = array_replace(colonyApplication(), ['selectedLocation' => 'CAMPO']);
-
-    $this->actingAs($staff)->post(route('admin.colonies.store'), $application)->assertSessionHasErrors('selectedLocation');
-    $application = colonyApplication([['childNeighborhood' => 'Piedra Blanca']]);
+    $application = array_replace(colonyApplication([['childNeighborhood' => 'Piedra Blanca']]), ['selectedLocation' => 'CAMPO']);
+    $this->actingAs($staff)->post(route('admin.colonies.store'), $application)->assertSessionHasNoErrors();
     unset($application['selectedLocation']);
-    $this->post(route('admin.colonies.store'), $application)->assertSessionHasNoErrors();
     $registration = ColonyRegistration::query()->sole();
     expect($registration->location)->toBe('EVITA')->and($registration->assigned_days)->toBe('MAR-JUE');
 
@@ -789,4 +786,41 @@ test('verified guardians can reopen current family receipts after the session an
         ->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page->has('currentReceipts', 0)->where('receipt', null));
     $this->flushSession();
     $this->actingAs($tutor)->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page->has('currentReceipts', 0)->where('receipt', null));
+});
+
+test('season settings allocate siblings by child locality and enforce each capacity atomically', function () {
+    $this->travelTo(now()->parse('2026-12-20 12:00:00'));
+    $season = ColonySeason::factory()->acceptingRegistrations()->create();
+    $staff = User::factory()->create(['module_permissions' => ['colonies_management' => true]]);
+    $rules = $season->assignments();
+    expect($rules['La Falda']['days'])->toBe('MIE-VIE')->and($rules['Piedra Blanca']['days'])->toBe('MAR-JUE');
+    $rules['Piedra Blanca'] = ['location' => 'CAMPO', 'days' => 'LXV'];
+    $settings = ['enabled' => true, 'registration_opens' => '2026-12-15', 'registration_closes' => '2027-01-10', 'starts_on' => '2027-01-20', 'ends_on' => '2027-02-15', 'evita_capacity' => 3, 'campo_capacity' => 1, 'locality_assignments' => $rules];
+    $url = route('admin.colonies.settings');
+    $this->actingAs($staff)->patch($url, $settings)->assertSessionHasNoErrors();
+    $this->get(route('colonies.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('locations.CAMPO.remaining', 1)
+        ->where('locations.CAMPO.schedules.Piedra Blanca', 'Lunes, Miércoles y Viernes'));
+    $family = colonyApplication([[], ['childNeighborhood' => 'Piedra Blanca', 'childDni' => '57222333']]);
+    $this->post(route('colonies.store'), $family)->assertSessionHasNoErrors()->assertSessionHas('colonies.receipt', fn (array $receipt): bool => count($receipt['children']) === 2 && str_contains($receipt['days'][1], 'Club de Campo'));
+    expect(ColonyRegistration::query()->orderBy('id')->pluck('assigned_days', 'location')->all())->toBe(['EVITA' => 'MIE-VIE', 'CAMPO' => 'LXV']);
+    $this->get(route('admin.colonies.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('season.campo_capacity', 1)
+        ->where('season.locality_assignments.Piedra Blanca.location', 'CAMPO')
+        ->where('days.LXV', 'Lunes, Miércoles y Viernes'));
+    $this->get(route('admin.colonies.credentials', ['location' => 'CAMPO', 'days' => 'LXV']))
+        ->assertInertia(fn (Assert $page) => $page->has('records', 1)->where('records.0.dayLabel', 'Lunes, Miércoles y Viernes'));
+    $this->post(route('admin.colonies.store'), colonyApplication([['childDni' => '57222336', 'childNeighborhood' => 'Piedra Blanca']]))->assertSessionHasErrors('selectedLocation');
+    $this->post(route('colonies.store'), colonyApplication([['childDni' => '57222334'], ['childDni' => '57222335', 'childNeighborhood' => 'Piedra Blanca']]))->assertSessionHasErrors('selectedLocation');
+    expect(ColonyRegistration::count())->toBe(2);
+    $this->patch($url, [...$settings, 'campo_capacity' => 0])->assertSessionHasErrors('campo_capacity');
+    $settings['locality_assignments']['Piedra Blanca']['days'] = 'INVALID';
+    $this->patch($url, $settings)->assertSessionHasErrors('locality_assignments.Piedra Blanca.days');
+    unset($settings['locality_assignments']['Piedra Blanca']);
+    $this->patch($url, $settings)->assertSessionHasErrors('locality_assignments');
+    $settings['locality_assignments'] = $season->assignments();
+    $this->patch($url, $settings)->assertSessionHasNoErrors();
+    $record = ColonyRegistration::where('location', 'CAMPO')->sole();
+    $this->patch(route('admin.colonies.update', $record), colonyApplication([$family['children'][1]]))->assertSessionHasNoErrors();
+    expect($record->refresh()->location)->toBe('CAMPO')->and($record->assigned_days)->toBe('LXV');
 });

@@ -91,9 +91,12 @@ export type Family = typeof emptyFamily;
 type Imported<T> = { [K in keyof T]?: T[K] | null };
 export type ChildProfile = Imported<Child>;
 export type FamilyProfile = Imported<Family>;
-export type Locations = Record<string, { name: string; remaining?: number }>;
+export type Locations = Record<
+    string,
+    { name: string; remaining?: number; schedules: Record<string, string> }
+>;
 type FormData = Family & {
-    selectedLocation: string;
+    selectedLocation?: never;
     children: Child[];
     procedureFormVersion?: number;
     renewalRegistration?: number;
@@ -105,7 +108,8 @@ type Props = {
     emergencyRelationships: string[];
     family?: FamilyProfile | null;
     childrenProfiles?: ChildProfile[];
-    selectedLocation?: string;
+    existingLocation?: string;
+    existingDays?: string | null;
     staff?: boolean;
     verifiedGuardian?: boolean;
     recordId?: number;
@@ -416,7 +420,8 @@ export default function RegistrationForm({
     emergencyRelationships,
     family,
     childrenProfiles,
-    selectedLocation,
+    existingLocation,
+    existingDays,
     staff = false,
     verifiedGuardian = false,
     recordId,
@@ -452,9 +457,6 @@ export default function RegistrationForm({
                   guardianDni: family.guardianDni ?? '',
               }
             : {}),
-        selectedLocation:
-            (staff && recordId && selectedLocation) ||
-            Object.keys(locations)[0],
         procedureFormVersion: procedureForm?.version,
         renewalRegistration,
         answers:
@@ -529,12 +531,66 @@ export default function RegistrationForm({
         { form: data, step, editing: editingProfile },
         processing,
     );
-    const venue = locations[data.selectedLocation];
-    const hasAvailableLocation =
-        staff ||
-        (venue &&
-            (venue.remaining === undefined ||
-                venue.remaining >= data.children.length));
+    const allocations = data.children.map(({ childNeighborhood }) => {
+        if (!childNeighborhood) {
+            return null;
+        }
+
+        if (
+            recordId &&
+            existingLocation &&
+            childNeighborhood === childrenProfiles?.[0]?.childNeighborhood
+        ) {
+            return {
+                code: existingLocation,
+                days: existingDays ?? 'Sin jornada asignada',
+            };
+        }
+
+        const code = Object.keys(locations).find(
+            (key) => locations[key].schedules[childNeighborhood],
+        );
+
+        return code
+            ? { code, days: locations[code].schedules[childNeighborhood] }
+            : null;
+    });
+    const fullLocations = Object.entries(locations).filter(
+        ([code, venue]) =>
+            venue.remaining !== undefined &&
+            allocations.filter((item) => item?.code === code).length >
+                venue.remaining,
+    );
+    const hasAvailableLocation = fullLocations.length === 0;
+    function assignedVenue(index: number) {
+        const allocation = allocations[index];
+
+        if (!allocation) {
+            return null;
+        }
+
+        const venue = locations[allocation.code];
+
+        return (
+            <span
+                aria-live="polite"
+                className="mt-2 flex items-start gap-2 rounded-xl bg-muted p-3 text-sm"
+            >
+                <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <span>
+                    <strong className="block">{venue.name}</strong>
+                    {allocation.days}
+                    {venue.remaining !== undefined && (
+                        <span className="block text-xs">
+                            {venue.remaining === 1
+                                ? '1 lugar disponible'
+                                : venue.remaining + ' lugares disponibles'}
+                        </span>
+                    )}
+                </span>
+            </span>
+        );
+    }
 
     useEffect(() => {
         if (!navigation.focus) {
@@ -817,36 +873,18 @@ export default function RegistrationForm({
                 </p>
             )}
 
-            {(step === 0 || quickRenewal) && (
-                <div className="flex items-center gap-3 rounded-xl border bg-muted/35 p-3">
-                    <MapPin
-                        className="size-5 shrink-0 text-teal-700 dark:text-teal-300"
-                        aria-hidden="true"
-                    />
-                    <div>
-                        <p className="text-xs font-semibold text-muted-foreground">
-                            Sede asignada
-                        </p>
-                        <p className="font-semibold">{venue?.name}</p>
-                    </div>
-                    {venue?.remaining !== undefined && (
-                        <span className="ml-auto text-right text-sm font-medium">
-                            {venue.remaining === 0
-                                ? 'Sin cupos'
-                                : venue.remaining === 1
-                                  ? '1 cupo'
-                                  : venue.remaining + ' cupos'}
-                        </span>
-                    )}
-                </div>
-            )}
-            {!hasAvailableLocation && (
-                <p role="alert" className="text-sm text-destructive">
-                    {venue?.remaining === 0
-                        ? 'Por el momento no hay cupos disponibles.'
-                        : 'No hay cupos suficientes para todos los participantes.'}
+            {step === 0 && (
+                <p className="rounded-xl bg-muted p-3 text-sm">
+                    La sede y los días se asignan automáticamente según la
+                    localidad de cada participante.
                 </p>
             )}
+            {fullLocations.map(([code, venue]) => (
+                <p key={code} role="alert" className="text-sm text-destructive">
+                    {venue.name} no tiene suficientes lugares para esta
+                    inscripción.
+                </p>
+            ))}
             {errors.selectedLocation && (
                 <p role="alert" className="text-sm text-destructive">
                     {errors.selectedLocation}
@@ -1318,6 +1356,7 @@ export default function RegistrationForm({
                                         )}
                                     </div>
                                 )}
+                                {step === 1 && assignedVenue(index)}
                                 {step === 1 && (
                                     <label className="flex min-h-11 items-center gap-3 text-sm">
                                         <input
@@ -1463,10 +1502,6 @@ export default function RegistrationForm({
                     <div className="grid gap-3 rounded-xl border bg-muted/35 p-4 sm:grid-cols-2">
                         <div className="grid content-start gap-1">
                             <span className="text-xs font-semibold text-muted-foreground">
-                                Sede
-                            </span>
-                            <span className="font-semibold">{venue?.name}</span>
-                            <span className="mt-2 text-xs font-semibold text-muted-foreground">
                                 Responsable
                             </span>
                             <span className="text-sm wrap-anywhere">
@@ -1487,6 +1522,7 @@ export default function RegistrationForm({
                                 {data.children.map((child, index) => (
                                     <li key={index} className="wrap-anywhere">
                                         {child.childName}
+                                        {assignedVenue(index)}
                                         <span className="block text-xs text-muted-foreground">
                                             DNI {child.childDni} · Grupo{' '}
                                             {child.bloodType}
@@ -1652,7 +1688,6 @@ export default function RegistrationForm({
                         processing ||
                         (step === steps.length - 1 &&
                             draft.status === 'saving') ||
-                        (step === 0 && !staff && venue?.remaining === 0) ||
                         (step === 3 && !hasAvailableLocation)
                     }
                 >

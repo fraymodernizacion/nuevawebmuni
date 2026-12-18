@@ -45,6 +45,9 @@ type Season = {
     starts_on: string | null;
     ends_on: string | null;
     evita_capacity: number;
+    campo_capacity: number;
+    locality_assignments: Record<string, { location: string; days: string }>;
+    weekdays: Record<string, string>;
 };
 type Row = {
     id: number;
@@ -90,7 +93,7 @@ const views: Record<View, string> = {
     transport: 'Línea Fray',
     emergency: 'Emergencias',
     attendance: 'Asistencia',
-    settings: 'Temporada',
+    settings: 'Sedes y temporada',
 };
 
 const viewIcons = {
@@ -126,15 +129,36 @@ const careCategories = {
     ],
 } as const;
 
-function SeasonSettings({ season }: { season: Season }) {
+function SeasonSettings({
+    season,
+    records,
+    locations,
+}: Pick<Props, 'season' | 'records' | 'locations'>) {
     const form = useForm({
         enabled: season.enabled,
         registration_opens: season.registration_opens ?? '',
         registration_closes: season.registration_closes ?? '',
         starts_on: season.starts_on ?? '',
         ends_on: season.ends_on ?? '',
-        evita_capacity: season.evita_capacity,
+        evita_capacity: String(season.evita_capacity),
+        campo_capacity: String(season.campo_capacity),
+        locality_assignments: season.locality_assignments,
     });
+    const rules = form.data.locality_assignments;
+    function updateRule(
+        name: string,
+        changes: Partial<Season['locality_assignments'][string]>,
+    ) {
+        form.setData('locality_assignments', {
+            ...rules,
+            [name]: { ...rules[name], ...changes },
+        });
+    }
+    const venues = {
+        EVITA: 'evita_capacity',
+        CAMPO: 'campo_capacity',
+    } as const;
+    const weekdays = Object.entries(season.weekdays);
     const dates = {
         registration_opens: 'Apertura de inscripción',
         registration_closes: 'Cierre de inscripción (opcional)',
@@ -150,9 +174,161 @@ function SeasonSettings({ season }: { season: Season }) {
                 form.patch(settings.url(), { preserveScroll: true });
             }}
         >
-            <h2 className="font-bold">
-                Configuración de la temporada {season.year}
-            </h2>
+            <div>
+                <h2 className="text-xl font-bold">
+                    Sedes y cupos · {season.year}
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                    El cupo es el total de participantes por sede para toda la
+                    temporada.
+                </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+                {Object.entries(venues).map(([code, key]) => {
+                    const used = records.filter(
+                        (row) => row.location === code,
+                    ).length;
+                    const count = Object.values(rules).filter(
+                        (rule) => rule.location === code,
+                    ).length;
+                    const capacity = Number(form.data[key]);
+
+                    return (
+                        <div
+                            key={code}
+                            className="grid content-start gap-2 rounded-xl border bg-muted/30 p-4"
+                        >
+                            <Field
+                                label={locations[code]}
+                                error={form.errors[key]}
+                            >
+                                <Input
+                                    type="number"
+                                    inputMode="numeric"
+                                    min={Math.min(used, season[key])}
+                                    max={10000}
+                                    required
+                                    value={form.data[key]}
+                                    onChange={(event) =>
+                                        form.setData(key, event.target.value)
+                                    }
+                                />
+                            </Field>
+                            <p className="text-sm">
+                                {used} inscriptos ·{' '}
+                                <strong>
+                                    {Math.max(0, capacity - used)} libres
+                                </strong>
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                                {count === 0
+                                    ? 'Sin localidades asignadas'
+                                    : count === 1
+                                      ? '1 localidad asignada'
+                                      : count + ' localidades asignadas'}
+                            </p>
+                            {count > 0 && capacity <= used && (
+                                <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+                                    Sin lugar para nuevas inscripciones
+                                </p>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+            <div>
+                <h3 className="font-bold">Asignación por localidad</h3>
+                <p className="text-sm text-muted-foreground">
+                    Elegí la sede y marcá los días para cada localidad. Los
+                    cambios se aplican a nuevas inscripciones y a fichas donde
+                    se modifique la localidad. Las demás conservan su
+                    asignación.
+                </p>
+            </div>
+            <div className="divide-y">
+                {Object.entries(rules).map(([name, rule]) => {
+                    const current =
+                        rule.days === 'MAR-JUE'
+                            ? 'MJ'
+                            : rule.days === 'MIE-VIE'
+                              ? 'XV'
+                              : rule.days;
+
+                    return (
+                        <fieldset
+                            key={name}
+                            className="grid min-w-0 items-center gap-2 py-3 md:grid-cols-[1fr_1.7fr_auto]"
+                        >
+                            <legend className="sr-only">{name}</legend>
+                            <span className="text-sm font-semibold">
+                                {name}
+                            </span>
+                            <select
+                                className={control}
+                                aria-label={'Sede de ' + name}
+                                value={rule.location}
+                                onChange={(event) =>
+                                    updateRule(name, {
+                                        location: event.target.value,
+                                    })
+                                }
+                            >
+                                {Object.entries(locations).map(
+                                    ([code, label]) => (
+                                        <option key={code} value={code}>
+                                            {label}
+                                        </option>
+                                    ),
+                                )}
+                            </select>
+                            <div className="grid grid-cols-7 gap-1">
+                                {weekdays.map(([key, label]) => {
+                                    const active = current.includes(key);
+
+                                    return (
+                                        <button
+                                            key={key}
+                                            type="button"
+                                            title={label}
+                                            aria-label={label + ' en ' + name}
+                                            aria-pressed={active}
+                                            className="min-h-10 rounded-md border text-xs font-semibold aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground md:w-10"
+                                            onClick={() => {
+                                                const days = weekdays
+                                                    .filter(([day]) =>
+                                                        day === key
+                                                            ? !active
+                                                            : current.includes(
+                                                                  day,
+                                                              ),
+                                                    )
+                                                    .map(([day]) => day)
+                                                    .join('');
+                                                updateRule(name, {
+                                                    days:
+                                                        days === 'MJ'
+                                                            ? 'MAR-JUE'
+                                                            : days === 'XV'
+                                                              ? 'MIE-VIE'
+                                                              : days,
+                                                });
+                                            }}
+                                        >
+                                            {label.slice(0, 3)}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            {!current && (
+                                <p className="text-sm text-destructive md:col-span-3">
+                                    Marcá al menos un día para {name}.
+                                </p>
+                            )}
+                        </fieldset>
+                    );
+                })}
+            </div>
+            <h3 className="font-bold">Fechas de la temporada</h3>
             <div className="grid gap-4 sm:grid-cols-2">
                 {Object.entries(dates).map(([key, label]) => {
                     const name = key as keyof typeof dates;
@@ -173,24 +349,6 @@ function SeasonSettings({ season }: { season: Season }) {
                         </Field>
                     );
                 })}
-                <Field
-                    label="Cupos de Polideportivo Evita"
-                    error={form.errors.evita_capacity}
-                >
-                    <Input
-                        type="number"
-                        min={0}
-                        max={10000}
-                        required
-                        value={form.data.evita_capacity}
-                        onChange={(event) =>
-                            form.setData(
-                                'evita_capacity',
-                                event.target.valueAsNumber,
-                            )
-                        }
-                    />
-                </Field>
             </div>
             <label className="flex items-center gap-2 text-sm">
                 <input
@@ -202,13 +360,28 @@ function SeasonSettings({ season }: { season: Season }) {
                 />{' '}
                 Habilitar preinscripción en las fechas indicadas
             </label>
-            <Button
-                className="justify-self-start"
-                type="submit"
-                disabled={form.processing}
-            >
-                Guardar temporada
-            </Button>
+            <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t bg-background py-3">
+                <Button
+                    type="submit"
+                    disabled={
+                        form.processing ||
+                        Object.values(rules).some((rule) => !rule.days)
+                    }
+                >
+                    {form.processing ? 'Guardando…' : 'Guardar temporada'}
+                </Button>
+                {form.hasErrors ? (
+                    <span role="alert" className="text-sm text-destructive">
+                        {Object.values(form.errors)[0]}
+                    </span>
+                ) : (
+                    form.recentlySuccessful && (
+                        <span role="status" className="text-sm">
+                            Temporada guardada
+                        </span>
+                    )
+                )}
+            </div>
         </form>
     );
 }
@@ -463,7 +636,11 @@ export default function ColonyAdmin({
             )}
 
             {view === 'settings' ? (
-                <SeasonSettings season={season} />
+                <SeasonSettings
+                    season={season}
+                    records={records}
+                    locations={locations}
+                />
             ) : view === 'overview' ? (
                 <ColonyStatistics
                     records={records}
@@ -484,6 +661,7 @@ export default function ColonyAdmin({
                     }}
                     capacities={{
                         EVITA: season.evita_capacity,
+                        CAMPO: season.campo_capacity,
                     }}
                 />
             ) : (

@@ -69,8 +69,9 @@ class ColonyRegistrationController extends Controller
                 'ends_on' => $season->ends_on?->toDateString(),
             ],
             'ageRange' => [config('colonies.age_min'), config('colonies.age_max')],
-            'locations' => collect(config()->array('colonies.locations'))->only([ColonyRegistrationData::VENUE])->map(fn (string $name, string $code) => [
+            'locations' => collect(config()->array('colonies.locations'))->only(array_column($season->assignments(), 'location'))->map(fn (string $name, string $code) => [
                 'name' => $name,
+                'schedules' => $season->schedules($code),
                 'remaining' => max(0, $season->capacity($code) - ($counts[$code] ?? 0)),
             ]),
             'localities' => config('colonies.localities'),
@@ -103,14 +104,25 @@ class ColonyRegistrationController extends Controller
             ->where('guardian_key', ColonyRegistrationData::identityKey($dni))
             ->orderBy('id')
             ->get(['reference', 'location', 'data', 'assigned_days'])
-            ->groupBy(fn (ColonyRegistration $row): string => $row->reference.':'.$row->location)
+            ->groupBy('reference')
             ->reverse()
-            ->map(fn (Collection $family): array => [
-                'reference' => $family->first()->reference,
-                'location' => config('colonies.locations')[$family->first()->location],
-                'children' => $family->map(fn (ColonyRegistration $row): string => $row->data['child']['childName'] ?? 'Participante')->all(),
-                'days' => $family->map(fn (ColonyRegistration $row): ?string => ColonyRegistrationData::DAYS[$row->assigned_days] ?? null)->all(),
-            ])->values()->all();
+            ->map(fn (Collection $family): array => $this->receipt($family))->values()->all();
+    }
+
+    private function receipt(Collection $family): array
+    {
+        $multiple = $family->pluck('location')->unique()->count() > 1;
+
+        return [
+            'reference' => $family->first()->reference,
+            'location' => $multiple ? 'Según participante' : config('colonies.locations')[$family->first()->location],
+            'children' => $family->map(fn (ColonyRegistration $row): string => $row->data['child']['childName'] ?? 'Participante')->all(),
+            'days' => $family->map(function (ColonyRegistration $row) use ($multiple): ?string {
+                $label = ColonyRegistrationData::dayLabel($row->assigned_days);
+
+                return $multiple ? config('colonies.locations')[$row->location].' · '.($label ?? 'Sin jornada asignada') : $label;
+            })->all(),
+        ];
     }
 
     public function store(StoreColonyRegistrationRequest $request, ColonyEnrollment $enrollment, ProcedureCatalog $catalog, ColonyRenewalProfiles $profiles, ColonyFormDrafts $drafts): RedirectResponse
@@ -130,11 +142,7 @@ class ColonyRegistrationController extends Controller
         $request->session()->forget('colonies.renewal');
         Inertia::clearHistory();
 
-        return to_route('colonies.index')->with('colonies.receipt', [
-            'reference' => $registrations[0]->reference,
-            'location' => config('colonies.locations')[$registrations[0]->location],
-            'children' => array_map(fn (ColonyRegistration $record): string => $record->data['child']['childName'] ?? '', $registrations),
-        ]);
+        return to_route('colonies.index')->with('colonies.receipt', $this->receipt(collect($registrations)));
     }
 
     /** @param list<array{childDni: string, ...<string, mixed>}> $children */
