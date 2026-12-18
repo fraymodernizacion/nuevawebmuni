@@ -6,6 +6,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
@@ -25,7 +26,10 @@ class MunicipalNotice extends Mailable implements ShouldBeEncrypted, ShouldQueue
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: $this->title);
+        return new Envelope(
+            from: new Address(config('mail.intake.from_address'), 'Municipalidad de Fray Mamerto Esquiú'),
+            subject: $this->title,
+        );
     }
 
     public function content(): Content
