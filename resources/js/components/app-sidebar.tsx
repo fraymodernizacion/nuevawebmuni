@@ -33,7 +33,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as bulletinsIndex } from '@/routes/admin/bulletins';
-import { index as coloniesIndex } from '@/routes/admin/colonies';
+import { index as coloniesIndex, roster } from '@/routes/admin/colonies';
 import { index as colonyScanner } from '@/routes/admin/colonies/scanner';
 import {
     dashboard as complaintsDashboard,
@@ -94,6 +94,7 @@ const mainNavItems: NavItem[] = [
         href: coloniesIndex(),
         icon: Sun,
     },
+    { title: 'Fichas de Colonias', href: roster(), icon: Sun },
     {
         title: 'Escáner de Colonias',
         href: colonyScanner(),
@@ -204,9 +205,24 @@ export function AppSidebar() {
                 canUseModule(auth.user, 'education_management')) &&
             (item.title !== 'Colonias de Verano' ||
                 canUseModule(auth.user, 'colonies_management')) &&
+            (item.title !== 'Fichas de Colonias' ||
+                [
+                    'colonies_management',
+                    'colonies_teacher',
+                    'colonies_health',
+                    'colonies_campo',
+                    'colonies_evita',
+                ].some((key) => canUseModule(auth.user, key)) ||
+                (auth.user?.role === 'colony_instructor' &&
+                    canUseModule(auth.user, 'colonies_attendance'))) &&
             (item.title !== 'Escáner de Colonias' ||
                 (auth.user?.role !== 'citizen' &&
-                    (canUseModule(auth.user, 'colonies_attendance') ||
+                    ([
+                        'colonies_teacher',
+                        'colonies_campo',
+                        'colonies_evita',
+                    ].some((key) => canUseModule(auth.user, key)) ||
+                        canUseModule(auth.user, 'colonies_attendance') ||
                         canUseModule(auth.user, 'colonies_management')))) &&
             (item.title !== 'Mis trabajos' || canViewCrewWork) &&
             (item.title !== 'Mis derivaciones' || canViewIntakeDerivations),

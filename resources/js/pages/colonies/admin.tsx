@@ -31,8 +31,9 @@ import {
     attendance,
     create,
     credentials,
-    edit,
     download,
+    renewals,
+    roster,
     settings,
 } from '@/routes/admin/colonies';
 
@@ -48,6 +49,10 @@ type Season = {
     campo_capacity: number;
     locality_assignments: Record<string, { location: string; days: string }>;
     weekdays: Record<string, string>;
+    venue_options: Record<
+        string,
+        { daily: boolean; hours: string | null }
+    > | null;
 };
 type Row = {
     id: number;
@@ -129,6 +134,32 @@ const careCategories = {
     ],
 } as const;
 
+function peak(records: Row[], code: string, daily: boolean) {
+    const rows = records.filter((r) => r.location === code);
+
+    if (!daily) {
+        return rows.length;
+    }
+
+    return Math.max(
+        ...'LMXJVSD'
+            .split('')
+            .map(
+                (day) =>
+                    rows.filter(
+                        (row) =>
+                            !row.days ||
+                            (row.days === 'MAR-JUE'
+                                ? 'MJ'
+                                : row.days === 'MIE-VIE'
+                                  ? 'XV'
+                                  : row.days
+                            ).includes(day),
+                    ).length,
+            ),
+    );
+}
+
 function SeasonSettings({
     season,
     records,
@@ -136,6 +167,15 @@ function SeasonSettings({
 }: Pick<Props, 'season' | 'records' | 'locations'>) {
     const form = useForm({
         enabled: season.enabled,
+        venue_options: Object.fromEntries(
+            Object.keys(locations).map((code) => [
+                code,
+                {
+                    daily: season.venue_options?.[code]?.daily ?? false,
+                    hours: season.venue_options?.[code]?.hours ?? '',
+                },
+            ]),
+        ),
         registration_opens: season.registration_opens ?? '',
         registration_closes: season.registration_closes ?? '',
         starts_on: season.starts_on ?? '',
@@ -179,15 +219,21 @@ function SeasonSettings({
                     Sedes y cupos · {season.year}
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                    El cupo es el total de participantes por sede para toda la
-                    temporada.
+                    Elegí si el cupo rige para la temporada completa o para cada
+                    día. En el segundo caso cada participante ocupa un lugar en
+                    cada día asignado.
                 </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
                 {Object.entries(venues).map(([code, key]) => {
-                    const used = records.filter(
-                        (row) => row.location === code,
-                    ).length;
+                    const option = form.data.venue_options[code];
+                    const used = peak(records, code, option.daily);
+                    function updateOption(change: Partial<typeof option>) {
+                        form.setData('venue_options', {
+                            ...form.data.venue_options,
+                            [code]: { ...option, ...change },
+                        });
+                    }
                     const count = Object.values(rules).filter(
                         (rule) => rule.location === code,
                     ).length;
@@ -215,7 +261,11 @@ function SeasonSettings({
                                 />
                             </Field>
                             <p className="text-sm">
-                                {used} inscriptos ·{' '}
+                                {used}{' '}
+                                {option.daily
+                                    ? 'en el día más concurrido'
+                                    : 'inscriptos'}{' '}
+                                ·{' '}
                                 <strong>
                                     {Math.max(0, capacity - used)} libres
                                 </strong>
@@ -227,6 +277,29 @@ function SeasonSettings({
                                       ? '1 localidad asignada'
                                       : count + ' localidades asignadas'}
                             </p>
+                            <label className="flex min-h-10 items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    checked={option.daily}
+                                    onChange={(e) =>
+                                        updateOption({
+                                            daily: e.target.checked,
+                                        })
+                                    }
+                                />
+                                Cupo por día
+                            </label>
+                            <label className="text-sm">
+                                Horario de la sede
+                                <Input
+                                    maxLength={50}
+                                    value={option.hours}
+                                    onChange={(e) =>
+                                        updateOption({ hours: e.target.value })
+                                    }
+                                    placeholder="Ej. 9 a 12 h"
+                                />
+                            </label>
                             {count > 0 && capacity <= used && (
                                 <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
                                     Sin lugar para nuevas inscripciones
@@ -262,6 +335,14 @@ function SeasonSettings({
                             <legend className="sr-only">{name}</legend>
                             <span className="text-sm font-semibold">
                                 {name}
+                                <small className="block font-normal">
+                                    {
+                                        records.filter(
+                                            (row) => row.locality === name,
+                                        ).length
+                                    }{' '}
+                                    inscriptos
+                                </small>
                             </span>
                             <select
                                 className={control}
@@ -432,7 +513,9 @@ export default function ColonyAdmin({
             (!age || String(row.age) === age) &&
             (!transport || row.transport === (transport === 'yes')) &&
             (!query ||
-                normalized(row.name).includes(normalized(query.trim())) ||
+                normalized(
+                    row.name + ' ' + row.guardian + ' ' + row.phone,
+                ).includes(normalized(query.trim())) ||
                 row.dni.includes(query.trim().replace(/[.\s-]/g, ''))) &&
             (view !== 'medical' || row.medical.length) &&
             (view !== 'transport' || row.transport),
@@ -581,16 +664,36 @@ export default function ColonyAdmin({
                                 : 'Preinscripción cerrada'}
                         </p>
                     </div>
-                    <Button
-                        asChild
-                        className="min-h-11 gap-2 bg-white px-4 text-[#103644] shadow-sm hover:bg-emerald-50"
-                    >
-                        <Link href={create()}>
-                            <Plus aria-hidden="true" /> Inscribir desde el panel
-                        </Link>
-                    </Button>
+                    <div className="flex flex-wrap gap-2 max-sm:grid">
+                        <Button
+                            asChild
+                            className="min-h-11 bg-teal-100 text-[#103644] hover:bg-teal-200"
+                        >
+                            <Link href={renewals()}>
+                                <Search /> Reinscribir del año anterior
+                            </Link>
+                        </Button>
+                        <Button
+                            asChild
+                            className="min-h-11 gap-2 bg-white px-4 text-[#103644] shadow-sm hover:bg-emerald-50"
+                        >
+                            <Link href={create()}>
+                                <Plus aria-hidden="true" /> Inscribir desde el
+                                panel
+                            </Link>
+                        </Button>
+                    </div>
                 </div>
             </header>
+            <Link
+                href={roster()}
+                className="flex min-h-14 flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-3 print:hidden"
+            >
+                <strong>Fichas y asistencia de hoy →</strong>
+                <span className="text-sm text-muted-foreground">
+                    Lista de espera · Grupos · Salud · Historial
+                </span>
+            </Link>
             <nav
                 aria-label="Secciones de Colonias"
                 className="grid grid-cols-3 gap-1 rounded-xl border bg-card p-1.5 shadow-xs sm:flex sm:flex-wrap print:hidden"
@@ -659,6 +762,13 @@ export default function ColonyAdmin({
                         setListStatus('');
                         setView('attendance');
                     }}
+                    peaks={Object.fromEntries(
+                        Object.keys(locations)
+                            .filter(
+                                (code) => season.venue_options?.[code]?.daily,
+                            )
+                            .map((code) => [code, peak(records, code, true)]),
+                    )}
                     capacities={{
                         EVITA: season.evita_capacity,
                         CAMPO: season.campo_capacity,
@@ -697,7 +807,7 @@ export default function ColonyAdmin({
                     )}
                     <div className="grid gap-4 rounded-xl border bg-card p-4 shadow-xs sm:p-5 print:hidden">
                         <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
-                            <Field label="Nombre o DNI">
+                            <Field label="Nombre, DNI, tutor o teléfono">
                                 <div className="relative">
                                     <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
                                     <Input
@@ -1107,7 +1217,15 @@ export default function ColonyAdmin({
                                                             event.target
                                                                 .value || null,
                                                     },
-                                                    { preserveScroll: true },
+                                                    {
+                                                        preserveScroll: true,
+                                                        onError: (errors) =>
+                                                            setListStatus(
+                                                                Object.values(
+                                                                    errors,
+                                                                )[0],
+                                                            ),
+                                                    },
                                                 )
                                             }
                                         >
@@ -1138,7 +1256,13 @@ export default function ColonyAdmin({
                                         Copiar
                                     </Button>
                                     <Button asChild size="sm" variant="outline">
-                                        <Link href={edit(row.id)}>Ficha</Link>
+                                        <Link
+                                            href={roster({
+                                                query: { ficha: row.id },
+                                            })}
+                                        >
+                                            Ver ficha
+                                        </Link>
                                     </Button>
                                 </div>
                             </article>

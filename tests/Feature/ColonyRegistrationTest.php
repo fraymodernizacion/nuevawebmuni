@@ -6,6 +6,7 @@ use App\Models\ColonySeason;
 use App\Models\Enrollment;
 use App\Models\User;
 use App\Services\ColonyFormDrafts;
+use App\Services\ColonyOperations;
 use App\Services\ProcedureCatalog;
 use App\Support\ColonyRegistrationData;
 use Illuminate\Support\Facades\DB;
@@ -712,6 +713,7 @@ test('the scanner permission can confirm only current attendance from an existin
     $this->postJson($lookup, ['qr' => $previous->attendanceQr()])->assertUnprocessable()->assertJsonValidationErrors('qr');
     $this->postJson($mark, ['qr' => $registration->attendanceQr().'X'])->assertUnprocessable()->assertJsonValidationErrors('qr');
     $this->postJson($lookup, $code)->assertExactJson([
+        'otherVenue' => false, 'scheduled' => ColonyOperations::scheduled($registration->assigned_days, '2027-01-20'), 'days' => ColonyRegistrationData::dayLabel($registration->assigned_days),
         'name' => $registration->data['child']['childName'],
         'location' => config('colonies.locations.EVITA'),
         'present' => false,
@@ -771,7 +773,7 @@ test('verified guardians can reopen current family receipts after the session an
         ->where('currentReceipts.0.location', 'Polideportivo Evita')
         ->where('currentReceipts.0.children', ['Participante de prueba', 'Segundo participante'])
         ->where('currentReceipts.0.days.0', 'Miércoles y viernes')
-        ->has('currentReceipts.0', 4));
+        ->has('currentReceipts.0', 5)->where('currentReceipts.0.participants.0.status', 'confirmed'));
 
     $this->post(route('colonies.store'), colonyApplication([['childDni' => '57333444', 'childName' => 'Tercer participante']]))
         ->assertSessionHasNoErrors();
@@ -823,4 +825,115 @@ test('season settings allocate siblings by child locality and enforce each capac
     $record = ColonyRegistration::where('location', 'CAMPO')->sole();
     $this->patch(route('admin.colonies.update', $record), colonyApplication([$family['children'][1]]))->assertSessionHasNoErrors();
     expect($record->refresh()->location)->toBe('CAMPO')->and($record->assigned_days)->toBe('LXV');
+});
+
+test('teachers see every current roster and scan either venue while coordination and medical access remain scoped', function () {
+    $this->travelTo(now()->parse('2027-01-20 12:00:00'));
+    ColonySeason::factory()->acceptingRegistrations()->create();
+    $evita = ColonyRegistration::factory()->create();
+    $campo = ColonyRegistration::factory()->create(['location' => 'CAMPO', 'assigned_days' => 'MAR-JUE', 'child_key' => ColonyRegistrationData::identityKey('57444444')]);
+    ColonyRegistration::factory()->create(['status' => 'waiting']);
+    $teacher = User::factory()->create(['role' => 'staff', 'module_permissions' => ['colonies_teacher' => true]]);
+    $venue = User::factory()->create(['role' => 'staff', 'module_permissions' => ['colonies_evita' => true]]);
+    $health = User::factory()->create(['role' => 'staff', 'module_permissions' => ['colonies_health' => true]]);
+    $roster = route('admin.colonies.roster');
+    $action = route('admin.colonies.operate', $campo);
+    $this->actingAs($teacher)->get($roster)->assertInertia(fn (Assert $page) => $page->component('colonies/operations', false)->has('rows', 2)->where('rows.1.venue', 'CAMPO')->missing('rows.0.notes')->missing('rows.0.phone')->where('scan', true)->has('events', 0));
+    $this->patch($action, ['action' => 'cancel', 'reason' => 'prueba'])->assertForbidden();
+    $this->postJson(route('admin.colonies.scanner.lookup'), ['qr' => '57444444', 'venue' => 'EVITA'])->assertOk()->assertJsonPath('scheduled', false)->assertJsonPath('otherVenue', true);
+    foreach ([$evita, $campo] as $r) {
+        $this->postJson(route('admin.colonies.scanner.store'), ['qr' => $r->attendanceQr()])->assertOk();
+    }
+    $this->actingAs($venue)->get($roster)->assertInertia(fn (Assert $page) => $page->has('rows', 2)->missing('venues.CAMPO')->missing('rows.0.notes'));
+    $this->patch($action, ['action' => 'cancel', 'reason' => 'prueba'])->assertForbidden();
+    $this->postJson(route('admin.colonies.scanner.store'), ['qr' => $campo->attendanceQr()])->assertUnprocessable();
+    $this->actingAs($health)->get($roster)->assertInertia(fn (Assert $page) => $page->has('rows', 2)->has('rows.0.notes')->has('rows.0.emergencyPhone')->where('scan', false));
+    $this->actingAs(User::factory()->create(['module_permissions' => ['colonies_management' => true]]))->patch($action, ['action' => 'move', 'venue' => 'EVITA', 'days' => 'LXV'])->assertSessionHasNoErrors();
+    $this->patch($action, ['action' => 'group', 'teacher' => $teacher->id, 'team' => 'Azul'])->assertSessionHasNoErrors();
+    expect($campo->refresh()->team)->toBe('Azul')->and($campo->location)->toBe('EVITA')->and($campo->teacher_id)->toBe($teacher->id);
+    $this->get($roster)->assertInertia(fn (Assert $page) => $page->has('events', 4)->where('events.0.action', 'Asignación de grupo')->where('rows.1.scheduled', true));
+});
+
+test('daily seats, overlapping days and queue order apply to changes and cancellations', function () {
+    $this->travelTo(now()->parse('2026-12-20 12:00:00'));
+    $season = ColonySeason::factory()->acceptingRegistrations()->create();
+    $settings = ['enabled' => true, 'registration_opens' => '2026-12-15', 'registration_closes' => '2027-01-10', 'starts_on' => '2027-01-20', 'ends_on' => '2027-02-15', 'evita_capacity' => 1, 'campo_capacity' => 1, 'venue_options' => ['EVITA' => ['daily' => true, 'hours' => '9 a 12'], 'CAMPO' => ['daily' => false]]];
+    $staff = User::factory()->create(['module_permissions' => ['colonies_management' => true]]);
+    $this->actingAs($staff)->patch(route('admin.colonies.settings'), $settings)->assertSessionHasNoErrors();
+    $this->post(route('colonies.store'), colonyApplication([[], ['childDni' => '57222333', 'childNeighborhood' => 'Piedra Blanca']]))->assertSessionHasNoErrors();
+    $this->post(route('colonies.store'), [...colonyApplication([['childDni' => '57222334'], ['childDni' => '57222335']]), 'acceptWaitlist' => true])->assertSessionHasNoErrors();
+    [$a,$b,$c,$d] = ColonyRegistration::orderBy('id')->get();
+    expect($c->status)->toBe('waiting')->and($d->status)->toBe('waiting');
+    $this->get(route('admin.colonies.index'))->assertInertia(fn (Assert $p) => $p->has('records', 2));
+    $this->patch(route('admin.colonies.assign', $b), ['days' => 'LXV'])->assertSessionHasErrors('action');
+    $this->patch(route('admin.colonies.operate', $c), ['action' => 'promote'])->assertSessionHasErrors('action');
+    $this->patch(route('admin.colonies.operate', $a), ['action' => 'cancel', 'reason' => 'Solicitud familiar'])->assertSessionHasNoErrors();
+    $this->post(route('colonies.store'), colonyApplication([['childDni' => '57222336']]))->assertSessionHasErrors('selectedLocation');
+    $this->patch(route('admin.colonies.operate', $d), ['action' => 'promote'])->assertSessionHasErrors('action');
+    $this->patch(route('admin.colonies.operate', $c), ['action' => 'promote'])->assertSessionHasNoErrors();
+    expect($c->refresh()->status)->toBe('confirmed')->and($a->refresh()->status)->toBe('cancelled');
+    $this->travelTo(now()->parse('2027-01-20 12:00:00'));
+    foreach ([$a, $d] as $inactive) {
+        $this->postJson(route('admin.colonies.scanner.store'), ['qr' => $inactive->attendanceQr()])->assertUnprocessable();
+    }
+});
+
+test('verified families download only their own confirmed credential and control emergency contact and withdrawal', function () {
+    config(['colonies.require_citizen_identity' => true]);
+    ColonySeason::factory()->acceptingRegistrations()->create();
+    $owner = User::factory()->create(['role' => 'citizen', 'dni' => '32111222']);
+    $other = User::factory()->create(['role' => 'citizen', 'dni' => '32111223']);
+    $record = ColonyRegistration::factory()->create(['guardian_key' => ColonyRegistrationData::identityKey($owner->dni)]);
+    $credential = route('colonies.credential', $record);
+    $family = route('colonies.family', $record);
+    $this->actingAs($other)->withSession(['citizen_identity' => ['user_id' => $other->id, 'dni' => $other->dni]])->get($credential)->assertForbidden();
+    $this->patch($family, ['action' => 'cancel', 'reason' => 'test'])->assertForbidden();
+    $this->actingAs($owner)->withSession(['citizen_identity' => ['user_id' => $owner->id, 'dni' => $owner->dni]])->get($credential)->assertOk()->assertDownload()->assertSee('image/svg+xml', false);
+    $this->patch($family, ['action' => 'contact', 'emergencyName' => 'Contacto nuevo', 'emergencyDni' => '32222333', 'emergencyRelation' => 'Tía', 'emergencyPhone' => '3834567890'])->assertSessionHasNoErrors();
+    expect($record->refresh()->data['family']['emergencyPhone'])->toBe('3834567890');
+    $this->patch($family, ['action' => 'cancel', 'reason' => 'Viaje'])->assertSessionHasNoErrors();
+    $this->get($credential)->assertNotFound();
+    expect($record->refresh()->status)->toBe('cancelled');
+    $admin = User::factory()->create(['module_permissions' => ['colonies_management' => true]]);
+    $this->actingAs($admin)->patch(route('admin.colonies.operate', $record), ['action' => 'restore'])->assertSessionHasNoErrors();
+    expect($record->refresh()->status)->toBe('confirmed');
+});
+
+test('administrators search the previous roster and renew one verified participant using current rules', function () {
+    $season = ColonySeason::factory()->acceptingRegistrations()->create();
+    $rules = $season->assignments();
+    $rules['San Antonio'] = ['location' => 'CAMPO', 'days' => 'LXV'];
+    $season->update(['locality_assignments' => $rules]);
+    $application = colonyApplication();
+    $previous = ColonyRegistration::factory()->create(['year' => 2026, 'child_key' => ColonyRegistrationData::identityKey('57123456'), 'guardian_key' => ColonyRegistrationData::identityKey('32111222'), 'data' => ['child' => [...$application['children'][0], 'childName' => 'José Núñez', 'isAllergic' => true, 'allergyDetails' => 'Reservado'], 'family' => ['guardianName' => 'María Silva', 'guardianDni' => '32111222', 'authImage' => true, 'authMedical' => true]]]);
+    ColonyRegistration::factory()->create(['year' => 2026, 'status' => 'cancelled', 'guardian_key' => $previous->guardian_key]);
+    $search = route('admin.colonies.search-previous');
+    $start = route('admin.colonies.renew', $previous->id);
+    $this->actingAs(User::factory()->create(['module_permissions' => ['colonies_teacher' => true]]));
+    $this->get(route('admin.colonies.renewals'))->assertForbidden();
+    $this->postJson($search, ['term' => 'Nunez'])->assertForbidden();
+    $this->get($start)->assertForbidden();
+
+    $this->actingAs(User::factory()->create(['module_permissions' => ['colonies_management' => true]]));
+    $this->get(route('admin.colonies.renewals'))->assertInertia(fn (Assert $page) => $page->component('colonies/renewals', false)->where('total', 1)->missing('records'));
+    $this->postJson($search, ['term' => '57'])->assertUnprocessable();
+    foreach (['NUNEZ Jose', 'maria', '57.123.456', '32111222'] as $term) {
+        $this->postJson($search, ['term' => $term])->assertOk()->assertJsonCount(1, 'matches')->assertJsonPath('matches.0.id', $previous->id)->assertJsonPath('matches.0.status', null)->assertDontSee('Reservado');
+    }
+    $this->get($start)->assertInertia(fn (Assert $page) => $page->component('colonies/staff-form', false)->where('record', null)->where('renewal.child.allergyDetails', 'Reservado')->where('enrollmentLocations.CAMPO.availability.San Antonio', 40)->missing('renewal.family.authMedical')->missing('renewal.family.authImage'));
+    $store = route('admin.colonies.store');
+    $this->post($store, [...colonyApplication([['childDni' => '57999000']]), 'renewalRegistration' => $previous->id])->assertSessionHasErrors('renewalRegistration');
+    $this->post($store, [...colonyApplication([[], ['childDni' => '57999000']]), 'renewalRegistration' => $previous->id])->assertSessionHasErrors('children');
+    $payload = [...$application, 'renewalRegistration' => $previous->id];
+    $this->post($store, $payload)->assertSessionHasNoErrors();
+    $current = ColonyRegistration::where('year', 2027)->sole();
+    expect($current->source)->toBe('renewal')->and($current->assigned_days)->toBe('LXV')->and($current->location)->toBe('CAMPO')
+        ->and($previous->fresh()->data['child']['childName'])->toBe('José Núñez');
+    $this->get($start)->assertRedirect(route('admin.colonies.roster', ['ficha' => $current->id]));
+    $this->get(route('admin.colonies.renew', $current->id))->assertNotFound();
+    $this->post($store, $payload)->assertSessionHasErrors('children.0.childDni');
+    foreach (['confirmed', 'waiting', 'cancelled'] as $status) {
+        $current->update(['status' => $status]);
+        $this->postJson($search, ['term' => 'Nunez'])->assertJsonPath('matches.0.status', $status)->assertJsonPath('matches.0.currentId', $current->id);
+    }
 });

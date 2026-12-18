@@ -8,11 +8,14 @@ use App\Models\ColonyAttendance;
 use App\Models\ColonyRegistration;
 use App\Models\ColonySeason;
 use App\Services\ColonyEnrollment;
+use App\Services\ColonyOperations as Ops;
+use App\Services\ColonyRenewalProfiles;
 use App\Support\ColonyRegistrationData;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -49,6 +52,10 @@ class ColonyController extends Controller
     {
         $localities = implode(',', config('colonies.localities'));
         $input = $request->validate([
+            'venue_options' => ['sometimes', 'array:EVITA,CAMPO', 'required_array_keys:EVITA,CAMPO'],
+            'venue_options.*' => ['required', 'array:daily,hours'],
+            'venue_options.*.daily' => ['required', 'boolean'],
+            'venue_options.*.hours' => ['nullable', 'string', 'max:50'],
             'enabled' => ['required', 'boolean'],
             'registration_opens' => ['required_if:enabled,true', 'nullable', 'date_format:Y-m-d', 'before_or_equal:starts_on'],
             'registration_closes' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:registration_opens', 'before_or_equal:ends_on'],
@@ -79,20 +86,71 @@ class ColonyController extends Controller
                     });
                 }
             }
-            foreach (['EVITA' => 'evita_capacity', 'CAMPO' => 'campo_capacity'] as $location => $field) {
-                if (isset($input[$field]) && $input[$field] < $season->capacity($location)) {
-                    $used = ColonyRegistration::query()->where('year', $season->year)->where('location', $location)->count();
-                    if ($input[$field] < $used) {
-                        throw ValidationException::withMessages([$field => "Ya hay $used participantes en esta sede."]);
+            $season->fill($input);
+            foreach (config('colonies.locations') as $code => $name) {
+                $field = strtolower($code).'_capacity';
+                $busy = max([0, ...array_values(Ops::usage($season, $code))]);
+                if ($busy > $season->capacity($code) && ($season->isDirty($field) || $season->isDirty('venue_options'))) {
+                    throw ValidationException::withMessages([$field => "Ya hay $busy participantes para ese cupo."]);
+                }
+            }
+            $changes = [];
+            foreach (['EVITA', 'CAMPO'] as $code) {
+                $field = strtolower($code).'_capacity';
+                if ($season->isDirty($field)) {
+                    $changes[] = config('colonies.locations')[$code].' · '.$season->getOriginal($field).' → '.$season->capacity($code).' cupos';
+                }
+                if ($season->isDirty('venue_options')) {
+                    $changes[] = config('colonies.locations')[$code].(($season->venue_options[$code]['daily'] ?? false) ? ' por día' : ' por temporada').' '.($season->venue_options[$code]['hours'] ?? '');
+                }
+            }
+            if ($season->isDirty('locality_assignments')) {
+                foreach ($season->assignments() as $name => $assignment) {
+                    if (($season->getOriginal('locality_assignments')[$name] ?? null) !== $assignment) {
+                        $changes[] = $name.' · '.config('colonies.locations')[$assignment['location']].' · '.ColonyRegistrationData::dayLabel($assignment['days']);
                     }
                 }
             }
-            $season->update($input);
+            $season->save();
+            Ops::log('Configuración de temporada', null, implode(' / ', $changes));
         }, attempts: 3);
 
         Inertia::flash('colonyStatus', 'Temporada actualizada.');
 
         return back();
+    }
+
+    public function renewals(ColonyRenewalProfiles $profiles): Response
+    {
+        Inertia::encryptHistory();
+
+        return Inertia::render('colonies/renewals', [
+            'year' => config('colonies.year'),
+            'previousYear' => config('colonies.previous_year'),
+            'total' => $profiles->previous()->count(),
+        ]);
+    }
+
+    public function searchPrevious(Request $request, ColonyRenewalProfiles $profiles): JsonResponse
+    {
+        $input = $request->validate(['term' => ['required', 'string', 'min:3', 'max:100', 'regex:/[\pL\d]/u']]);
+        $digits = ColonyRegistrationData::dni($input['term']);
+        if (ctype_digit($digits) && ! preg_match('/^\d{7,8}$/D', $digits)) {
+            throw ValidationException::withMessages(['term' => 'Ingresá el DNI completo, de 7 u 8 cifras.']);
+        }
+
+        return response()->json($profiles->search($input['term']));
+    }
+
+    public function renew(int $previous, ColonyRenewalProfiles $profiles): Response|RedirectResponse
+    {
+        $record = $profiles->previous()->findOrFail($previous);
+        $current = ColonyRegistration::query()->where('year', config('colonies.year'))->where('child_key', $record->child_key)->first();
+        if ($current) {
+            return to_route('admin.colonies.roster', ['ficha' => $current->id]);
+        }
+
+        return $this->form(renewal: ['id' => $record->id, 'year' => $record->year, ...$profiles->formData($record, staff: true)]);
     }
 
     public function create(): Response
@@ -109,7 +167,10 @@ class ColonyController extends Controller
 
     public function store(StoreColonyRegistrationRequest $request, ColonyEnrollment $enrollment): RedirectResponse
     {
-        $enrollment->save($request->validated(), staff: true);
+        $records = $enrollment->save($request->validated(), staff: true);
+        if ($request->filled('renewalRegistration')) {
+            return to_route('admin.colonies.roster', ['ficha' => $records[0]->id]);
+        }
         Inertia::flash('colonyStatus', 'Inscripción registrada.');
 
         return to_route('admin.colonies.index');
@@ -128,7 +189,7 @@ class ColonyController extends Controller
     {
         $this->ensureCurrent($colonyRegistration);
         $input = $request->validate(['days' => ['present', 'nullable', 'string', ColonyRegistrationData::DAY_RULE]]);
-        $colonyRegistration->update(['assigned_days' => $input['days']]);
+        Ops::change($colonyRegistration, fn (ColonyRegistration $r, ColonySeason $s) => Ops::place($r, $s, $r->location, $input['days']));
 
         return back();
     }
@@ -146,11 +207,16 @@ class ColonyController extends Controller
             throw ValidationException::withMessages(['date' => 'Elegí una fecha dentro de la temporada.']);
         }
 
-        if ($input['present']) {
-            $colonyRegistration->recordAttendanceOn($input['date'], $request->user()->id);
-        } else {
-            $colonyRegistration->attendances()->whereDate('attended_on', $input['date'])->delete();
-        }
+        Ops::change($colonyRegistration, function (ColonyRegistration $record, ColonySeason $current) use ($input, $request): void {
+            $this->ensureCurrent($record);
+            abort_unless($current->includesAttendanceDate($input['date']), 409);
+            if ($input['present']) {
+                $record->recordAttendanceOn($input['date'], $request->user()->id);
+            } else {
+                $record->attendances()->whereDate('attended_on', $input['date'])->delete();
+            }
+            Ops::log($input['present'] ? 'Presente' : 'Retiro de asistencia', $record, $input['date']);
+        });
 
         return back();
     }
@@ -205,6 +271,7 @@ class ColonyController extends Controller
     private function reportRows(Request $request): array
     {
         $filters = $request->validate([
+            'participant' => ['nullable', 'integer', 'min:1'],
             'q' => ['nullable', 'string', 'max:180'],
             'location' => ['nullable', Rule::in(array_keys(config('colonies.locations')))],
             'locality' => ['nullable', 'string', 'max:180'],
@@ -220,8 +287,9 @@ class ColonyController extends Controller
             $frequency = $filters['attendance_frequency'] ?? null;
             $visitCount = count($row['attendance']);
 
-            return ($query === '' || Str::contains(Str::lower(Str::ascii($row['name'])), Str::lower(Str::ascii($query)))
-                    || str_contains($row['dni'], ColonyRegistrationData::dni($query)))
+            return ($query === '' || Str::contains(Str::lower(Str::ascii($row['name'].' '.$row['guardian'].' '.$row['phone'])), Str::lower(Str::ascii($query)))
+                    || (ColonyRegistrationData::dni($query) !== '' && str_contains($row['dni'], ColonyRegistrationData::dni($query))))
+                && (! isset($filters['participant']) || $row['id'] === (int) $filters['participant'])
                 && (! isset($filters['location']) || $row['location'] === $filters['location'])
                 && (! isset($filters['locality']) || $row['locality'] === $filters['locality'])
                 && (! isset($filters['days']) || $row['days'] === $filters['days'])
@@ -239,7 +307,7 @@ class ColonyController extends Controller
         return [$filters, $records];
     }
 
-    private function form(?ColonyRegistration $record = null): Response
+    private function form(?ColonyRegistration $record = null, ?array $renewal = null): Response
     {
         Inertia::encryptHistory();
         $qr = $record ? $this->qrWriter()->writeString($record->attendanceQr()) : '';
@@ -254,6 +322,8 @@ class ColonyController extends Controller
             'locations' => config('colonies.locations'),
             'localities' => config('colonies.localities'),
             'emergencyRelationships' => ColonyRegistrationData::EMERGENCY_RELATIONSHIPS,
+            'renewal' => $renewal,
+            'enrollmentLocations' => $record ? null : Ops::enrollmentLocations(ColonySeason::current()),
             'attendanceHistory' => $record ? [
                 ['year' => $record->year, 'visits' => $this->attendanceHistory($record)],
                 ...($previous ? [['year' => $previous->year, 'visits' => $this->attendanceHistory($previous)]] : []),
@@ -281,6 +351,7 @@ class ColonyController extends Controller
             'campo_capacity' => $season->campo_capacity,
             'locality_assignments' => $season->assignments(),
             'weekdays' => ColonyRegistrationData::WEEKDAYS,
+            'venue_options' => $season->venue_options,
             'schedules' => collect(config('colonies.locations'))->keys()->mapWithKeys(fn (string $code): array => [$code => $season->schedules($code)]),
         ];
     }
@@ -288,7 +359,7 @@ class ColonyController extends Controller
     /** @return Collection<int, array<string, mixed>> */
     private function records(): Collection
     {
-        return ColonyRegistration::query()->where('year', config('colonies.year'))->with('attendances')->get()
+        return Ops::records()->with('attendances')->get()
             ->map(function (ColonyRegistration $record): array {
                 ['child' => $child, 'family' => $family] = $record->data;
                 $careNotes = collect(ColonyRegistrationData::HEALTH_FIELDS)->except('hasInsurance')
@@ -327,7 +398,7 @@ class ColonyController extends Controller
 
     private function ensureCurrent(ColonyRegistration $record): void
     {
-        abort_unless($record->year === config('colonies.year'), 404);
+        abort_unless($record->year === config('colonies.year') && $record->status === 'confirmed', 404);
     }
 
     private function qrWriter(): Writer

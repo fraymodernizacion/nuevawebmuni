@@ -31,8 +31,13 @@ class StoreColonyRegistrationRequest extends FormRequest
         $rules['guardianNeighborhood'][] = Rule::in($guardianLocality ? [...$localities, $guardianLocality] : $localities);
         $rules['children.*.childNeighborhood'][] = Rule::in($childLocality ? [...$localities, $childLocality] : $localities);
 
-        if ($this->routeIs('colonies.store')) {
+        if ($this->routeIs('admin.colonies.store') && $this->filled('renewalRegistration')) {
+            $rules['children'][] = 'size:1';
+        }
+        if ($this->routeIs('colonies.store', 'admin.colonies.store')) {
             $rules['renewalRegistration'] = ['sometimes', 'nullable', 'integer', 'min:1'];
+        }
+        if ($this->routeIs('colonies.store')) {
             $rules['guardianPhone'] = ['required', 'string', 'regex:/^[0-9]{7,15}$/D'];
             $rules['emergencyPhone'] = $rules['guardianPhone'];
             $rules['guardianLandline'] = ['nullable', 'string', 'regex:/^[0-9]{7,15}$/D'];
@@ -40,6 +45,8 @@ class StoreColonyRegistrationRequest extends FormRequest
             $rules['guardianAddressNumber'] = ['nullable', 'string', 'regex:/^[0-9]{1,10}$/D'];
             $rules['children.*.childAddressNumber'] = $rules['guardianAddressNumber'];
         }
+
+        $rules['acceptWaitlist'] = ['sometimes', 'boolean'];
 
         return $rules;
     }

@@ -7,6 +7,7 @@ use App\Models\ColonyRegistration;
 use App\Models\ColonySeason;
 use App\Services\ColonyEnrollment;
 use App\Services\ColonyFormDrafts;
+use App\Services\ColonyOperations as Ops;
 use App\Services\ColonyRenewalProfiles;
 use App\Services\MiCatamarca;
 use App\Services\ProcedureCatalog;
@@ -28,8 +29,7 @@ class ColonyRegistrationController extends Controller
         $season = ColonySeason::current();
         $procedure = $catalog->get('colonias');
         $open = $season->isOpen() && $procedure['status'] === 'published';
-        $counts = ColonyRegistration::query()->where('year', $season->year)
-            ->selectRaw('location, count(*) as total')->groupBy('location')->pluck('total', 'location');
+        $locations = Ops::enrollmentLocations($season);
         $canRenew = $open && ColonyRegistration::query()->where('year', config('colonies.previous_year'))->exists();
 
         $tutor = CitizenIdentity::verifiedTutor($request);
@@ -69,11 +69,7 @@ class ColonyRegistrationController extends Controller
                 'ends_on' => $season->ends_on?->toDateString(),
             ],
             'ageRange' => [config('colonies.age_min'), config('colonies.age_max')],
-            'locations' => collect(config()->array('colonies.locations'))->only(array_column($season->assignments(), 'location'))->map(fn (string $name, string $code) => [
-                'name' => $name,
-                'schedules' => $season->schedules($code),
-                'remaining' => max(0, $season->capacity($code) - ($counts[$code] ?? 0)),
-            ]),
+            'locations' => $locations,
             'localities' => config('colonies.localities'),
             'emergencyRelationships' => ColonyRegistrationData::EMERGENCY_RELATIONSHIPS,
             'canRenew' => $canRenew,
@@ -103,7 +99,7 @@ class ColonyRegistrationController extends Controller
             ->where('year', $year)
             ->where('guardian_key', ColonyRegistrationData::identityKey($dni))
             ->orderBy('id')
-            ->get(['reference', 'location', 'data', 'assigned_days'])
+            ->get()
             ->groupBy('reference')
             ->reverse()
             ->map(fn (Collection $family): array => $this->receipt($family))->values()->all();
@@ -111,10 +107,16 @@ class ColonyRegistrationController extends Controller
 
     private function receipt(Collection $family): array
     {
+        $season = ColonySeason::current();
         $multiple = $family->pluck('location')->unique()->count() > 1;
 
         return [
             'reference' => $family->first()->reference,
+            'participants' => $family->map(fn (ColonyRegistration $row): array => [
+                'id' => $row->id, 'status' => $row->status, 'position' => $row->status === 'waiting' ? Ops::position($row, $season) : null,
+                'hours' => $season->venue_options[$row->location]['hours'] ?? null,
+                'emergencyName' => $row->data['family']['emergencyName'] ?? '', 'emergencyPhone' => $row->data['family']['emergencyPhone'] ?? '',
+            ])->all(),
             'location' => $multiple ? 'Según participante' : config('colonies.locations')[$family->first()->location],
             'children' => $family->map(fn (ColonyRegistration $row): string => $row->data['child']['childName'] ?? 'Participante')->all(),
             'days' => $family->map(function (ColonyRegistration $row) use ($multiple): ?string {

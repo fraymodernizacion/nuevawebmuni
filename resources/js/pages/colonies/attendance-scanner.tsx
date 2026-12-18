@@ -1,21 +1,33 @@
-import { Head, useHttp } from '@inertiajs/react';
+import { Head, Link, useHttp } from '@inertiajs/react';
 import { ScanLine } from 'lucide-react';
 import { useRef, useState } from 'react';
 import AttendanceCamera from '@/components/colonies/attendance-camera';
 import { Field } from '@/components/colonies/registration-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { roster as rosterRoute } from '@/routes/admin/colonies';
 import { lookup, store } from '@/routes/admin/colonies/scanner';
 
-type Participant = { name: string; location: string; present: boolean };
+type Participant = {
+    name: string;
+    location: string;
+    present: boolean;
+    scheduled: boolean;
+    otherVenue: boolean;
+    days: string | null;
+};
 type Status = { text: string; error: boolean };
 
 export default function ColonyAttendanceScanner({
     date,
     available,
+    locations,
+    roster,
 }: {
     date: string;
     available: boolean;
+    locations: Record<string, string>;
+    roster: boolean;
 }) {
     const [camera, setCamera] = useState(false);
     const [manualCode, setManualCode] = useState('');
@@ -24,6 +36,9 @@ export default function ColonyAttendanceScanner({
         participant: Participant;
     } | null>(null);
     const [status, setStatus] = useState<Status | null>(null);
+    const [venue, setVenue] = useState(
+        Object.keys(locations).length === 1 ? Object.keys(locations)[0] : '',
+    );
     const lookupActive = useRef(false);
     const lookupRequest = useHttp<{ qr: string }, Participant>({ qr: '' });
     const attendance = useHttp<{ qr: string }, { message: string }>({ qr: '' });
@@ -45,7 +60,7 @@ export default function ColonyAttendanceScanner({
 
         lookupActive.current = true;
         setStatus(null);
-        lookupRequest.transform(() => ({ qr: code }));
+        lookupRequest.transform(() => ({ qr: code, venue }));
         void lookupRequest
             .post(lookup.url(), {
                 onSuccess: (participant) => {
@@ -76,7 +91,7 @@ export default function ColonyAttendanceScanner({
 
         const { code, participant } = selected;
         setStatus(null);
-        attendance.transform(() => ({ qr: code }));
+        attendance.transform(() => ({ qr: code, venue }));
         void attendance
             .post(store.url(), {
                 onSuccess: ({ message }) => {
@@ -109,7 +124,33 @@ export default function ColonyAttendanceScanner({
                     Colonias de Verano ·{' '}
                     <time dateTime={date}>{displayDate}</time>
                 </p>
+                {roster && (
+                    <Link
+                        className="font-semibold underline"
+                        href={rosterRoute()}
+                    >
+                        Ver fichas de participantes
+                    </Link>
+                )}
             </header>
+            <label className="grid gap-1 font-semibold">
+                Puesto de ingreso
+                <select
+                    disabled={!!selected || lookupRequest.processing}
+                    className="h-11 rounded-lg border bg-background px-3"
+                    value={venue}
+                    onChange={(e) => setVenue(e.target.value)}
+                >
+                    {Object.keys(locations).length > 1 && (
+                        <option value="">Ambas sedes</option>
+                    )}
+                    {Object.entries(locations).map(([code, name]) => (
+                        <option key={code} value={code}>
+                            {name}
+                        </option>
+                    ))}
+                </select>
+            </label>
             {available ? (
                 <>
                     <div className="grid gap-4 rounded-xl border bg-card p-4">
@@ -140,7 +181,7 @@ export default function ColonyAttendanceScanner({
                                 }}
                             >
                                 <div className="min-w-40 flex-1">
-                                    <Field label="Código QR de la credencial">
+                                    <Field label="DNI sin puntos o código QR">
                                         <Input
                                             value={manualCode}
                                             onChange={(event) =>
@@ -172,13 +213,31 @@ export default function ColonyAttendanceScanner({
                                 {selected.participant.name}
                             </h2>
                             <p className="text-sm">
-                                {selected.participant.location}
+                                {selected.participant.location} ·{' '}
+                                {selected.participant.days ?? 'Sin jornada'}
                             </p>
-                            <p className="text-sm font-semibold">
-                                {selected.participant.present
-                                    ? 'Ya registró asistencia hoy'
-                                    : 'Asistencia pendiente'}
-                            </p>
+                            {selected.participant.otherVenue && (
+                                <strong className="rounded-lg bg-red-100 p-3 text-red-900">
+                                    Corresponde a otra sede
+                                </strong>
+                            )}
+                            {!selected.participant.scheduled && (
+                                <strong className="rounded-lg bg-amber-100 p-3 text-amber-900">
+                                    Hoy no le corresponde asistir
+                                </strong>
+                            )}
+                            {selected.participant.present ? (
+                                <strong className="rounded-lg bg-blue-100 p-3 text-blue-900">
+                                    Ya registró asistencia hoy
+                                </strong>
+                            ) : (
+                                selected.participant.scheduled &&
+                                !selected.participant.otherVenue && (
+                                    <strong className="rounded-lg bg-emerald-100 p-3 text-emerald-900">
+                                        Habilitado para hoy
+                                    </strong>
+                                )
+                            )}
                             <div className="mt-1 flex flex-wrap gap-2">
                                 {!selected.participant.present && (
                                     <Button
@@ -187,7 +246,10 @@ export default function ColonyAttendanceScanner({
                                         disabled={attendance.processing}
                                         onClick={confirmAttendance}
                                     >
-                                        Confirmar asistencia
+                                        {selected.participant.otherVenue ||
+                                        !selected.participant.scheduled
+                                            ? 'Registrar de todos modos'
+                                            : 'Confirmar asistencia'}
                                     </Button>
                                 )}
                                 <Button
