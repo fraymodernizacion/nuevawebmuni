@@ -71,7 +71,6 @@ type Props = {
         id: number;
         family: FamilyProfile;
         child: ChildProfile;
-        location: string;
     } | null;
     savedNewDraft: SavedColonyDraft | null;
     savedRenewalDraft: SavedColonyDraft | null;
@@ -493,7 +492,7 @@ export default function ColonyPublic({
                                 </h1>
                                 <p className="mt-6 max-w-md text-lg leading-relaxed text-white/85">
                                     Juegos, deportes y actividades acuáticas en
-                                    el Polideportivo Evita para chicos y chicas
+                                    las sedes municipales para chicos y chicas
                                     de Fray Mamerto Esquiú.
                                 </p>
                             </div>
@@ -723,8 +722,10 @@ export default function ColonyPublic({
                                                 De {ageRange[0]} a {ageRange[1]}{' '}
                                                 años cumplidos al inicio. Cada
                                                 responsable puede inscribir
-                                                hasta tres participantes en el
-                                                Polideportivo Evita.
+                                                hasta tres participantes. La
+                                                sede y los días se asignan según
+                                                la localidad de cada
+                                                participante.
                                             </p>
                                         </div>
                                     </div>
@@ -979,7 +980,7 @@ export default function ColonyPublic({
                             )}
                             <div className="grid gap-4">
                                 <h2 className="text-2xl font-bold tracking-tight">
-                                    Sede de la colonia
+                                    Sedes y días por localidad
                                 </h2>
                                 {Object.entries(locations).map(
                                     ([code, location]) => (
@@ -1006,6 +1007,21 @@ export default function ColonyPublic({
                                                     </span>
                                                 )}
                                             </div>
+                                            <dl className="grid gap-2 px-4 pb-4 text-sm">
+                                                {Object.entries(
+                                                    location.schedules,
+                                                ).map(([name, days]) => (
+                                                    <div
+                                                        key={name}
+                                                        className="flex flex-wrap justify-between gap-x-2 border-t pt-2"
+                                                    >
+                                                        <dt className="font-semibold">
+                                                            {name}
+                                                        </dt>
+                                                        <dd>{days}</dd>
+                                                    </div>
+                                                ))}
+                                            </dl>
                                         </article>
                                     ),
                                 )}

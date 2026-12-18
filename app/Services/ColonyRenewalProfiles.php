@@ -41,7 +41,7 @@ class ColonyRenewalProfiles
             ->first();
     }
 
-    /** @return array{family: array<string, mixed>, child: array<string, mixed>, location: string} */
+    /** @return array{family: array<string, mixed>, child: array<string, mixed>} */
     public function formData(ColonyRegistration $record, bool $staff, bool $verifiedTutor = false): array
     {
         $canReviewFullProfile = $staff || $verifiedTutor;
@@ -61,7 +61,6 @@ class ColonyRenewalProfiles
         return [
             'family' => Arr::only($record->data['family'] ?? [], $familyFields),
             'child' => Arr::only($record->data['child'] ?? [], $childFields),
-            'location' => ColonyRegistrationData::VENUE,
         ];
     }
 }

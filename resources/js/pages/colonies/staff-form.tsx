@@ -1,5 +1,3 @@
-import { ProcedureAnswers } from '@/components/procedure-fields';
-import type { ProcedureSubmission } from '@/components/procedure-fields';
 import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import AttendanceHistory from '@/components/colonies/attendance-history';
@@ -8,6 +6,8 @@ import CredentialCard from '@/components/colonies/credential-card';
 import RegistrationForm from '@/components/colonies/registration-form';
 import type { Child, Family } from '@/components/colonies/registration-form';
 import Heading from '@/components/heading';
+import type { ProcedureSubmission } from '@/components/procedure-fields';
+import { ProcedureAnswers } from '@/components/procedure-fields';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/admin/colonies';
 
@@ -16,6 +16,7 @@ type RecordData = {
     reference: string;
     location: string;
     days: string | null;
+    dayLabel: string | null;
     age: number;
     qr: string;
     data: {
@@ -33,7 +34,11 @@ export default function StaffForm({
     attendanceHistory,
     record,
 }: {
-    season: { year: number; starts_on: string | null };
+    season: {
+        schedules: Record<string, Record<string, string>>;
+        year: number;
+        starts_on: string | null;
+    };
     locations: Record<string, string>;
     localities: string[];
     emergencyRelationships: string[];
@@ -116,12 +121,13 @@ export default function StaffForm({
                         locations={Object.fromEntries(
                             Object.entries(locations).map(([code, name]) => [
                                 code,
-                                { name },
+                                { name, schedules: season.schedules[code] },
                             ]),
                         )}
                         localities={localities}
                         emergencyRelationships={emergencyRelationships}
-                        selectedLocation={record?.location}
+                        existingLocation={record?.location}
+                        existingDays={record?.dayLabel}
                         family={family}
                         childrenProfiles={child ? [child] : undefined}
                         recordId={record?.id}
@@ -145,6 +151,7 @@ export default function StaffForm({
                                 age: record.age,
                                 location: record.location,
                                 days: record.days,
+                                dayLabel: record.dayLabel,
                                 blood_type: child.bloodType,
                                 transport: child.usesLineaFray,
                                 special: [

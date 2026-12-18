@@ -106,21 +106,17 @@ function AgeRoster({
                               [6, 8],
                               [9, 11],
                           ];
-                const schedules =
-                    code === 'EVITA' ? [...Object.keys(days), null] : [null];
+                const schedules = [...Object.keys(days), null];
 
                 return (
                     <div key={code} className="grid gap-3">
                         <h3 className="font-bold">{name}</h3>
                         {schedules.map((schedule) => {
-                            const scheduled =
-                                code === 'EVITA'
-                                    ? venue.filter((row) =>
-                                          schedule === null
-                                              ? !days[row.days ?? '']
-                                              : row.days === schedule,
-                                      )
-                                    : venue;
+                            const scheduled = venue.filter((row) =>
+                                schedule === null
+                                    ? !days[row.days ?? '']
+                                    : row.days === schedule,
+                            );
 
                             if (!scheduled.length) {
                                 return null;
@@ -149,12 +145,10 @@ function AgeRoster({
                                     key={schedule ?? 'other'}
                                     className="grid gap-3 rounded-md border p-3"
                                 >
-                                    {code === 'EVITA' && (
-                                        <h4 className="font-semibold">
-                                            {days[schedule ?? ''] ??
-                                                'Sin jornada asignada'}
-                                        </h4>
-                                    )}
+                                    <h4 className="font-semibold">
+                                        {days[schedule ?? ''] ??
+                                            'Sin jornada asignada'}
+                                    </h4>
                                     {groups
                                         .filter(
                                             (item) =>

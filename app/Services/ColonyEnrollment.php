@@ -25,12 +25,32 @@ class ColonyEnrollment
                 throw ValidationException::withMessages(['selectedLocation' => 'Primero configurá la fecha de inicio de la colonia.']);
             }
 
-            $location = $input['selectedLocation'];
+            $rules = $season->assignments();
             $children = $input['children'];
             $records = ColonyRegistration::query()->where('year', $season->year);
 
-            if (! $staff && (clone $records)->where('location', $location)->count() + count($children) > $season->capacity($location)) {
-                throw ValidationException::withMessages(['selectedLocation' => 'La sede elegida no tiene cupo suficiente.']);
+            $assignments = [];
+            $required = [];
+            foreach ($children as $index => $child) {
+                $locality = $child['childNeighborhood'];
+                if ($existing && ($existing->data['child']['childNeighborhood'] ?? null) === $locality) {
+                    $assignments[$index] = ['location' => $existing->location, 'days' => $existing->assigned_days];
+
+                    continue;
+                }
+                if (! isset($rules[$locality])) {
+                    throw ValidationException::withMessages(["children.$index.childNeighborhood" => 'La localidad no tiene sede asignada.']);
+                }
+                $assignments[$index] = $rules[$locality];
+                $location = $rules[$locality]['location'];
+                if ($existing?->location !== $location) {
+                    $required[$location] = ($required[$location] ?? 0) + 1;
+                }
+            }
+            foreach ($required as $location => $quantity) {
+                if ((clone $records)->where('location', $location)->count() + $quantity > $season->capacity($location)) {
+                    throw ValidationException::withMessages(['selectedLocation' => config('colonies.locations')[$location].' no tiene cupo suficiente.']);
+                }
             }
 
             $reference = $existing?->reference ?? $this->availableReference($season->year);
@@ -73,14 +93,12 @@ class ColonyEnrollment
                 $registration = $existing ?? new ColonyRegistration;
                 $registration->fill([
                     'year' => $season->year,
-                    'location' => $location,
+                    'location' => $assignments[$index]['location'],
                     'child_key' => $childKey,
                     'guardian_key' => $guardianKey,
                     'reference' => $reference,
                     'age' => $age,
-                    'assigned_days' => $existing && $existing->location === $location
-                        ? $existing->assigned_days
-                        : ColonyRegistrationData::assignedDays($child['childNeighborhood'], $location),
+                    'assigned_days' => $assignments[$index]['days'],
                     'source' => $existing?->source ?? $source,
                     'data' => [
                         'child' => $child,

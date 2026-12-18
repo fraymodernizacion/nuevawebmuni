@@ -8,7 +8,18 @@ use Illuminate\Validation\Rule;
 
 class ColonyRegistrationData
 {
-    public const VENUE = 'EVITA';
+    public const WEEKDAYS = ['L' => 'Lunes', 'M' => 'Martes', 'X' => 'Miércoles', 'J' => 'Jueves', 'V' => 'Viernes', 'S' => 'Sábado', 'D' => 'Domingo'];
+
+    public const DAY_RULE = 'regex:/^(?:MAR-JUE|MIE-VIE|(?=.)L?M?X?J?V?S?D?)$/D';
+
+    public static function dayLabel(?string $code): ?string
+    {
+        if (! $code) {
+            return null;
+        }
+
+        return self::DAYS[$code] ?? collect(self::WEEKDAYS)->only(str_split($code))->join(', ', ' y ');
+    }
 
     public const HEALTH_FIELDS = [
         'hasChronicDisease' => 'chronicDiseaseDetails',
@@ -56,7 +67,6 @@ class ColonyRegistrationData
     public static function rules(int $maxChildren = 3): array
     {
         $rules = [
-            'selectedLocation' => ['required', Rule::in([self::VENUE])],
             'children' => ['required', 'array', 'list', 'min:1', 'max:'.$maxChildren],
             'guardianDni' => ['required', 'digits_between:7,8'],
             'emergencyRelation' => ['required', Rule::in(self::EMERGENCY_RELATIONSHIPS)],

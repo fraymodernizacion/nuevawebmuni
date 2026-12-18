@@ -33,11 +33,13 @@ class ColonyController extends Controller
         Inertia::encryptHistory();
 
         $records = $this->records();
+        $season = $this->season();
+        $schedules = $records->pluck('days')->merge(array_column($season['locality_assignments'], 'days'))->filter()->unique();
 
         return Inertia::render('colonies/admin', [
-            'season' => $this->season(),
-            'locations' => Arr::only(config('colonies.locations'), [ColonyRegistrationData::VENUE, ...$records->pluck('location')->unique()->all()]),
-            'days' => ColonyRegistrationData::DAYS,
+            'season' => $season,
+            'locations' => config('colonies.locations'),
+            'days' => ColonyRegistrationData::DAYS + $schedules->mapWithKeys(fn (string $code): array => [$code => ColonyRegistrationData::dayLabel($code)])->all(),
             'today' => Carbon::today(config('colonies.timezone'))->toDateString(),
             'records' => $records,
         ]);
@@ -45,12 +47,18 @@ class ColonyController extends Controller
 
     public function settings(Request $request): RedirectResponse
     {
+        $localities = implode(',', config('colonies.localities'));
         $input = $request->validate([
             'enabled' => ['required', 'boolean'],
             'registration_opens' => ['required_if:enabled,true', 'nullable', 'date_format:Y-m-d', 'before_or_equal:starts_on'],
             'registration_closes' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:registration_opens', 'before_or_equal:ends_on'],
             'starts_on' => ['required_if:enabled,true', 'nullable', 'date_format:Y-m-d'],
             'ends_on' => ['required_if:enabled,true', 'nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
+            'campo_capacity' => ['sometimes', 'integer', 'min:0', 'max:10000'],
+            'locality_assignments' => ['sometimes', "array:$localities", "required_array_keys:$localities"],
+            'locality_assignments.*' => ['required', 'array:location,days'],
+            'locality_assignments.*.location' => ['required', Rule::in(array_keys(config('colonies.locations')))],
+            'locality_assignments.*.days' => ['required', 'string', ColonyRegistrationData::DAY_RULE],
             'evita_capacity' => ['required', 'integer', 'min:0', 'max:10000'],
         ]);
 
@@ -71,7 +79,15 @@ class ColonyController extends Controller
                     });
                 }
             }
-            $season->update([...$input, 'campo_capacity' => 0]);
+            foreach (['EVITA' => 'evita_capacity', 'CAMPO' => 'campo_capacity'] as $location => $field) {
+                if (isset($input[$field]) && $input[$field] < $season->capacity($location)) {
+                    $used = ColonyRegistration::query()->where('year', $season->year)->where('location', $location)->count();
+                    if ($input[$field] < $used) {
+                        throw ValidationException::withMessages([$field => "Ya hay $used participantes en esta sede."]);
+                    }
+                }
+            }
+            $season->update($input);
         }, attempts: 3);
 
         Inertia::flash('colonyStatus', 'Temporada actualizada.');
@@ -111,7 +127,7 @@ class ColonyController extends Controller
     public function assign(Request $request, ColonyRegistration $colonyRegistration): RedirectResponse
     {
         $this->ensureCurrent($colonyRegistration);
-        $input = $request->validate(['days' => ['present', 'nullable', Rule::in(array_keys(ColonyRegistrationData::DAYS))]]);
+        $input = $request->validate(['days' => ['present', 'nullable', 'string', ColonyRegistrationData::DAY_RULE]]);
         $colonyRegistration->update(['assigned_days' => $input['days']]);
 
         return back();
@@ -154,7 +170,7 @@ class ColonyController extends Controller
             fputcsv($stream, $headers, ',', '"', '');
             foreach ($records as $row) {
                 $location = config('colonies.locations')[$row['location']];
-                $day = ColonyRegistrationData::DAYS[$row['days']] ?? '';
+                $day = ColonyRegistrationData::dayLabel($row['days']) ?? '';
                 $values = match (true) {
                     isset($filters['date']) => [$row['name'], $row['dni'], $location, $filters['date'], $row['attendanceTimes'][$filters['date']] ?? ''],
                     isset($filters['attendance_frequency']) => [$row['name'], $row['dni'], $location, $day, count($row['attendance'])],
@@ -176,9 +192,9 @@ class ColonyController extends Controller
 
         return Inertia::render('colonies/credentials', [
             'year' => config('colonies.year'),
-            'locations' => Arr::only(config('colonies.locations'), [ColonyRegistrationData::VENUE, ...$rows->pluck('location')->unique()->all()]),
+            'locations' => config('colonies.locations'),
             'records' => $rows->map(fn (array $row): array => [
-                ...Arr::only($row, ['id', 'name', 'dni', 'age', 'location', 'days', 'blood_type', 'transport', 'guardian', 'phone', 'emergency', 'emergencyPhone']),
+                ...Arr::only($row, ['id', 'name', 'dni', 'age', 'location', 'days', 'dayLabel', 'blood_type', 'transport', 'guardian', 'phone', 'emergency', 'emergencyPhone']),
                 'special' => $row['medical'] !== [],
                 'qr' => 'data:image/svg+xml;base64,'.base64_encode($writer->writeString($row['qr'])),
             ])->values(),
@@ -192,7 +208,7 @@ class ColonyController extends Controller
             'q' => ['nullable', 'string', 'max:180'],
             'location' => ['nullable', Rule::in(array_keys(config('colonies.locations')))],
             'locality' => ['nullable', 'string', 'max:180'],
-            'days' => ['nullable', Rule::in(array_keys(ColonyRegistrationData::DAYS))],
+            'days' => ['nullable', 'string', ColonyRegistrationData::DAY_RULE],
             'age' => ['nullable', 'integer', 'between:0,99'],
             'transport' => ['nullable', Rule::in(['yes', 'no'])],
             'view' => ['nullable', Rule::in(['medical', 'transport'])],
@@ -235,7 +251,7 @@ class ColonyController extends Controller
 
         return Inertia::render('colonies/staff-form', [
             'season' => $this->season(),
-            'locations' => $record ? config('colonies.locations') : Arr::only(config('colonies.locations'), [ColonyRegistrationData::VENUE]),
+            'locations' => config('colonies.locations'),
             'localities' => config('colonies.localities'),
             'emergencyRelationships' => ColonyRegistrationData::EMERGENCY_RELATIONSHIPS,
             'attendanceHistory' => $record ? [
@@ -244,7 +260,7 @@ class ColonyController extends Controller
             ] : [],
             'record' => $record ? [
                 'id' => $record->id, 'age' => $record->age, 'reference' => $record->reference,
-                'location' => $record->location, 'days' => $record->assigned_days, 'data' => $record->data,
+                'location' => $record->location, 'days' => $record->assigned_days, 'dayLabel' => ColonyRegistrationData::dayLabel($record->assigned_days), 'data' => $record->data,
                 'qr' => 'data:image/svg+xml;base64,'.base64_encode($qr),
             ] : null,
         ]);
@@ -262,6 +278,10 @@ class ColonyController extends Controller
             'starts_on' => $season->starts_on?->toDateString(),
             'ends_on' => $season->ends_on?->toDateString(),
             'evita_capacity' => $season->evita_capacity,
+            'campo_capacity' => $season->campo_capacity,
+            'locality_assignments' => $season->assignments(),
+            'weekdays' => ColonyRegistrationData::WEEKDAYS,
+            'schedules' => collect(config('colonies.locations'))->keys()->mapWithKeys(fn (string $code): array => [$code => $season->schedules($code)]),
         ];
     }
 
@@ -278,7 +298,7 @@ class ColonyController extends Controller
                 $medical = $careNotes->map(fn (string $note): string => $note === '' ? 'Detalle no informado' : $note)->values()->all();
 
                 return [
-                    'id' => $record->id, 'qr' => $record->attendanceQr(), 'location' => $record->location, 'days' => $record->assigned_days,
+                    'id' => $record->id, 'qr' => $record->attendanceQr(), 'location' => $record->location, 'days' => $record->assigned_days, 'dayLabel' => ColonyRegistrationData::dayLabel($record->assigned_days),
                     'renewal' => $record->source === 'renewal',
                     'name' => $child['childName'], 'dni' => $child['childDni'], 'age' => $record->age, 'locality' => $child['childNeighborhood'],
                     'transport' => (bool) $child['usesLineaFray'], 'medical' => $medical, 'careNotes' => (object) $careNotes->all(),

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Concerns\UsesColonyDatabase;
+use App\Support\ColonyRegistrationData;
 use Carbon\CarbonInterface;
 use Database\Factories\ColonySeasonFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -22,7 +23,7 @@ class ColonySeason extends Model
 
     use UsesColonyDatabase;
 
-    protected $fillable = ['year', 'enabled', 'registration_opens', 'registration_closes', 'starts_on', 'ends_on', 'evita_capacity', 'campo_capacity'];
+    protected $fillable = ['year', 'enabled', 'registration_opens', 'registration_closes', 'starts_on', 'ends_on', 'evita_capacity', 'campo_capacity', 'locality_assignments'];
 
     protected $attributes = ['enabled' => false, 'evita_capacity' => 0, 'campo_capacity' => 0];
 
@@ -37,6 +38,7 @@ class ColonySeason extends Model
             'ends_on' => 'date',
             'evita_capacity' => 'integer',
             'campo_capacity' => 'integer',
+            'locality_assignments' => 'array',
         ];
     }
 
@@ -53,6 +55,24 @@ class ColonySeason extends Model
             && $this->registration_opens
             && $today >= $this->registration_opens->toDateString()
             && ($this->registration_closes === null || $today <= $this->registration_closes->toDateString());
+    }
+
+    /** @return array<string, array{location:string,days:string}> */
+    public function assignments(): array
+    {
+        $rules = $this->locality_assignments ?? [];
+        foreach (config('colonies.localities') as $locality) {
+            $rules[$locality] ??= ['location' => 'EVITA', 'days' => ColonyRegistrationData::assignedDays($locality, 'EVITA')];
+        }
+
+        return $rules;
+    }
+
+    /** @return array<string,string> */
+    public function schedules(string $location): array
+    {
+        return collect($this->assignments())->where('location', $location)
+            ->map(fn (array $rule): ?string => ColonyRegistrationData::dayLabel($rule['days']))->all();
     }
 
     public function capacity(string $location): int

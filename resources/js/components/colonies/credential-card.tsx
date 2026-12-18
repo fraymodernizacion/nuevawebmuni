@@ -7,6 +7,7 @@ type CredentialCardProps = {
         age: number;
         location: string;
         days: string | null;
+        dayLabel?: string | null;
         blood_type: string;
         transport: boolean;
         special: boolean;
@@ -50,7 +51,10 @@ export default function CredentialCard({
             ? { label: 'Miércoles y viernes', color: 'bg-blue-800' }
             : record.days === 'MAR-JUE'
               ? { label: 'Martes y jueves', color: 'bg-emerald-800' }
-              : { label: 'Sin jornada asignada', color: 'bg-slate-700' };
+              : {
+                    label: record.dayLabel ?? 'Sin jornada asignada',
+                    color: 'bg-slate-700',
+                };
     const color = campo ? 'bg-orange-800' : jornada.color;
 
     return (
