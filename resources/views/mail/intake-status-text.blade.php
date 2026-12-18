@@ -6,11 +6,7 @@ Mesa de Entrada Virtual
 Número de trámite {{ $publicCode }}
 Estado registrado {{ $statusLabel }}
 
-@if ($needsDocumentation)
-Entrá al seguimiento para ver qué documentación te pidieron y adjuntarla.
-@else
-Consultá las respuestas, el historial y los documentos disponibles.
-@endif
+{!! $editableBody !!}
 
 Ver mi trámite
 {{ $trackingUrl }}

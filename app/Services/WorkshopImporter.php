@@ -115,16 +115,18 @@ class WorkshopImporter
                 if (! $record) {
                     $record = new WorkshopRegistration;
                     $record->legacy_key = $legacy;
+                    $record->season = WorkshopRegistration::IMPORTED_SEASON;
                     $record->participant_key = $key;
                     $record->reference = (string) Str::uuid();
                     $record->created_at = $time;
                     $record->data = [...$profile,
+                        'workshop_name' => $workshop->name,
                         'responsible' => ['name' => trim($row['N'] ?? '') ?: $profile['name'], 'dni' => $this->number($row['O'] ?? '') ?: $dni],
                         'image_consent' => ($row['AA'] ?? '') === 'SI',
                         'declaration' => ($row['AB'] ?? '') === 'SI',
                         'original' => $row,
                     ];
-                    $workshop->registrations()->save($record);
+                    $workshop->history()->save($record);
                     $stats['inscripciones nuevas']++;
                 }
                 $registrations[$row['B']][$dni] = $record->id;

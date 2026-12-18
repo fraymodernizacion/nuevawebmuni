@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\InventoryLabelController;
 use App\Http\Controllers\Admin\InventoryQrMovementController;
 use App\Http\Controllers\Admin\MunicipalAreaController;
+use App\Http\Controllers\Admin\MunicipalMailController;
 use App\Http\Controllers\Admin\NewsController;
 use App\Http\Controllers\Admin\OfficialBulletinController;
 use App\Http\Controllers\Admin\ProcedureController;
@@ -240,6 +241,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('cuadrilla/recorridos/{workRoute}/finalizar', [CrewWorkController::class, 'finish'])->name('crew.work.routes.finish');
     Route::get('cuadrilla/reclamos/{complaint}', [CrewWorkController::class, 'show'])->name('crew.work.show');
 });
+
+Route::prefix('admin/correos/{module}')->name('admin.mail.')->middleware(['auth', 'verified', 'cache.headers:private;no_store', 'inertia.encrypt'])
+    ->whereIn('module', ['escuela', 'colonias', 'talleres', 'mesa'])->group(function (): void {
+        Route::get('/', [MunicipalMailController::class, 'index'])->name('index');
+        Route::patch('{key}', [MunicipalMailController::class, 'update'])->name('update');
+    });
 
 require __DIR__.'/colonies.php';
 require __DIR__.'/education.php';

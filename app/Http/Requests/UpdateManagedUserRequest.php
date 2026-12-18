@@ -2,11 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Enrollment;
 use App\Models\User;
 use App\Support\UserModules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class UpdateManagedUserRequest extends FormRequest
@@ -22,9 +22,8 @@ class UpdateManagedUserRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'username' => Str::lower((string) $this->input('username')),
-            'dni' => $this->digitsOnly((string) $this->input('dni')),
-            'active' => $this->boolean('active'),
+            'dni' => $this->normalizedDni(),
+            'active' => $this->boolean('active', true),
             'module_permissions' => UserModules::normalize((array) $this->input('module_permissions', [])),
         ]);
     }
@@ -41,12 +40,11 @@ class UpdateManagedUserRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'max:255'],
-            'username' => ['required', 'string', 'max:60', 'regex:/^[a-z0-9._-]+$/', Rule::unique(User::class)->ignore($managedUserId)],
-            'dni' => ['nullable', 'digits_between:7,9', Rule::unique(User::class)->ignore($managedUserId)],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)->ignore($managedUserId)],
-            'password' => ['nullable', 'string', 'min:8'],
-            'role' => ['required', Rule::in(['superadmin', 'staff', 'admin', 'operator', 'crew', 'intake_department', 'warehouse_manager', 'colony_instructor'])],
+            'dni' => [filled($managedUser?->dni) ? 'required' : 'nullable', 'digits_between:7,8', Rule::unique(User::class)->ignore($managedUserId)],
+            'role' => ['required', Rule::in($this->allowedRoles())],
             'active' => ['boolean'],
+            'education_levels' => ['sometimes', 'nullable', 'array', 'list', 'min:1'],
+            'education_levels.*' => ['required', 'string', 'distinct', Rule::in(array_keys(Enrollment::GRADES))],
             'module_permissions' => ['array'],
             'module_permissions.*' => ['boolean'],
             'primary_crew_id' => ['nullable', Rule::exists('crews', 'id')],
@@ -54,10 +52,24 @@ class UpdateManagedUserRequest extends FormRequest
         ];
     }
 
-    private function digitsOnly(string $value): ?string
+    /** @return list<string> */
+    private function allowedRoles(): array
     {
-        $digits = preg_replace('/\D+/', '', $value) ?? '';
+        $roles = ['staff', 'admin', 'operator', 'crew', 'intake_department', 'warehouse_manager', 'colony_instructor'];
 
-        return $digits === '' ? null : $digits;
+        return $this->user()->isSuperAdmin() ? [...$roles, 'superadmin'] : $roles;
+    }
+
+    private function normalizedDni(): mixed
+    {
+        $dni = $this->input('dni');
+
+        if (! is_string($dni)) {
+            return $dni;
+        }
+
+        $normalized = preg_replace('/[.\s-]+/u', '', $dni);
+
+        return $normalized === '' ? null : $normalized;
     }
 }

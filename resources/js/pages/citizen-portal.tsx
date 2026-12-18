@@ -139,6 +139,7 @@ export default function CitizenPortal({
     providerConfigured,
     signedIn,
     citizenName,
+    workshopHistory = [],
     signInError,
     directory,
     procedures,
@@ -147,6 +148,13 @@ export default function CitizenPortal({
     providerConfigured: boolean;
     signedIn: boolean;
     citizenName: string | null;
+    workshopHistory?: {
+        id: number;
+        year: number;
+        participant: string;
+        workshop: string;
+        status: string;
+    }[];
     signInError: string | null;
     directory: Directory;
     procedures: Procedure[];
@@ -247,6 +255,46 @@ export default function CitizenPortal({
                         Cerrá tu sesión actual para ingresar como vecino con Mi
                         Catamarca.
                     </p>
+                )}
+                {citizenName && (
+                    <details className="rounded-2xl border border-pine/15 bg-white p-5">
+                        <summary className="cursor-pointer text-lg font-bold">
+                            Mis inscripciones a talleres
+                        </summary>
+                        <div className="mt-4 grid gap-3">
+                            {workshopHistory.length ? (
+                                <ul className="divide-y divide-pine/10">
+                                    {workshopHistory.map((item) => (
+                                        <li
+                                            key={item.id}
+                                            className="grid gap-1 py-3 sm:grid-cols-[1fr_auto]"
+                                        >
+                                            <div>
+                                                <strong>{item.workshop}</strong>
+                                                <p className="text-sm">
+                                                    {item.participant}
+                                                </p>
+                                            </div>
+                                            <span className="text-sm">
+                                                {item.year} · {item.status}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <p>
+                                    Todavía no hay inscripciones vinculadas a tu
+                                    cuenta.
+                                </p>
+                            )}
+                            <Link
+                                className="w-fit text-sm font-semibold underline"
+                                href={workshops()}
+                            >
+                                Ver catálogo y credenciales vigentes
+                            </Link>
+                        </div>
+                    </details>
                 )}
                 {modules.account_search && (
                     <CitizenSearch

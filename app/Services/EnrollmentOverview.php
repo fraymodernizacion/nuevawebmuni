@@ -16,11 +16,12 @@ final class EnrollmentOverview
     private const array EMPTY_COUNTS = ['total' => 0, 'preRegistered' => 0, 'pending' => 0, 'payments' => 0, 'review' => 0];
 
     /**
+     * @param  list<string>|null  $allowedLevels
      * @return array{totals: Counts, levels: array<string, array{totals: Counts, courses: list<Course>}>, capacities: list<Capacity>}
      */
-    public function forCycle(int $cycle): array
+    public function forCycle(int $cycle, ?array $allowedLevels = null): array
     {
-        $groups = Enrollment::query()->where('cycle', $cycle)
+        $groups = Enrollment::query()->where('cycle', $cycle)->withinLevels($allowedLevels)
             ->groupBy('level', 'grade', 'modality')->select('level', 'grade', 'modality')
             ->selectRaw('COUNT(*) AS entries, COUNT(modality_chosen_at) AS confirmed')
             ->selectRaw('SUM(CASE WHEN submitted_at IS NOT NULL THEN 1 ELSE 0 END) AS sent')
@@ -54,6 +55,9 @@ final class EnrollmentOverview
 
         $levels = [];
         foreach (Enrollment::GRADES as $level => $grades) {
+            if ($allowedLevels !== null && ! in_array($level, $allowedLevels, true)) {
+                continue;
+            }
             $levelTotals = self::EMPTY_COUNTS;
             $rows = [];
             foreach ($grades as $grade) {
@@ -67,6 +71,10 @@ final class EnrollmentOverview
                 ];
             }
             $levels[$level] = ['totals' => $levelTotals, 'courses' => $rows];
+        }
+
+        if ($allowedLevels !== null && ! in_array('secundario', $allowedLevels, true)) {
+            return ['totals' => $totals, 'levels' => $levels, 'capacities' => []];
         }
 
         $reserved = DB::table('modality_quotas')->where('cycle', $cycle)->pluck('reserved', 'modality');

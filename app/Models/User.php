@@ -31,7 +31,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'username', 'dni', 'email', 'password', 'role', 'module_permissions', 'active', 'primary_crew_id', 'intake_department_id'])]
+#[Fillable(['name', 'username', 'dni', 'email', 'password', 'role', 'module_permissions', 'education_levels', 'active', 'primary_crew_id', 'intake_department_id'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -58,7 +58,7 @@ class User extends Authenticatable
      */
     public function isMunicipalStaff(): bool
     {
-        return $this->role !== 'citizen' || array_filter($this->module_permissions ?? []) !== [];
+        return $this->role !== 'citizen';
     }
 
     public function canManageComplaints(): bool
@@ -131,9 +131,26 @@ class User extends Authenticatable
         return $this->hasAnyModulePermission(['inventory_management']) || in_array($this->role, ['admin', 'warehouse_manager'], true);
     }
 
+    /** @return list<string>|null */
+    public function educationLevelScope(): ?array
+    {
+        if ($this->isSuperAdmin() || $this->education_levels === null) {
+            return null;
+        }
+
+        return array_values(array_intersect(array_keys(Enrollment::GRADES), $this->education_levels));
+    }
+
+    public function canManageEducationLevel(?string $level): bool
+    {
+        $scope = $this->educationLevelScope();
+
+        return $this->can('manage-education') && ($scope === null || in_array($level, $scope, true));
+    }
+
     public function canManageUsers(): bool
     {
-        return $this->hasAnyModulePermission(['user_management']);
+        return $this->active && $this->isMunicipalStaff() && $this->hasAnyModulePermission(['user_management']);
     }
 
     public function isSuperAdmin(): bool
@@ -172,6 +189,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'module_permissions' => 'array',
+            'education_levels' => 'array',
             'active' => 'boolean',
         ];
     }

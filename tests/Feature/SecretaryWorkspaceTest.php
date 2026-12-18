@@ -145,3 +145,61 @@ it('shares the municipal navigation when opening the school office from the admi
 
     $this->actingAs($this->tutor)->get(route('education.secretary.index'))->assertForbidden();
 });
+
+it('applies the education level restriction to the roster, counts, history, Excel and direct records', function () {
+    $primary = Enrollment::factory()->create(['level' => 'primario', 'grade' => 3, 'student_name' => 'Alumno Visible']);
+    $unassigned = Enrollment::factory()->create(['level' => null, 'grade' => null, 'student_name' => 'Alumno Sin Nivel']);
+    $this->entry->forceFill(['level' => 'secundario', 'grade' => 2, 'student_name' => 'Alumno Restringido'])->save();
+    foreach ([$primary, $this->entry, $unassigned] as $entry) {
+        $this->post(route('education.secretary.note', $entry), ['note' => 'Prueba de historial'])->assertSessionHasNoErrors();
+    }
+    $this->staff->update(['education_levels' => ['primario']]);
+    $index = route('education.secretary.index', ['history' => 1]);
+    $this->get($index)->assertInertia(fn (Assert $page) => $page
+        ->where('enrollments.total', 1)->where('enrollments.data.0.studentName', 'Alumno Visible')
+        ->where('overview.totals.total', 1)->missing('overview.levels.secundario')->has('overview.capacities', 0)
+        ->where('restrictedLevels', true)->has('grades', 1)->where('history.total', 1));
+    $this->get(route('education.secretary.index', ['q' => 'Restringido']))->assertInertia(fn (Assert $page) => $page->where('enrollments.total', 0));
+    $this->get(route('education.secretary.index', ['level' => 'secundario', 'export' => 1]))->assertForbidden();
+    $this->get(route('education.secretary.print-course', ['level' => 'secundario', 'grade' => 2]))->assertForbidden();
+    $this->get(route('education.secretary.print-course', ['level' => 'primario', 'grade' => 3]))->assertInertia(fn (Assert $page) => $page->has('entries', 1));
+    $this->getJson(route('education.secretary.check-dni', ['dni' => $this->entry->student_dni]))->assertExactJson(['exists' => false]);
+    $this->get(route('education.secretary.print-student', $primary))->assertOk();
+    $this->get(route('education.secretary.print-student', $unassigned))->assertForbidden();
+    $this->get(route('education.secretary.print-student', $this->entry))->assertForbidden();
+    $this->get(route('education.enrollment.preview-document', ['enrollment' => $this->entry, 'kind' => 'debt']))->assertForbidden();
+    $this->get(route('education.enrollment.download', ['enrollment' => $this->entry, 'kind' => 'debt']))->assertForbidden();
+    $this->post(route('education.secretary.note', $this->entry), ['note' => 'Bloqueado'])->assertForbidden();
+    $this->post(route('education.secretary.review-payment', $this->entry))->assertForbidden();
+    $this->post(route('education.secretary.review-document', ['enrollment' => $this->entry, 'kind' => 'debt']))->assertForbidden();
+    $this->post(route('education.secretary.assign', $unassigned), ['level' => 'primario', 'grade' => 3])->assertForbidden();
+    $this->get(route('admin.mail.index', 'escuela'))->assertForbidden();
+    $this->patch(route('education.secretary.update', $primary), [
+        'version' => $primary->editVersion(), 'confirmed' => '1', 'student_dni' => $primary->student_dni, 'guardian_dni' => $primary->guardian_dni,
+        'level' => 'secundario', 'grade' => 2, 'contact' => ['student' => ['name' => 'Alumno Visible']],
+    ])->assertForbidden();
+
+    $content = $this->get(route('education.secretary.index', ['export' => 1]))->assertDownload('padron-2027.xlsx')->streamedContent();
+    $file = tmpfile();
+    fwrite($file, $content);
+    $zip = new ZipArchive;
+    expect($zip->open(stream_get_meta_data($file)['uri']))->toBeTrue();
+    expect($zip->getFromName('xl/worksheets/sheet1.xml'))->toContain('Alumno Visible')->not->toContain('Alumno Restringido', 'Alumno Sin Nivel');
+    $zip->close();
+    fclose($file);
+
+    $this->staff->update(['education_levels' => null]);
+    $this->get($index)->assertInertia(fn (Assert $page) => $page->where('enrollments.total', 3)->where('restrictedLevels', false)->where('history.total', 3));
+});
+
+it('prevents staff from creating a presencial enrollment outside their levels', function () {
+    $this->travelTo(now()->parse('2026-12-19'));
+    $this->staff->update(['education_levels' => ['primario', 'inicial']]);
+    $payload = [
+        'student_name' => 'Estudiante Nuevo', 'student_dni' => '98123456', 'guardian_dni' => '32123456', 'guardian_phone' => '3834445555',
+        'level' => 'secundario', 'grade' => 2, 'debt' => UploadedFile::fake()->create('constancia.pdf', 50, 'application/pdf'),
+    ];
+    $this->post(route('education.secretary.store'), $payload)->assertForbidden();
+    $this->post(route('education.secretary.store'), [...$payload, 'level' => 'inicial', 'grade' => 4])->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('enrollments', ['student_dni' => '98123456', 'level' => 'inicial']);
+});

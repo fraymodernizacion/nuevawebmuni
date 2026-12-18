@@ -6,6 +6,7 @@ use App\Models\Enrollment;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 final class EnrollmentEditor
@@ -16,6 +17,7 @@ final class EnrollmentEditor
         try {
             DB::transaction(function () use ($entry, $input): void {
                 $record = Enrollment::query()->lockForUpdate()->findOrFail($entry->id);
+                Gate::authorize('manage', $record);
                 if ($record->editVersion() !== $input['version']) {
                     throw ValidationException::withMessages(['version' => 'La ficha cambió. Actualizá la página antes de editar.']);
                 }

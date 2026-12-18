@@ -73,7 +73,7 @@ export function CourseOverview({ overview }: { overview: Overview }) {
     const defaultLevel =
         Object.entries(overview.levels).find(
             ([, level]) => level.totals.total > 0,
-        )?.[0] ?? 'inicial';
+        )?.[0] ?? Object.keys(overview.levels)[0];
 
     return (
         <section className="mb-6 grid gap-4" aria-labelledby="school-overview">
@@ -118,34 +118,39 @@ export function CourseOverview({ overview }: { overview: Overview }) {
                 ))}
             </dl>
 
-            <section className="panel" aria-labelledby="capacity">
-                <h3 id="capacity" className="text-lg font-bold">
-                    Cupos de modalidad · 1.º de secundaria
-                </h3>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                    {overview.capacities.map(
-                        ({ code, label, reserved, available, limit }) => (
-                            <div className="rounded-lg bg-paper p-3" key={code}>
-                                <div className="flex flex-wrap justify-between gap-2 text-sm">
-                                    <p className="font-bold">{label}</p>
-                                    <p className="tabular-nums">
-                                        {reserved} de {limit} reservados
+            {!!overview.capacities.length && (
+                <section className="panel" aria-labelledby="capacity">
+                    <h3 id="capacity" className="text-lg font-bold">
+                        Cupos de modalidad · 1.º de secundaria
+                    </h3>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                        {overview.capacities.map(
+                            ({ code, label, reserved, available, limit }) => (
+                                <div
+                                    className="rounded-lg bg-paper p-3"
+                                    key={code}
+                                >
+                                    <div className="flex flex-wrap justify-between gap-2 text-sm">
+                                        <p className="font-bold">{label}</p>
+                                        <p className="tabular-nums">
+                                            {reserved} de {limit} reservados
+                                        </p>
+                                    </div>
+                                    <progress
+                                        aria-label={`Cupos reservados de ${label}`}
+                                        value={reserved}
+                                        max={limit}
+                                        className="mt-2 h-2 w-full accent-leaf"
+                                    />
+                                    <p className="text-sm font-semibold text-leaf">
+                                        {available} disponibles
                                     </p>
                                 </div>
-                                <progress
-                                    aria-label={`Cupos reservados de ${label}`}
-                                    value={reserved}
-                                    max={limit}
-                                    className="mt-2 h-2 w-full accent-leaf"
-                                />
-                                <p className="text-sm font-semibold text-leaf">
-                                    {available} disponibles
-                                </p>
-                            </div>
-                        ),
-                    )}
-                </div>
-            </section>
+                            ),
+                        )}
+                    </div>
+                </section>
+            )}
 
             <div className="grid gap-3">
                 {Object.entries(overview.levels).map(

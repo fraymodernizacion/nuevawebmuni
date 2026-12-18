@@ -27,7 +27,7 @@ class WorkshopEnrollment
                 throw ValidationException::withMessages(['workshop' => 'Revisá los talleres seleccionados.']);
             }
             foreach ($workshops as $workshop) {
-                if (! $workshop->open || $workshop->forced_full || ($workshop->capacity !== null && $workshop->registrations()->count() >= $workshop->capacity)) {
+                if (! $workshop->visible || ! $workshop->open || $workshop->forced_full || ($workshop->capacity !== null && $workshop->registrations()->count() >= $workshop->capacity)) {
                     throw ValidationException::withMessages(['workshop' => $workshop->name.' ya no tiene vacantes. Revisá tu selección.']);
                 }
                 if ($age < $workshop->min_age || $age > ($workshop->max_age ?? 120)) {
@@ -38,11 +38,17 @@ class WorkshopEnrollment
                 }
                 $workshop->registrations()->create([
                     'user_id' => $identity['id'],
+                    'season' => WorkshopRegistration::CURRENT_SEASON,
                     'reference' => (string) Str::uuid(),
                     'participant_key' => $key,
-                    'data' => [...$data, 'responsible' => $identity],
+                    'data' => [...$data, 'workshop_name' => $workshop->name, 'responsible' => $identity],
                 ]);
             }
+            app(MunicipalMail::class)->queue('talleres.recibida', $data['email'] ?? null, [
+                'participante' => $data['name'],
+                'temporada' => (string) WorkshopRegistration::CURRENT_SEASON,
+                'talleres' => $workshops->map(fn (Workshop $workshop): string => implode(' · ', [$workshop->name, $workshop->venue, $workshop->schedule]))->implode("\n"),
+            ]);
         }, 3);
     }
 }

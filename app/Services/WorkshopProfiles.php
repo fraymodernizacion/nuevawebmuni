@@ -6,11 +6,49 @@ use App\Models\ColonyRegistration;
 use App\Models\WorkshopProfile;
 use App\Models\WorkshopRegistration;
 use App\Support\ColonyRegistrationData;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 class WorkshopProfiles
 {
+    /** @param array{id:int,dni:string,name:string} $identity
+     * @return Collection<int, WorkshopRegistration> */
+    public function registrations(array $identity): Collection
+    {
+        $legacyKeys = WorkshopProfile::query()
+            ->where('owner_key', WorkshopRegistration::participantKey($identity['dni']))
+            ->whereIn('source', ['talleres_2026', 'colonias_2026'])
+            ->get()
+            ->filter(fn (WorkshopProfile $profile): bool => ($profile->participant_key === $profile->owner_key) === (WorkshopProfile::age($profile->data['birth']) >= 18))
+            ->pluck('participant_key');
+
+        return WorkshopRegistration::query()
+            ->where(function (Builder $query) use ($identity, $legacyKeys): void {
+                $query->where('user_id', $identity['id'])->orWhere(function (Builder $legacy) use ($legacyKeys): void {
+                    $legacy->whereNotNull('legacy_key')->whereIn('participant_key', $legacyKeys);
+                });
+            })
+            ->with('workshop')
+            ->orderByDesc('season')
+            ->latest('id')
+            ->get();
+    }
+
+    /** @param array{id:int,dni:string,name:string} $identity
+     * @return list<array{id:int,year:int,participant:string,workshop:string,status:string}> */
+    public function history(array $identity): array
+    {
+        return $this->registrations($identity)->map(fn (WorkshopRegistration $record): array => [
+            'id' => $record->id,
+            'year' => $record->season,
+            'participant' => $record->data['name'],
+            'workshop' => $record->data['workshop_name'] ?? $record->workshop->name,
+            'status' => $record->participant_key === null ? 'Baja' : ($record->season === WorkshopRegistration::CURRENT_SEASON ? 'Inscripto' : 'Temporada anterior'),
+        ])->all();
+    }
+
     private const FIELDS = ['name', 'dni', 'birth', 'address', 'phone', 'email', 'relationship', 'emergency', 'emergency_phone', 'emergency_relationship', 'medical', 'blood_type', 'insurance'];
 
     /** @return list<array<string,mixed>> */

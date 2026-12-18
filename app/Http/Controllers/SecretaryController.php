@@ -13,12 +13,14 @@ use App\Services\EnrollmentEditor;
 use App\Services\EnrollmentExport;
 use App\Services\EnrollmentHistory;
 use App\Services\EnrollmentOverview;
+use App\Services\MunicipalMail;
 use App\Services\ProcedureCatalog;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -43,6 +45,7 @@ class SecretaryController extends Controller
             'export' => ['nullable', 'boolean'],
             'history' => ['nullable', 'boolean'],
         ]);
+        $allowedLevels = $request->user()->educationLevelScope();
         $dni = $input['dni'] ?? null;
         $search = $input['q'] ?? null;
         $status = $input['status'] ?? null;
@@ -50,6 +53,7 @@ class SecretaryController extends Controller
         $division = $input['division'] ?? null;
         $modality = $input['modality'] ?? null;
         $level = $input['level'] ?? null;
+        abort_if($level !== null && ! $request->user()->canManageEducationLevel($level), 403);
         $grade = isset($input['grade']) ? (int) $input['grade'] : null;
         $hidePlacement = $level === 'secundario' && $grade === 1 && ! Enrollment::query()
             ->where('cycle', EducationCalendar::CYCLE)->where('level', $level)->where('grade', $grade)
@@ -62,7 +66,7 @@ class SecretaryController extends Controller
         $preOpen = $calendar->preEnrollmentOpen();
         $paymentOpen = $calendar->paymentOpen();
 
-        $roster = Enrollment::query()->where('cycle', EducationCalendar::CYCLE)
+        $roster = Enrollment::query()->where('cycle', EducationCalendar::CYCLE)->withinLevels($allowedLevels)
             ->when($dni, fn ($query) => $query->where('student_dni', $dni))
             ->when($search !== null, fn ($query) => $query->matchingRosterSearch($search))
             ->when($level !== null, fn ($query) => $query->where('level', $level))
@@ -138,16 +142,17 @@ class SecretaryController extends Controller
 
         return Inertia::render('education/secretary', [
             'enrollments' => $enrollments,
-            'grades' => Enrollment::GRADES,
+            'grades' => $allowedLevels === null ? Enrollment::GRADES : array_intersect_key(Enrollment::GRADES, array_flip($allowedLevels)),
+            'restrictedLevels' => $allowedLevels !== null,
             'modalities' => Enrollment::MODALITIES,
             'preOpen' => $preOpen,
             'paymentOpen' => $paymentOpen,
             'procedureForm' => $preOpen ? $catalog->get('escuela')['form'] : null,
-            'overview' => $overview->forCycle(EducationCalendar::CYCLE),
+            'overview' => $overview->forCycle(EducationCalendar::CYCLE, $allowedLevels),
             'queues' => $queues,
             'history' => $history,
             'hidePlacement' => $hidePlacement,
-            'divisions' => Enrollment::query()->withVisiblePlacement()->where('cycle', EducationCalendar::CYCLE)
+            'divisions' => Enrollment::query()->withVisiblePlacement()->where('cycle', EducationCalendar::CYCLE)->withinLevels($allowedLevels)
                 ->when($level, fn ($query) => $query->where('level', $level))
                 ->when($grade, fn ($query) => $query->where('grade', $grade))
                 ->whereNotNull('division')->where('division', '!=', '')->distinct()->orderBy('division')->pluck('division'),
@@ -163,7 +168,7 @@ class SecretaryController extends Controller
     {
         $input = $request->validate(['dni' => ['required', 'digits_between:7,8']]);
 
-        return response()->json(['exists' => Enrollment::query()->where('cycle', EducationCalendar::CYCLE)->where('student_dni', $input['dni'])->exists()]);
+        return response()->json(['exists' => Enrollment::query()->where('cycle', EducationCalendar::CYCLE)->withinLevels($request->user()->educationLevelScope())->where('student_dni', $input['dni'])->exists()]);
     }
 
     public function printCourse(Request $request): Response
@@ -174,6 +179,7 @@ class SecretaryController extends Controller
             'grade' => ['required', 'integer', Rule::in(is_string($level) ? (Enrollment::GRADES[$level] ?? []) : [])],
         ]);
 
+        abort_unless($request->user()->canManageEducationLevel($input['level']), 403);
         $division = $request->validate(['division' => ['nullable', 'string', 'max:12']])['division'] ?? null;
 
         return Inertia::render('education/print', [
@@ -221,6 +227,7 @@ class SecretaryController extends Controller
     {
         abort_unless($calendar->preEnrollmentOpen(), 403);
         $input = $request->validated();
+        abort_unless($request->user()->canManageEducationLevel($input['level']), 403);
         $documents->create([
             ...$input,
             'portal_form' => $catalog->submission('escuela', $request, requirePublished: false),
@@ -238,6 +245,7 @@ class SecretaryController extends Controller
             'grade' => ['required', 'integer', Rule::in(is_string($level) ? (Enrollment::GRADES[$level] ?? []) : [])],
             'modality' => ['nullable', Rule::in(array_keys(Enrollment::MODALITIES))],
         ]);
+        abort_unless($request->user()->canManageEducationLevel($input['level']), 403);
         $continuingSecondary = $input['level'] === 'secundario' && (int) $input['grade'] > 1;
         if ($continuingSecondary && empty($input['modality'])) {
             throw ValidationException::withMessages(['modality' => 'Indicá la modalidad que cursó el alumno.']);
@@ -245,6 +253,7 @@ class SecretaryController extends Controller
 
         DB::transaction(function () use ($enrollment, $input, $continuingSecondary): void {
             $record = Enrollment::query()->lockForUpdate()->findOrFail($enrollment->id);
+            Gate::authorize('manage', $record);
             if (! $record->hasAcademicReview()) {
                 throw ValidationException::withMessages(['grade' => 'La ficha ya tiene una asignación válida.']);
             }
@@ -260,6 +269,7 @@ class SecretaryController extends Controller
                 'modality' => $continuingSecondary ? $input['modality'] : null,
             ])->save();
             EnrollmentHistory::record($record, 'Asignación académica', ['changes' => collect($before)->map(fn ($value, $key) => [$value, $record->{$key}])->all()]);
+            app(MunicipalMail::class)->school('asignacion', $record);
         }, attempts: 3);
 
         return back()->with('notice', 'Asignación académica actualizada.');
@@ -267,7 +277,9 @@ class SecretaryController extends Controller
 
     public function update(UpdateEnrollmentRequest $request, Enrollment $enrollment, EnrollmentEditor $editor): RedirectResponse
     {
-        $editor->update($enrollment, $request->validated());
+        $input = $request->validated();
+        abort_unless($request->user()->canManageEducationLevel($input['level'] ?? null), 403);
+        $editor->update($enrollment, $input);
 
         return back()->with('notice', 'Ficha actualizada.');
     }
@@ -276,7 +288,11 @@ class SecretaryController extends Controller
     {
         abort_unless($enrollment->cycle === EducationCalendar::CYCLE, 404);
         $input = $request->validate(['note' => ['required', 'string', 'max:1500']]);
-        EnrollmentHistory::record($enrollment, 'Nota interna', ['reason' => $input['note']]);
+        DB::transaction(function () use ($enrollment, $input): void {
+            $record = Enrollment::query()->lockForUpdate()->findOrFail($enrollment->id);
+            Gate::authorize('manage', $record);
+            EnrollmentHistory::record($record, 'Nota interna', ['reason' => $input['note']]);
+        }, attempts: 3);
 
         return back()->with('notice', 'Nota interna guardada.');
     }

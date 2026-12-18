@@ -135,6 +135,10 @@ class ColonyEnrollment
                 $registrations[] = $registration;
             }
 
+            if ($existing === null) {
+                app(MunicipalMail::class)->colonies($registrations);
+            }
+
             return $registrations;
         }, attempts: 3);
     }

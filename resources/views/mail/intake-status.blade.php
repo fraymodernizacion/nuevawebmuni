@@ -11,7 +11,7 @@
 <p style="margin:0 0 22px;font-size:22px;font-weight:bold;color:#123d67;overflow-wrap:anywhere;">{{ $publicCode }}</p>
 <p style="margin:0 0 6px;font-size:14px;color:#495466;">Estado registrado en esta actualización</p>
 <p style="margin:0 0 22px;font-size:18px;font-weight:bold;color:#123d67;">{{ $statusLabel }}</p>
-<p style="font-size:16px;line-height:1.65;">{{ $needsDocumentation ? 'Entrá al seguimiento para ver qué documentación te pidieron y adjuntarla.' : 'Entrá al seguimiento para consultar la respuesta del municipio, el historial y los documentos que estén disponibles.' }}</p>
+<p style="font-size:16px;line-height:1.65;">{!! nl2br(e($editableBody)) !!}</p>
 <table role="presentation" style="border-collapse:collapse;margin:24px 0;"><tr><td style="background-color:#123d67;border-radius:8px;"><a href="{{ $trackingUrl }}" style="display:inline-block;padding:16px 24px;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;">Ver mi trámite</a></td></tr></table>
 <p style="font-size:14px;line-height:1.6;color:#495466;">Este enlace abre tu trámite directamente y tiene una vigencia de siete días. Compartilo solo con personas autorizadas a consultar tu solicitud.</p>
 <p style="font-size:14px;line-height:1.6;color:#495466;">También podés <a href="{{ route('intake.public.track') }}" style="color:#123d67;">consultar desde el portal</a> con el número de trámite y tu DNI sin puntos.</p>

@@ -17,7 +17,6 @@ use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -35,17 +34,9 @@ class WorkshopRegistrationController extends Controller
     {
         $procedure = $catalog->get('talleres');
         $identity = CitizenIdentity::verifiedTutor($request);
-        $legacyKeys = $identity ? $this->importedParticipants($identity['dni']) : collect();
-        $records = $identity ? WorkshopRegistration::query()
-            ->where(function (Builder $query) use ($identity, $legacyKeys): void {
-                $query->where('user_id', $identity['id'])->orWhere(function (Builder $legacy) use ($legacyKeys): void {
-                    $legacy->whereNotNull('legacy_key')->whereIn('participant_key', $legacyKeys);
-                });
-            })
+        $records = $identity ? $this->profiles->registrations($identity)
+            ->where('season', WorkshopRegistration::CURRENT_SEASON)
             ->whereNotNull('participant_key')
-            ->with('workshop')
-            ->latest('id')
-            ->get()
             ->map(fn (WorkshopRegistration $record): array => [
                 'participant' => $record->participant_key,
                 'name' => $record->data['name'],
@@ -69,7 +60,7 @@ class WorkshopRegistrationController extends Controller
         }
 
         return Inertia::render('workshops/public', [
-            'workshops' => $procedure['status'] === 'draft' ? [] : Workshop::query()->withCount('registrations')->orderBy('name')->get(),
+            'workshops' => $procedure['status'] === 'draft' ? [] : Workshop::query()->where('visible', true)->withCount('registrations')->orderBy('name')->get(),
             'published' => $procedure['status'] === 'published',
             'procedureForm' => $procedure['form'],
             'identity' => $identity,
@@ -181,16 +172,5 @@ class WorkshopRegistrationController extends Controller
         });
 
         return to_route('workshops.index');
-    }
-
-    /** @return Collection<int,string> */
-    private function importedParticipants(string $dni): Collection
-    {
-        return WorkshopProfile::query()
-            ->where('owner_key', WorkshopRegistration::participantKey($dni))
-            ->whereIn('source', ['talleres_2026', 'colonias_2026'])
-            ->get()
-            ->filter(fn (WorkshopProfile $profile): bool => ($profile->participant_key === $profile->owner_key) === (WorkshopProfile::age($profile->data['birth']) >= 18))
-            ->pluck('participant_key');
     }
 }
