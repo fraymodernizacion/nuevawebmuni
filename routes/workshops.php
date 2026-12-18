@@ -22,7 +22,9 @@ Route::prefix('talleres')->name('workshops.')->middleware(['cache.headers:privat
 
 Route::prefix('admin/talleres')->name('admin.workshops.')->middleware(['auth', 'verified', 'can:manage-workshops', 'cache.headers:private;no_store', 'inertia.encrypt'])->group(function (): void {
     Route::get('{workshop?}', [WorkshopController::class, 'index'])->name('index');
+    Route::post('participante', [WorkshopController::class, 'participant'])->middleware('throttle:40,1')->name('participant');
     Route::post('/', [WorkshopController::class, 'store'])->name('store');
+    Route::patch('{workshop}/visibilidad', [WorkshopController::class, 'visibility'])->name('visibility');
     Route::patch('{workshop}', [WorkshopController::class, 'update'])->name('update');
     Route::patch('inscripciones/{registration}/baja', [WorkshopController::class, 'cancel'])->name('cancel');
     Route::post('{workshop}/asistencia', [WorkshopController::class, 'attendance'])->middleware('throttle:120,1,workshop-attendance')->name('attendance');

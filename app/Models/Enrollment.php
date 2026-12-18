@@ -69,6 +69,15 @@ class Enrollment extends Model
         return 'reference';
     }
 
+    /** @param Builder<self> $query
+     * @param list<string>|null $levels */
+    public function scopeWithinLevels(Builder $query, ?array $levels): void
+    {
+        if ($levels !== null) {
+            $query->whereIn('level', $levels);
+        }
+    }
+
     /** @param Builder<self> $query */
     public function scopeForGuardian(Builder $query, string $dni): void
     {

@@ -42,6 +42,7 @@ class SaveWorkshopRequest extends FormRequest
             'capacity' => ['nullable', 'integer', 'between:1,100000'],
             'open' => ['required', 'boolean'],
             'forced_full' => ['sometimes', 'boolean'],
+            'visible' => ['sometimes', 'boolean'],
         ];
     }
 }

@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\EducationCalendar;
 use App\Services\MiCatamarca;
 use App\Services\ProcedureCatalog;
+use App\Services\WorkshopProfiles;
 use App\Support\CitizenIdentity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class CitizenAccessController extends Controller
 {
-    public function portal(Request $request, MiCatamarca $provider, ProcedureCatalog $catalog, EducationCalendar $calendar): Response|HttpResponse
+    public function portal(Request $request, MiCatamarca $provider, ProcedureCatalog $catalog, EducationCalendar $calendar, WorkshopProfiles $workshops): Response|HttpResponse
     {
         $origin = $provider->portalOrigin();
 
@@ -34,6 +35,7 @@ class CitizenAccessController extends Controller
             'signInAvailable' => $origin !== null && $request->user() === null,
             'providerConfigured' => $origin !== null,
             'signedIn' => $request->user() !== null,
+            'workshopHistory' => $tutor ? $workshops->history($tutor) : [],
             'citizenName' => $tutor['name'] ?? null,
             'signInError' => $request->session()->get('mi_catamarca.error'),
         ]);

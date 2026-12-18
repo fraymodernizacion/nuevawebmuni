@@ -6,6 +6,11 @@ import {
     FileSpreadsheet,
     History,
     Inbox,
+    Mail,
+    GraduationCap,
+    AlertCircle,
+    Wallet,
+    FileCheck,
     Plus,
     Printer,
     Search,
@@ -29,6 +34,7 @@ import {
 } from '@/components/education/SecretaryRecord';
 import type { Entry, Movement } from '@/components/education/SecretaryRecord';
 import type { ProcedureForm } from '@/components/procedure-fields';
+import { index as mailSettings } from '@/routes/admin/mail';
 import { index, printCourse } from '@/routes/education/secretary';
 
 const queues = {
@@ -58,6 +64,7 @@ type Props = {
     overview: Overview;
     queues: Record<Queue, number>;
     hidePlacement: boolean;
+    restrictedLevels: boolean;
     divisions: string[];
     filters: {
         dni: string | null;
@@ -121,6 +128,7 @@ export default function Secretary({
     queues: counts,
     divisions,
     hidePlacement,
+    restrictedLevels,
     filters,
     notice,
 }: Props) {
@@ -182,25 +190,42 @@ export default function Secretary({
     return (
         <Portal signedIn>
             <Head title="Secretaría escolar" />
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <header className="mb-5 grid gap-4 rounded-2xl bg-[#103d65] p-5 text-white shadow-sm sm:flex sm:items-end sm:justify-between sm:p-6">
                 <div>
-                    <p className="mb-1 text-xs font-bold tracking-widest text-leaf uppercase">
-                        Ciclo lectivo 2027
+                    <p className="flex items-center gap-2 text-sm font-semibold text-blue-100">
+                        <GraduationCap size={20} /> Escuela Municipal · Ciclo
+                        2027
                     </p>
-                    <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+                    <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">
                         Secretaría escolar
-                    </h1>
+                    </h1>{' '}
+                    {restrictedLevels && (
+                        <p className="mt-1 text-sm text-blue-100">
+                            {Object.keys(grades)
+                                .map((level) => levelLabels[level])
+                                .join(' · ')}
+                        </p>
+                    )}
                 </div>
-                {preOpen && (
-                    <button
-                        className="button"
-                        onClick={() => setSelected('new')}
-                    >
-                        <Plus size={18} />
-                        Alta presencial
-                    </button>
-                )}
-            </div>
+                <div className="flex flex-wrap gap-2">
+                    {preOpen && (
+                        <button
+                            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-[#103d65]"
+                            onClick={() => setSelected('new')}
+                        >
+                            <Plus size={18} /> Alta presencial
+                        </button>
+                    )}
+                    {!restrictedLevels && (
+                        <Link
+                            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/50 px-4 text-sm font-semibold text-white hover:bg-white/10"
+                            href={mailSettings('escuela')}
+                        >
+                            <Mail size={17} /> Correos automáticos
+                        </Link>
+                    )}
+                </div>
+            </header>
             <form
                 role="search"
                 onSubmit={(e) => {
@@ -215,7 +240,7 @@ export default function Secretary({
                         aria-label="Buscar alumnos"
                         type="search"
                         className="min-w-0 flex-1 px-1 py-2 text-lg outline-none placeholder:text-pine/55"
-                        placeholder="Buscar por nombre, DNI, teléfono o referencia"
+                        placeholder="Nombre, DNI o teléfono"
                         maxLength={120}
                         value={search}
                         onChange={(e) => {
@@ -231,7 +256,7 @@ export default function Secretary({
                     <span>
                         {within && level
                             ? 'Búsqueda limitada a la selección'
-                            : 'Busca en todo el padrón, incluido el DNI de ambos tutores.'}
+                            : 'Buscá también por referencia o DNI de cualquiera de los tutores.'}
                     </span>
                     {level && (
                         <label className="flex items-center gap-2 font-bold">
@@ -257,18 +282,85 @@ export default function Secretary({
                     {notice}
                 </p>
             )}
+            {showList && (
+                <section
+                    aria-label="Accesos rápidos a las colas"
+                    className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4"
+                >
+                    {(
+                        [
+                            [
+                                'debt',
+                                'Libre Deuda',
+                                FileCheck,
+                                'text-blue-800 bg-blue-50',
+                            ],
+                            [
+                                'payment',
+                                'Pagos',
+                                Wallet,
+                                'text-indigo-800 bg-indigo-50',
+                            ],
+                            [
+                                'corrections',
+                                'Correcciones',
+                                AlertCircle,
+                                'text-amber-900 bg-amber-50',
+                            ],
+                            [
+                                'academic',
+                                'Asignación',
+                                GraduationCap,
+                                'text-emerald-800 bg-emerald-50',
+                            ],
+                        ] as const
+                    ).map(([key, label, Icon, tone]) => (
+                        <button
+                            key={key}
+                            type="button"
+                            aria-pressed={queue === key && pending}
+                            className={
+                                'flex min-h-20 items-center gap-2 rounded-xl border px-3 text-left shadow-sm aria-pressed:ring-2 aria-pressed:ring-leaf ' +
+                                tone
+                            }
+                            onClick={() => {
+                                setView('pending');
+                                visit({
+                                    ...current,
+                                    queue: key,
+                                    review: null,
+                                    status: null,
+                                });
+                            }}
+                        >
+                            <Icon
+                                className="size-5 shrink-0"
+                                aria-hidden="true"
+                            />
+                            <span className="min-w-0">
+                                <strong className="block text-2xl leading-none">
+                                    {counts[key]}
+                                </strong>
+                                <span className="text-xs font-semibold sm:text-sm">
+                                    {label}
+                                </span>
+                            </span>
+                        </button>
+                    ))}
+                </section>
+            )}
             <nav
-                className="mb-5 flex flex-wrap gap-x-5 border-b border-pine/15"
+                className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-pine/15 bg-white p-1 sm:flex sm:flex-wrap"
                 aria-label="Secciones de Secretaría"
             >
                 {tabs.map(([key, title, Icon]) => (
                     <button
                         key={key}
                         className={
-                            'flex items-center gap-2 border-b-2 py-3 text-sm font-bold ' +
+                            'flex min-h-11 items-center gap-2 rounded-lg px-3 text-left text-sm font-bold ' +
                             (view === key
-                                ? 'border-leaf text-leaf'
-                                : 'border-transparent text-pine/65 hover:text-pine')
+                                ? 'bg-leaf text-white'
+                                : 'text-pine/75 hover:bg-paper')
                         }
                         aria-pressed={view === key}
                         onClick={() => {
@@ -319,8 +411,8 @@ export default function Secretary({
             {showList && (
                 <>
                     {pending && (
-                        <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-                            {(Object.keys(queues) as Queue[]).map((key) => (
+                        <div className="mb-4 grid grid-cols-2 gap-2 sm:max-w-lg">
+                            {(['documents', 'pending'] as const).map((key) => (
                                 <button
                                     key={key}
                                     onClick={() =>
@@ -350,177 +442,203 @@ export default function Secretary({
                         id="padron"
                         className="overflow-hidden rounded-2xl border border-pine/15 bg-white"
                     >
-                        <div className="grid gap-3 p-4 sm:p-5">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <button
-                                    className={pill(!level)}
-                                    onClick={() => {
-                                        setWithin(false);
-                                        visit({
-                                            ...current,
-                                            level: null,
-                                            grade: null,
-                                            division: null,
-                                            modality: null,
-                                        });
-                                    }}
-                                >
-                                    Todos los niveles
-                                </button>
-                                {Object.entries(levelLabels).map(
-                                    ([key, label]) => (
-                                        <button
-                                            key={key}
-                                            className={pill(key === level)}
-                                            onClick={() =>
-                                                visit({
-                                                    ...current,
-                                                    level: key,
-                                                    grade: null,
-                                                    division: null,
-                                                    modality: null,
-                                                })
-                                            }
-                                        >
-                                            {label.replace('Nivel ', '')}{' '}
-                                            <span className="ml-1 opacity-75">
-                                                {
-                                                    overview.levels[key].totals
-                                                        .total
-                                                }
-                                            </span>
-                                        </button>
-                                    ),
+                        <details className="p-4 sm:p-5">
+                            <summary className="min-h-8 cursor-pointer font-bold text-leaf">
+                                Filtros del padrón{' '}
+                                {level && (
+                                    <span className="ml-1 text-sm font-medium text-pine/75">
+                                        ·{' '}
+                                        {grade
+                                            ? courseLabel(level, grade)
+                                            : levelLabels[level]}{' '}
+                                        {division}
+                                    </span>
                                 )}
-                            </div>
-                            {level && (
-                                <div className="flex flex-wrap gap-2">
+                            </summary>
+                            <div className="mt-2 grid gap-3">
+                                <div className="flex flex-wrap items-center gap-2">
                                     <button
-                                        className={pill(!grade)}
-                                        onClick={() =>
+                                        className={pill(!level)}
+                                        onClick={() => {
+                                            setWithin(false);
                                             visit({
                                                 ...current,
+                                                level: null,
                                                 grade: null,
                                                 division: null,
-                                            })
-                                        }
+                                                modality: null,
+                                            });
+                                        }}
                                     >
-                                        Todos los cursos
+                                        {restrictedLevels
+                                            ? 'Mis niveles'
+                                            : 'Todos los niveles'}
                                     </button>
-                                    {overview.levels[level].courses.map(
-                                        (course) => (
+                                    {Object.entries(levelLabels)
+                                        .filter(([key]) => key in grades)
+                                        .map(([key, label]) => (
                                             <button
-                                                key={course.grade}
-                                                className={pill(
-                                                    course.grade === grade,
-                                                )}
+                                                key={key}
+                                                className={pill(key === level)}
                                                 onClick={() =>
                                                     visit({
                                                         ...current,
-                                                        grade: course.grade,
-                                                        modality:
-                                                            level ===
-                                                                'secundario' &&
-                                                            course.grade === 1
-                                                                ? null
-                                                                : modality,
+                                                        level: key,
+                                                        grade: null,
                                                         division: null,
+                                                        modality: null,
                                                     })
                                                 }
                                             >
-                                                {courseLabel(
-                                                    level,
-                                                    course.grade,
-                                                )}{' '}
-                                                · {course.total}
+                                                {label.replace('Nivel ', '')}{' '}
+                                                <span className="ml-1 opacity-75">
+                                                    {
+                                                        overview.levels[key]
+                                                            .totals.total
+                                                    }
+                                                </span>
                                             </button>
-                                        ),
-                                    )}
-                                </div>
-                            )}
-                            <div className="flex flex-wrap items-center gap-2 text-sm">
-                                {!hidePlacement && (
-                                    <select
-                                        aria-label="División"
-                                        className="min-h-10 max-w-full rounded-lg border border-pine/20 px-3"
-                                        value={division ?? ''}
-                                        onChange={(e) =>
-                                            visit({
-                                                ...current,
-                                                division: e.target.value,
-                                            })
-                                        }
-                                    >
-                                        <option value="">
-                                            Todas las divisiones
-                                        </option>
-                                        {divisions.map((d) => (
-                                            <option key={d} value={d}>
-                                                División {d}
-                                            </option>
                                         ))}
-                                    </select>
+                                </div>
+                                {level && (
+                                    <div className="flex flex-wrap gap-2">
+                                        <button
+                                            className={pill(!grade)}
+                                            onClick={() =>
+                                                visit({
+                                                    ...current,
+                                                    grade: null,
+                                                    division: null,
+                                                })
+                                            }
+                                        >
+                                            Todos los cursos
+                                        </button>
+                                        {overview.levels[level].courses.map(
+                                            (course) => (
+                                                <button
+                                                    key={course.grade}
+                                                    className={pill(
+                                                        course.grade === grade,
+                                                    )}
+                                                    onClick={() =>
+                                                        visit({
+                                                            ...current,
+                                                            grade: course.grade,
+                                                            modality:
+                                                                level ===
+                                                                    'secundario' &&
+                                                                course.grade ===
+                                                                    1
+                                                                    ? null
+                                                                    : modality,
+                                                            division: null,
+                                                        })
+                                                    }
+                                                >
+                                                    {courseLabel(
+                                                        level,
+                                                        course.grade,
+                                                    )}{' '}
+                                                    · {course.total}
+                                                </button>
+                                            ),
+                                        )}
+                                    </div>
                                 )}
-                                <select
-                                    aria-label="Estado"
-                                    className="min-h-10 max-w-full rounded-lg border border-pine/20 px-3"
-                                    value={status ?? ''}
-                                    onChange={(e) =>
-                                        visit({
-                                            ...current,
-                                            status: e.target.value,
-                                        })
-                                    }
-                                >
-                                    <option value="">Todos los estados</option>
-                                    <option value="submitted">
-                                        Pre inscripción recibida
-                                    </option>
-                                    <option value="pending">
-                                        Pendiente de envío
-                                    </option>
-                                    <option value="paid">Pago adjunto</option>
-                                    <option value="approved">
-                                        Pago aprobado
-                                    </option>
-                                    <option value="correction_requested">
-                                        Pago a corregir
-                                    </option>
-                                </select>
-                                {!hidePlacement &&
-                                    (!level || level === 'secundario') && (
+                                <div className="flex flex-wrap items-center gap-2 text-sm">
+                                    {!hidePlacement && (
                                         <select
-                                            aria-label="Modalidad"
+                                            aria-label="División"
                                             className="min-h-10 max-w-full rounded-lg border border-pine/20 px-3"
-                                            value={modality ?? ''}
+                                            value={division ?? ''}
                                             onChange={(e) =>
                                                 visit({
                                                     ...current,
-                                                    modality: e.target.value,
+                                                    division: e.target.value,
                                                 })
                                             }
                                         >
                                             <option value="">
-                                                Todas las modalidades
+                                                Todas las divisiones
                                             </option>
-                                            {Object.entries(modalities).map(
-                                                ([k, v]) => (
-                                                    <option value={k} key={k}>
-                                                        {v}
-                                                    </option>
-                                                ),
-                                            )}
+                                            {divisions.map((d) => (
+                                                <option key={d} value={d}>
+                                                    División {d}
+                                                </option>
+                                            ))}
                                         </select>
                                     )}
-                                <button
-                                    className="inline-flex items-center gap-1 py-2 font-semibold text-leaf"
-                                    onClick={reset}
-                                >
-                                    <X size={15} />
-                                    Limpiar filtros
-                                </button>
+                                    <select
+                                        aria-label="Estado"
+                                        className="min-h-10 max-w-full rounded-lg border border-pine/20 px-3"
+                                        value={status ?? ''}
+                                        onChange={(e) =>
+                                            visit({
+                                                ...current,
+                                                status: e.target.value,
+                                            })
+                                        }
+                                    >
+                                        <option value="">
+                                            Todos los estados
+                                        </option>
+                                        <option value="submitted">
+                                            Pre inscripción recibida
+                                        </option>
+                                        <option value="pending">
+                                            Pendiente de envío
+                                        </option>
+                                        <option value="paid">
+                                            Pago adjunto
+                                        </option>
+                                        <option value="approved">
+                                            Pago aprobado
+                                        </option>
+                                        <option value="correction_requested">
+                                            Pago a corregir
+                                        </option>
+                                    </select>
+                                    {!hidePlacement &&
+                                        (('secundario' in grades && !level) ||
+                                            level === 'secundario') && (
+                                            <select
+                                                aria-label="Modalidad"
+                                                className="min-h-10 max-w-full rounded-lg border border-pine/20 px-3"
+                                                value={modality ?? ''}
+                                                onChange={(e) =>
+                                                    visit({
+                                                        ...current,
+                                                        modality:
+                                                            e.target.value,
+                                                    })
+                                                }
+                                            >
+                                                <option value="">
+                                                    Todas las modalidades
+                                                </option>
+                                                {Object.entries(modalities).map(
+                                                    ([k, v]) => (
+                                                        <option
+                                                            value={k}
+                                                            key={k}
+                                                        >
+                                                            {v}
+                                                        </option>
+                                                    ),
+                                                )}
+                                            </select>
+                                        )}
+                                    <button
+                                        className="inline-flex items-center gap-1 py-2 font-semibold text-leaf"
+                                        onClick={reset}
+                                    >
+                                        <X size={15} />
+                                        Limpiar filtros
+                                    </button>
+                                </div>
                             </div>
-                        </div>
+                        </details>
                         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-pine/10 px-5 py-3">
                             <h2 className="font-bold" aria-live="polite">
                                 {enrollments.total}{' '}
@@ -590,7 +708,7 @@ export default function Secretary({
                                     {enrollments.data.map((e) => (
                                         <tr
                                             key={e.reference}
-                                            className="grid grid-cols-2 items-center gap-2 border-t border-pine/10 p-4 hover:bg-paper/60 md:table-row"
+                                            className="grid grid-cols-2 items-start gap-x-4 gap-y-2 border-t border-pine/10 p-4 odd:bg-paper/30 hover:bg-paper/80 md:table-row"
                                         >
                                             <th className="col-span-2 min-w-0 md:p-4">
                                                 <button
@@ -645,7 +763,7 @@ export default function Secretary({
                                                         'Ver ficha de ' +
                                                         e.studentName
                                                     }
-                                                    className="inline-flex min-h-10 items-center gap-1 font-bold whitespace-nowrap text-leaf hover:underline"
+                                                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-leaf/25 px-3 text-sm font-bold whitespace-nowrap text-leaf hover:bg-paper"
                                                     onClick={() =>
                                                         setSelected(e.reference)
                                                     }
@@ -685,6 +803,7 @@ export default function Secretary({
             {selectedEntry && (
                 <SecretaryRecord
                     entry={selectedEntry}
+                    restrictedLevels={restrictedLevels}
                     grades={grades}
                     modalities={modalities}
                     notice={notice}

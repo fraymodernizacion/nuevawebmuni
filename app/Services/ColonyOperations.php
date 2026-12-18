@@ -101,6 +101,7 @@ class ColonyOperations
         }
         $moving = $venue !== $record->location || $days !== $record->assigned_days;
         $restore = $record->status === 'cancelled';
+        $promoted = $record->status === 'waiting';
         $used = self::usage($season, $venue, $record->id, $moving || $restore);
         if (! self::available($season, $venue, $days, $used)) {
             throw ValidationException::withMessages(['action' => 'No hay cupo disponible para esa jornada.']);
@@ -111,6 +112,9 @@ class ColonyOperations
             $record->fill(['team' => null, 'teacher_id' => null]);
         }
         $record->save();
+        if ($promoted) {
+            app(MunicipalMail::class)->colonies([$record], promoted: true);
+        }
         self::log($restore ? 'Reactivación' : ($moving ? 'Cambio de sede o jornada' : 'Confirmación de espera'), $record, $before.' → '.$venue.' '.$days);
     }
 

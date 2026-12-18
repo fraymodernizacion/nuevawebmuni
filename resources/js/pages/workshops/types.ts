@@ -12,6 +12,7 @@ export type Workshop = {
     capacity: number | null;
     registrations_count: number;
     open: boolean;
+    visible?: boolean;
     forced_full: boolean;
 };
 

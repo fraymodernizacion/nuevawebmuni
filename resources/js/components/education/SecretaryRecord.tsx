@@ -51,7 +51,11 @@ export type Entry = Enrollment & {
     contactReviewStatus: ContactReviewStatus;
     history: Movement[];
 };
-type Options = { grades: Grades; modalities: Record<string, string> };
+type Options = {
+    grades: Grades;
+    modalities: Record<string, string>;
+    restrictedLevels?: boolean;
+};
 
 export function Drawer({
     title,
@@ -168,6 +172,7 @@ export function Timeline({
 function EditRecord({
     entry,
     grades,
+    restrictedLevels,
     modalities,
     done,
 }: Options & { entry: Entry; done: () => void }) {
@@ -199,18 +204,24 @@ function EditRecord({
                                 className="field"
                                 name="level"
                                 value={level}
-                                required={entry.preRegistered}
+                                required={
+                                    entry.preRegistered || restrictedLevels
+                                }
                                 onChange={(e) => {
                                     setLevel(e.target.value);
                                     setGrade('');
                                 }}
                             >
-                                <option value="">Pendiente</option>
-                                {Object.entries(levelLabels).map(([k, v]) => (
-                                    <option value={k} key={k}>
-                                        {v}
-                                    </option>
-                                ))}
+                                {!restrictedLevels && (
+                                    <option value="">Pendiente</option>
+                                )}
+                                {Object.entries(levelLabels)
+                                    .filter(([level]) => level in grades)
+                                    .map(([k, v]) => (
+                                        <option value={k} key={k}>
+                                            {v}
+                                        </option>
+                                    ))}
                             </select>
                         </label>
                         <label>

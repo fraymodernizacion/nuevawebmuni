@@ -1,6 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Plus, Save, Settings2 } from 'lucide-react';
-import { FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import {
     storeAssistanceType,
     storeDepartment,
@@ -8,6 +8,7 @@ import {
     updateDepartment,
 } from '@/actions/App/Http/Controllers/Admin/IntakeConfigurationController';
 import { configuration, index } from '@/routes/admin/intake';
+import { index as mailSettings } from '@/routes/admin/mail';
 
 type Department = {
     id: number;
@@ -67,6 +68,12 @@ export default function IntakeConfiguration({
                     </Link>
                 </header>
 
+                <Link
+                    className="inline-flex min-h-11 w-fit items-center rounded-xl border bg-card px-4 text-sm font-semibold text-foreground"
+                    href={mailSettings('mesa')}
+                >
+                    Correos automáticos
+                </Link>
                 <section className="grid gap-4 xl:grid-cols-2">
                     <CreateDepartmentForm />
                     <CreateAssistanceTypeForm departments={departmentOptions} />

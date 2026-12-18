@@ -46,10 +46,7 @@ test('superadmin can create user with module permissions', function () {
     $this->actingAs($superadmin)
         ->post(route('admin.users.store'), [
             'name' => 'Jefa de Reclamos',
-            'username' => 'jefa.reclamos',
             'dni' => '30.123.456',
-            'email' => 'jefa.reclamos@municipio.test',
-            'password' => 'password',
             'role' => 'operator',
             'active' => true,
             'module_permissions' => [
@@ -59,7 +56,7 @@ test('superadmin can create user with module permissions', function () {
         ])
         ->assertRedirect();
 
-    $user = User::where('username', 'jefa.reclamos')->firstOrFail();
+    $user = User::where('dni', '30123456')->firstOrFail();
 
     expect($user->canUseComplaintManagement())->toBeTrue()
         ->and($user->canUseComplaintOperations())->toBeTrue()
@@ -67,7 +64,7 @@ test('superadmin can create user with module permissions', function () {
         ->and($user->dni)->toBe('30123456');
 });
 
-test('superadmin can update user permissions and password remains optional', function () {
+test('superadmin can update user permissions without altering old credentials', function () {
     $superadmin = User::factory()->superAdmin()->create();
     $user = User::factory()->warehouseManager()->create([
         'module_permissions' => ['inventory_management' => true],
@@ -110,7 +107,7 @@ test('user management creates and revokes the exclusive colony scanner permissio
     ];
     $this->actingAs($superadmin)
         ->post(route('admin.users.store'), [...$data, 'password' => 'password'])->assertSessionHasNoErrors();
-    $instructor = User::query()->where('username', $data['username'])->sole();
+    $instructor = User::query()->where('dni', $data['dni'])->sole();
     expect($instructor->can('scan-colony-attendance'))->toBeTrue()
         ->and($instructor->can('manage-colonies'))->toBeFalse()
         ->and($instructor->canUseComplaintManagement())->toBeFalse();
@@ -144,3 +141,50 @@ test('module-only staff can be granted and then lose an individual management pe
     ['procurements_management', 'manage-procurements', 'admin.procurements.index'],
     ['news_management', 'manage-news', 'admin.news.index'],
 ]);
+
+test('municipal user management omits citizens and can explicitly habilitate the same identity without duplicating records', function () {
+    $admin = User::factory()->superAdmin()->create();
+    $citizen = User::factory()->create(['role' => 'citizen', 'dni' => '30123458']);
+    $this->actingAs($admin)->get(route('admin.users.index'))
+        ->assertInertia(fn ($page) => $page->has('users', 1)->where('users.0.id', $admin->id)->missing('users.0.email'));
+    $simple = ['name' => 'Laura Gómez', 'dni' => '31.234.567'];
+    $this->post(route('admin.users.store'), $simple)->assertSessionHasNoErrors();
+    $staff = User::where('dni', '31234567')->sole();
+    expect($staff->role)->toBe('staff')->and($staff->active)->toBeTrue()->and($staff->username)->toBeNull();
+    $this->post(route('admin.users.store'), $simple)->assertSessionHasErrors('dni');
+
+    $linked = ['name' => 'Carla Gómez', 'dni' => $citizen->dni];
+    $this->patch(route('admin.users.update', $citizen), [...$linked, 'role' => 'staff'])->assertNotFound();
+    $this->post(route('admin.users.store'), $linked)->assertSessionHasErrors('promote_citizen');
+    expect($citizen->refresh()->role)->toBe('citizen');
+    $this->post(route('admin.users.store'), [...$linked, 'promote_citizen' => true])->assertSessionHasNoErrors();
+    expect($citizen->refresh()->isMunicipalStaff())->toBeTrue()->and(User::count())->toBe(3);
+});
+
+test('delegated user management cannot create or modify a superadmin', function () {
+    $manager = User::factory()->create(['role' => 'staff', 'module_permissions' => ['user_management' => true]]);
+    $root = User::factory()->superAdmin()->create(['dni' => '31234568']);
+    $this->actingAs($manager)->post(route('admin.users.store'), ['name' => 'Nuevo usuario', 'dni' => '31234569', 'role' => 'superadmin'])->assertSessionHasErrors('role');
+    $this->patch(route('admin.users.update', $root), ['name' => 'Otro nombre', 'dni' => $root->dni, 'role' => 'staff'])->assertForbidden();
+});
+
+test('user management can persist several education levels and restore full access', function () {
+    $manager = User::factory()->superAdmin()->create();
+    $staff = User::factory()->create(['role' => 'staff', 'dni' => '30123457']);
+    $route = route('admin.users.update', $staff);
+    $payload = ['name' => $staff->name, 'dni' => $staff->dni, 'role' => 'staff', 'module_permissions' => ['education_management' => true]];
+    $this->actingAs($manager)->patch($route, [...$payload, 'education_levels' => ['primario', 'secundario']])->assertSessionHasNoErrors();
+    expect($staff->refresh()->educationLevelScope())->toBe(['primario', 'secundario']);
+    $this->patch($route, [...$payload, 'education_levels' => ['universitario']])->assertSessionHasErrors('education_levels.0');
+    $this->patch($route, [...$payload, 'education_levels' => []])->assertSessionHasErrors('education_levels');
+    $this->patch($route, [...$payload, 'education_levels' => null])->assertSessionHasNoErrors();
+    expect($staff->refresh()->educationLevelScope())->toBeNull();
+});
+
+test('a delegated administrator cannot grant broader education access than their own', function () {
+    $manager = User::factory()->create(['role' => 'staff', 'dni' => '33123457', 'education_levels' => ['primario'], 'module_permissions' => ['education_management' => true, 'user_management' => true]]);
+    $data = ['name' => $manager->name, 'dni' => $manager->dni, 'role' => 'staff', 'module_permissions' => $manager->module_permissions];
+    $this->actingAs($manager)->patch(route('admin.users.update', $manager), [...$data, 'education_levels' => null])->assertSessionHasErrors('education_levels');
+    $this->post(route('admin.users.store'), [...$data, 'dni' => '33123456', 'education_levels' => ['secundario']])->assertSessionHasErrors('education_levels');
+    expect($manager->refresh()->educationLevelScope())->toBe(['primario']);
+});

@@ -95,3 +95,22 @@ test('the citizen login keeps an inactive municipal account signed out', functio
     $this->assertGuest('citizen');
     $this->assertGuest('web');
 });
+
+test('a verified citizen DNI only opens the municipal session after access is assigned', function () {
+    $citizen = User::factory()->create(['role' => 'citizen', 'dni' => '31000008']);
+    $provider = Mockery::mock(MiCatamarca::class);
+    $provider->shouldReceive('portalOrigin')->andReturn('https://municipio.example.test');
+    $provider->shouldReceive('redirect')->twice()->andReturn(redirect()->away('https://identidad.example.test/authorize'));
+    $provider->shouldReceive('identity')->twice()->andReturn(['dni' => $citizen->dni, 'name' => $citizen->name, 'id_token' => 'test-token']);
+    $this->instance(MiCatamarca::class, $provider);
+    $this->get('https://municipio.example.test/ingresar/mi-catamarca')->assertRedirect('https://identidad.example.test/authorize');
+    $this->get('https://municipio.example.test/callback?code=test-code')->assertSessionHas('mi_catamarca.error');
+    $this->assertGuest('web');
+
+    $citizen->update(['role' => 'staff', 'module_permissions' => ['workshops_management' => true]]);
+    $this->get('https://municipio.example.test/ingresar/mi-catamarca')->assertRedirect('https://identidad.example.test/authorize');
+    $this->get('https://municipio.example.test/callback?code=test-code')->assertRedirect(config('fortify.home'));
+    $this->assertAuthenticatedAs($citizen, 'web');
+    $this->assertGuest('citizen');
+    expect(User::query()->where('dni', $citizen->dni)->count())->toBe(1);
+});

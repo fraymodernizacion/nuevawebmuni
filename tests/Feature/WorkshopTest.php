@@ -138,9 +138,9 @@ it('confirms an existing colony profile once and atomically enrolls a child in e
 it('shows only owned imported records and protects saved birth dates and account boundaries', function () {
     $key = WorkshopRegistration::participantKey($this->citizen->dni);
     $profile = WorkshopProfile::factory()->create(['owner_key' => $key, 'participant_key' => $key, 'data' => $this->payload]);
-    $record = WorkshopRegistration::factory()->create(['user_id' => null, 'legacy_key' => hash('sha256', 'legacy'), 'participant_key' => $key]);
+    $record = WorkshopRegistration::factory()->create(['user_id' => null, 'legacy_key' => hash('sha256', 'legacy'), 'season' => 2026, 'participant_key' => $key]);
     $this->actingAs($this->citizen)->withSession(workshopSession($this->citizen));
-    $this->get(route('workshops.index'))->assertInertia(fn (Assert $page) => $page->has('profiles', 1)->has('credentials', 1)->missing('profiles.0.declaration'));
+    $this->get(route('workshops.index'))->assertInertia(fn (Assert $page) => $page->has('profiles', 1)->has('credentials', 0)->missing('profiles.0.declaration'));
     $this->post(route('workshops.review'), [...$this->payload, 'birth' => '1989-01-01'])->assertSessionHasErrors('birth');
     $this->post(route('workshops.review'), $this->payload)->assertSessionHasNoErrors();
     $token = session('workshops.review.token');
@@ -255,4 +255,47 @@ it('issues a stable personal QR across workshops, separate from children and val
     $this->post($firstUrl, ['reference' => $reference])->assertSessionHasErrors('reference');
     $this->post($secondUrl, ['reference' => $reference])->assertSessionHasNoErrors();
     $this->assertDatabaseCount('workshop_attendances', 3);
+});
+
+it('retains historical attendance and permits the same participant in the new season', function () {
+    $historical = WorkshopRegistration::factory()->for($this->workshop)->create([
+        'user_id' => $this->citizen->id, 'season' => 2026, 'participant_key' => WorkshopRegistration::participantKey($this->citizen->dni),
+        'data' => ['name' => 'Ana Ejemplo', 'workshop_name' => 'Natación de verano'],
+    ]);
+    DB::table('workshop_attendances')->insert(['registration_id' => $historical->id, 'attended_on' => '2026-02-01']);
+    $this->actingAs($this->citizen)->withSession(workshopSession($this->citizen));
+    $this->get(route('workshops.index'))->assertInertia(fn (Assert $page) => $page->where('workshops.0.registrations_count', 0)->has('credentials', 0));
+    $this->post($this->url, $this->payload)->assertSessionHasNoErrors();
+    expect($this->workshop->registrations()->sole()->season)->toBe(2027);
+    $this->get(route('citizen.portal'))->assertInertia(fn (Assert $page) => $page->has('workshopHistory', 2)->where('workshopHistory.0.year', 2027)->where('workshopHistory.1.workshop', 'Natación de verano'));
+    $other = User::factory()->create(['role' => 'citizen', 'dni' => '39876543']);
+    $this->actingAs($other, 'citizen')->withSession(workshopSession($other))->get(route('citizen.portal'))->assertInertia(fn (Assert $page) => $page->has('workshopHistory', 0));
+    $this->actingAs($this->staff, 'web')->get(route('admin.workshops.index', ['workshop' => $this->workshop, 'season' => 2026]))->assertInertia(fn (Assert $page) => $page->where('season', 2026)->has('records.data', 1)->where('records.data.0.dates', ['2026-02-01']));
+    $this->postJson(route('admin.workshops.participant'), ['dni' => '32.123.456'])->assertOk()->assertJsonCount(2, 'registrations')->assertJsonPath('registrations.1.season', 2026)->assertJsonMissingPath('registrations.0.data');
+    $this->postJson(route('admin.workshops.participant'), ['dni' => '32.123.456'])->assertOk()
+        ->assertJsonCount(2, 'registrations')->assertJsonPath('registrations.1.season', 2026)
+        ->assertJsonMissingPath('registrations.0.data');
+    $this->patch(route('admin.workshops.cancel', $historical))->assertNotFound();
+    $this->post(route('admin.workshops.attendance', $this->workshop), ['id' => $historical->id])->assertSessionHasErrors('reference');
+});
+
+it('lets managers hide one workshop from the catalog and blocks registration while hidden', function () {
+    $toggle = route('admin.workshops.visibility', $this->workshop);
+    $this->actingAs($this->citizen)->withSession(workshopSession($this->citizen))->patch($toggle, ['visible' => false])->assertForbidden();
+    $this->actingAs($this->staff)->patch($toggle, ['visible' => false])->assertSessionHasNoErrors();
+    expect($this->workshop->refresh()->visible)->toBeFalse()->and($this->workshop->open)->toBeTrue()->and(Workshop::hasVacancies())->toBeFalse();
+    $this->actingAs($this->citizen)->withSession(workshopSession($this->citizen))->get(route('workshops.index'))->assertInertia(fn (Assert $page) => $page->has('workshops', 0));
+    $this->post($this->url, $this->payload)->assertSessionHasErrors('workshop');
+    $this->actingAs($this->staff)->patch($toggle, ['visible' => true])->assertSessionHasNoErrors();
+    expect($this->workshop->refresh()->visible)->toBeTrue();
+});
+
+it('saves catalog visibility separately from registration status in the editor', function () {
+    $details = ['name' => 'Cerámica del centro', 'venue' => 'Centro cultural', 'schedule' => 'Martes a las 18 h', 'min_age' => 8, 'open' => '1', 'visible' => '0'];
+    $this->actingAs($this->staff)->post(route('admin.workshops.store'), $details)->assertSessionHasNoErrors();
+    $workshop = Workshop::where('name', $details['name'])->sole();
+    expect($workshop->visible)->toBeFalse()->and($workshop->open)->toBeTrue();
+
+    $this->patch(route('admin.workshops.update', $workshop), [...$details, 'open' => '0', 'visible' => '1'])->assertSessionHasNoErrors();
+    expect($workshop->refresh()->visible)->toBeTrue()->and($workshop->open)->toBeFalse();
 });

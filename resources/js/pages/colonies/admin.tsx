@@ -36,6 +36,7 @@ import {
     roster,
     settings,
 } from '@/routes/admin/colonies';
+import { index as mailSettings } from '@/routes/admin/mail';
 
 type Season = {
     year: number;
@@ -685,6 +686,12 @@ export default function ColonyAdmin({
                     </div>
                 </div>
             </header>
+            <Link
+                className="inline-flex min-h-11 w-fit items-center rounded-xl border bg-card px-4 text-sm font-semibold text-foreground"
+                href={mailSettings('colonias')}
+            >
+                Correos automáticos
+            </Link>
             <Link
                 href={roster()}
                 className="flex min-h-14 flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-3 print:hidden"

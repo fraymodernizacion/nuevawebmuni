@@ -18,7 +18,6 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LogoutResponse;
-use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -80,14 +79,23 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
         Fortify::authenticateUsing(function (Request $request): ?User {
+            if (! $this->allowsLocalPasswordLogin()) {
+                return null;
+            }
+
             $user = $this->findUserForLogin($request);
 
-            if ($user && $user->active && Hash::check((string) $request->input('password'), $user->password)) {
+            if ($user && $user->isMunicipalStaff() && $user->active && Hash::check((string) $request->input('password'), $user->password)) {
                 return $user;
             }
 
             return null;
         });
+    }
+
+    private function allowsLocalPasswordLogin(): bool
+    {
+        return app()->environment(['local', 'testing']) && app(MiCatamarca::class)->portalOrigin() === null;
     }
 
     private function findUserForLogin(Request $request): ?User
@@ -119,7 +127,7 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureViews(): void
     {
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
-            'canResetPassword' => Features::enabled(Features::resetPasswords()),
+            'passwordLogin' => $this->allowsLocalPasswordLogin(),
             'status' => $request->session()->get('status'),
             'miCatamarcaLogin' => app(MiCatamarca::class)->portalOrigin() !== null,
             'miCatamarcaError' => $request->session()->get('mi_catamarca.error'),
@@ -139,7 +147,7 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::registerView(fn () => Inertia::render('auth/register', [
+        Fortify::registerView(fn () => ! $this->allowsLocalPasswordLogin() ? to_route('login') : Inertia::render('auth/register', [
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]));
 

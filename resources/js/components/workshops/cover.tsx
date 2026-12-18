@@ -164,9 +164,9 @@ export function CoverEditor({ workshop }: { workshop?: Workshop }) {
     );
 
     return (
-        <fieldset className="grid gap-4 rounded-xl border p-4 sm:col-span-2">
-            <legend className="px-2 font-semibold">Portada e ícono</legend>
-            <div className="grid items-center gap-4 xl:grid-cols-2">
+        <fieldset className="grid min-w-0 gap-4">
+            <legend className="sr-only">Imagen del taller</legend>
+            <div className="grid min-w-0 items-center gap-4 sm:grid-cols-2">
                 <div className="overflow-hidden rounded-xl">
                     <WorkshopCover
                         workshop={workshop}
@@ -182,6 +182,7 @@ export function CoverEditor({ workshop }: { workshop?: Workshop }) {
                         <Input
                             key={key}
                             type="file"
+                            className="h-11 min-w-0"
                             name="cover"
                             accept="image/jpeg,image/png,image/webp"
                             onChange={(e) => {
@@ -207,7 +208,7 @@ export function CoverEditor({ workshop }: { workshop?: Workshop }) {
                     {(preview || workshop?.cover_hash) && (
                         <button
                             type="button"
-                            className="w-fit text-sm font-medium underline underline-offset-4"
+                            className="min-h-11 w-fit text-sm font-medium underline underline-offset-4"
                             onClick={() => {
                                 setKey(key + 1);
                                 setPreview(undefined);
@@ -240,7 +241,7 @@ export function CoverEditor({ workshop }: { workshop?: Workshop }) {
                                 title={labels[name]}
                                 aria-pressed={icon === name}
                                 onClick={() => setIcon(name)}
-                                className="grid size-10 place-items-center rounded-lg border hover:bg-muted aria-pressed:border-pine aria-pressed:bg-pine aria-pressed:text-gold"
+                                className="grid size-11 place-items-center rounded-lg border hover:bg-muted aria-pressed:border-pine aria-pressed:bg-pine aria-pressed:text-gold"
                             >
                                 <Icon className="size-5" />
                             </button>

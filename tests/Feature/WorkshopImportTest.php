@@ -70,7 +70,7 @@ it('imports the legacy workbook once, keeps colony children separate and preserv
         $workshop->update(['icon' => null]);
         $this->artisan('talleres:importar-2026', ['archivo' => $path, '--solo-portadas' => true])->assertSuccessful();
         expect($workshop->fresh()->icon)->toBe('Palette')->and($workshop->fresh()->cover_hash)->toHaveLength(64);
-        expect($workshop->forced_full)->toBeTrue()->and($workshop->registrations()->count())->toBe(1);
+        expect($workshop->forced_full)->toBeTrue()->and($workshop->registrations()->count())->toBe(0)->and($workshop->history()->where('season', 2026)->count())->toBe(1);
         expect(WorkshopProfile::count())->toBe(3)->and(WorkshopProfile::whereNull('owner_key')->count())->toBe(1);
         $record = WorkshopRegistration::sole();
         expect($record->data['dni'])->toBe('57123456')->and($record->getRawOriginal('data'))->not->toContain('Prueba');

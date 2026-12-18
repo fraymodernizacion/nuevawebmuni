@@ -44,6 +44,7 @@ class EnrollmentDocuments
                 ])->save();
 
                 EnrollmentHistory::record($enrollment, 'Alta presencial');
+                app(MunicipalMail::class)->school('recibida', $enrollment);
 
                 return $enrollment;
             });
@@ -83,6 +84,7 @@ class EnrollmentDocuments
                 'submitted_at' => now(),
             ])->save();
             EnrollmentHistory::record($record, 'Pre inscripción enviada');
+            app(MunicipalMail::class)->school('recibida', $record);
         });
     }
 
@@ -109,6 +111,7 @@ class EnrollmentDocuments
     {
         $removed = DB::transaction(function () use ($entry, $kind, $version, $decision, $reason): ?string {
             $record = Enrollment::query()->lockForUpdate()->findOrFail($entry->id);
+            Gate::authorize('manage', $record);
             $current = $kind === 'debt' ? $record->debtDocumentVersion() : $record->paymentDocumentVersion();
             $path = $record->{$kind.'_path'};
             if (! $record->submitted_at || $current !== $version) {
@@ -133,6 +136,8 @@ class EnrollmentDocuments
                 default => 'Corrección solicitada',
             };
             EnrollmentHistory::record($record, $action.' · '.$label, ['reason' => $record->{$kind.'_review_reason'}, 'version' => $version]);
+
+            app(MunicipalMail::class)->school($decision === Enrollment::PAYMENT_APPROVED ? 'aprobado' : 'correccion', $record, $label);
 
             return $remove ? $path : null;
         }, attempts: 3);
@@ -174,6 +179,7 @@ class EnrollmentDocuments
     {
         DB::transaction(function () use ($enrollment, $reviewer, $version, $decision, $reason): void {
             $record = Enrollment::query()->lockForUpdate()->findOrFail($enrollment->id);
+            Gate::authorize('manage', $record);
             if ($record->submitted_at === null || $record->paymentDocumentVersion() !== $version) {
                 throw ValidationException::withMessages(['payment_version' => 'El comprobante cambió. Actualizá la ficha y revisá el archivo vigente.']);
             }
@@ -196,6 +202,7 @@ class EnrollmentDocuments
                 'reviewed_at' => now(),
             ]);
             $record->forceFill(['payment_review_status' => $decision, 'payment_review_reason' => $reason])->save();
+            app(MunicipalMail::class)->school($decision === Enrollment::PAYMENT_APPROVED ? 'aprobado' : 'correccion', $record, 'Comprobante de pago');
         }, attempts: 3);
     }
 

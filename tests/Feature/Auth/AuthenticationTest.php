@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use App\Services\MiCatamarca;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
@@ -11,7 +13,7 @@ test('login screen can be rendered', function () {
     $response->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('auth/login')
-            ->has('canResetPassword'));
+            ->where('passwordLogin', true));
 });
 
 test('users can authenticate using the login screen', function () {
@@ -123,4 +125,19 @@ test('users are rate limited', function () {
     ]);
 
     $response->assertTooManyRequests();
+});
+
+test('municipal password login stays disabled outside local development and testing', function () {
+    $staff = User::factory()->superAdmin()->create();
+    $this->app->instance('env', 'production');
+    $this->withoutMiddleware(PreventRequestForgery::class);
+    $provider = Mockery::mock(MiCatamarca::class);
+    $provider->shouldReceive('portalOrigin')->andReturn('http://localhost');
+    $this->app->instance(MiCatamarca::class, $provider);
+
+    $this->get(route('login'))->assertInertia(fn (Assert $page) => $page
+        ->where('miCatamarcaLogin', true)->where('passwordLogin', false));
+    $this->post(route('login.store'), ['username' => $staff->username, 'password' => 'password'])
+        ->assertSessionHasErrors('username');
+    $this->assertGuest('web');
 });

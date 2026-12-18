@@ -14,24 +14,30 @@ class Workshop extends Model
 
     protected $hidden = ['legacy_id'];
 
-    protected $attributes = ['forced_full' => false];
+    protected $attributes = ['forced_full' => false, 'visible' => true];
 
-    protected $fillable = ['name', 'description', 'venue', 'instructor', 'schedule', 'min_age', 'max_age', 'capacity', 'open', 'forced_full', 'icon'];
+    protected $fillable = ['name', 'description', 'venue', 'instructor', 'schedule', 'min_age', 'max_age', 'capacity', 'open', 'forced_full', 'icon', 'visible'];
 
     protected function casts(): array
     {
-        return ['open' => 'boolean', 'forced_full' => 'boolean', 'min_age' => 'integer', 'max_age' => 'integer', 'capacity' => 'integer'];
+        return ['open' => 'boolean', 'visible' => 'boolean', 'forced_full' => 'boolean', 'min_age' => 'integer', 'max_age' => 'integer', 'capacity' => 'integer'];
     }
 
     /** @return HasMany<WorkshopRegistration,$this> */
     public function registrations(): HasMany
     {
-        return $this->hasMany(WorkshopRegistration::class)->whereNotNull('participant_key');
+        return $this->history()->where('season', WorkshopRegistration::CURRENT_SEASON)->whereNotNull('participant_key');
+    }
+
+    /** @return HasMany<WorkshopRegistration,$this> */
+    public function history(): HasMany
+    {
+        return $this->hasMany(WorkshopRegistration::class);
     }
 
     public static function hasVacancies(): bool
     {
-        return self::query()->select(['id', 'capacity'])->where('open', true)->where('forced_full', false)->withCount('registrations')->get()
+        return self::query()->select(['id', 'capacity'])->where('visible', true)->where('open', true)->where('forced_full', false)->withCount('registrations')->get()
             ->contains(fn (self $workshop): bool => $workshop->capacity === null || $workshop->registrations_count < $workshop->capacity);
     }
 }

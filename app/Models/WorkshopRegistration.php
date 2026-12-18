@@ -12,13 +12,19 @@ class WorkshopRegistration extends Model
     /** @use HasFactory<WorkshopRegistrationFactory> */
     use HasFactory;
 
-    protected $fillable = ['user_id', 'participant_key', 'reference', 'data'];
+    public const CURRENT_SEASON = 2027;
+
+    public const IMPORTED_SEASON = 2026;
+
+    protected $attributes = ['season' => self::CURRENT_SEASON];
+
+    protected $fillable = ['user_id', 'participant_key', 'reference', 'data', 'season'];
 
     protected $hidden = ['legacy_key', 'user_id', 'participant_key', 'data'];
 
     protected function casts(): array
     {
-        return ['data' => 'encrypted:array'];
+        return ['data' => 'encrypted:array', 'season' => 'integer'];
     }
 
     /** @return BelongsTo<Workshop,$this> */
