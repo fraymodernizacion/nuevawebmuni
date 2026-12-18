@@ -362,6 +362,7 @@ export default function ColonyStatistics({
     today,
     year,
     capacities,
+    peaks,
     onAttendance,
 }: {
     records: Participant[];
@@ -370,6 +371,7 @@ export default function ColonyStatistics({
     today: string;
     year: number;
     capacities: Record<string, number>;
+    peaks: Record<string, number>;
     onAttendance: (location: string) => void;
 }) {
     const [location, setLocation] = useState('');
@@ -392,7 +394,8 @@ export default function ColonyStatistics({
                 name,
                 registered,
                 capacity,
-                available: Math.max(0, capacity - registered),
+                used: peaks[code] ?? registered,
+                available: Math.max(0, capacity - (peaks[code] ?? registered)),
             };
         });
     const indicators = [
@@ -613,7 +616,7 @@ export default function ColonyStatistics({
                                             (venue.capacity
                                                 ? Math.min(
                                                       100,
-                                                      (venue.registered /
+                                                      (venue.used /
                                                           venue.capacity) *
                                                           100,
                                                   )
@@ -622,7 +625,9 @@ export default function ColonyStatistics({
                                 />
                             </div>
                             <p className="text-xs text-muted-foreground tabular-nums">
-                                {venue.registered} de {venue.capacity} ocupados
+                                {venue.used} de {venue.capacity} ocupados{' '}
+                                {venue.code in peaks &&
+                                    'en el día más concurrido'}
                             </p>
                         </article>
                     ))}

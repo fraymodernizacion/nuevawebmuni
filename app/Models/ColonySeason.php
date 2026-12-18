@@ -23,7 +23,7 @@ class ColonySeason extends Model
 
     use UsesColonyDatabase;
 
-    protected $fillable = ['year', 'enabled', 'registration_opens', 'registration_closes', 'starts_on', 'ends_on', 'evita_capacity', 'campo_capacity', 'locality_assignments'];
+    protected $fillable = ['year', 'enabled', 'registration_opens', 'registration_closes', 'starts_on', 'ends_on', 'evita_capacity', 'campo_capacity', 'locality_assignments', 'venue_options'];
 
     protected $attributes = ['enabled' => false, 'evita_capacity' => 0, 'campo_capacity' => 0];
 
@@ -38,7 +38,7 @@ class ColonySeason extends Model
             'ends_on' => 'date',
             'evita_capacity' => 'integer',
             'campo_capacity' => 'integer',
-            'locality_assignments' => 'array',
+            'locality_assignments' => 'array', 'venue_options' => 'array',
         ];
     }
 

@@ -135,7 +135,12 @@ function inherits(
     }
 
     if (key === 'colonies_attendance') {
-        return !!permissions.colonies_management;
+        return !!(
+            permissions.colonies_management ||
+            permissions.colonies_teacher ||
+            permissions.colonies_evita ||
+            permissions.colonies_campo
+        );
     }
 
     if (['crew_work', 'complaint_operations'].includes(key)) {
@@ -414,9 +419,22 @@ export default function UserManagementIndex({ users, options }: Props) {
                                 <select
                                     className="input"
                                     value={form.data.role}
-                                    onChange={(event) =>
-                                        form.setData('role', event.target.value)
-                                    }
+                                    onChange={(event) => {
+                                        const role = event.target.value;
+                                        form.setData({
+                                            ...form.data,
+                                            role,
+                                            module_permissions:
+                                                role === 'colony_instructor'
+                                                    ? {
+                                                          ...form.data
+                                                              .module_permissions,
+                                                          colonies_teacher: true,
+                                                      }
+                                                    : form.data
+                                                          .module_permissions,
+                                        });
+                                    }}
                                 >
                                     {options.roles.map((role) => (
                                         <option

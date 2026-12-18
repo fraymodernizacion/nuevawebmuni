@@ -4,12 +4,16 @@ import AttendanceHistory from '@/components/colonies/attendance-history';
 import type { AttendanceVisit } from '@/components/colonies/attendance-history';
 import CredentialCard from '@/components/colonies/credential-card';
 import RegistrationForm from '@/components/colonies/registration-form';
-import type { Child, Family } from '@/components/colonies/registration-form';
+import type {
+    Child,
+    Family,
+    Locations,
+} from '@/components/colonies/registration-form';
 import Heading from '@/components/heading';
 import type { ProcedureSubmission } from '@/components/procedure-fields';
 import { ProcedureAnswers } from '@/components/procedure-fields';
 import { Button } from '@/components/ui/button';
-import { index } from '@/routes/admin/colonies';
+import { index, renewals } from '@/routes/admin/colonies';
 
 type RecordData = {
     id: number;
@@ -32,6 +36,8 @@ export default function StaffForm({
     localities,
     emergencyRelationships,
     attendanceHistory,
+    renewal,
+    enrollmentLocations,
     record,
 }: {
     season: {
@@ -44,8 +50,20 @@ export default function StaffForm({
     emergencyRelationships: string[];
     attendanceHistory: { year: number; visits: AttendanceVisit[] }[];
     record: RecordData | null;
+    enrollmentLocations: Locations | null;
+    renewal: {
+        id: number;
+        year: number;
+        child: Partial<Child>;
+        family: Partial<Family>;
+    } | null;
 }) {
     const [printMode, setPrintMode] = useState<'ficha' | 'credencial'>('ficha');
+    const title = renewal
+        ? 'Reinscripción · ' + season.year
+        : record
+          ? 'Ficha de inscripción'
+          : 'Alta de inscripción';
     const child = record?.data.child;
     const family = record?.data.family;
     const detail = (value: string | boolean | null) =>
@@ -60,21 +78,17 @@ export default function StaffForm({
 
     return (
         <div className="grid gap-5 p-4 md:p-7 print:block print:p-0">
-            <Head
-                title={record ? 'Ficha de inscripción' : 'Alta de inscripción'}
-            />
+            <Head title={title} />
             {printMode === 'credencial' && (
                 <style>{'@page { size: 90mm 60mm; margin: 0; }'}</style>
             )}
             <div className="grid gap-3 print:hidden">
-                <Heading
-                    title={
-                        record ? 'Ficha de inscripción' : 'Alta de inscripción'
-                    }
-                />
+                <Heading title={title} />
                 <div className="flex flex-wrap gap-2">
                     <Button variant="outline" asChild>
-                        <Link href={index()}>Volver al panel</Link>
+                        <Link href={renewal ? renewals() : index()}>
+                            {renewal ? 'Volver a buscar' : 'Volver al panel'}
+                        </Link>
                     </Button>
                     {record && (
                         <>
@@ -116,20 +130,50 @@ export default function StaffForm({
                     </details>
                 )}
                 <div className="max-w-4xl rounded-lg border bg-card p-4 sm:p-6">
+                    {renewal && (
+                        <div className="mb-4 grid gap-1 rounded-xl bg-teal-50 p-4 text-sm text-teal-950 dark:bg-teal-950 dark:text-teal-50">
+                            <strong>
+                                {renewal.child.childName} · DNI{' '}
+                                {renewal.child.childDni}
+                            </strong>
+                            <p>
+                                Recuperamos la ficha de {renewal.year}. Verificá
+                                con el tutor el domicilio, la salud y los
+                                contactos. La sede y los días se calculan con la
+                                localidad actual. Pedí nuevamente las
+                                autorizaciones para {season.year}.
+                            </p>
+                        </div>
+                    )}
                     <ProcedureAnswers submission={record?.data.portalForm} />
                     <RegistrationForm
-                        locations={Object.fromEntries(
-                            Object.entries(locations).map(([code, name]) => [
-                                code,
-                                { name, schedules: season.schedules[code] },
-                            ]),
-                        )}
+                        locations={
+                            enrollmentLocations ??
+                            Object.fromEntries(
+                                Object.entries(locations).map(
+                                    ([code, name]) => [
+                                        code,
+                                        {
+                                            name,
+                                            schedules: season.schedules[code],
+                                        },
+                                    ],
+                                ),
+                            )
+                        }
                         localities={localities}
                         emergencyRelationships={emergencyRelationships}
                         existingLocation={record?.location}
                         existingDays={record?.dayLabel}
-                        family={family}
-                        childrenProfiles={child ? [child] : undefined}
+                        family={renewal?.family ?? family}
+                        renewalRegistration={renewal?.id}
+                        childrenProfiles={
+                            renewal
+                                ? [renewal.child]
+                                : child
+                                  ? [child]
+                                  : undefined
+                        }
                         recordId={record?.id}
                         startsOn={season.starts_on}
                         staff

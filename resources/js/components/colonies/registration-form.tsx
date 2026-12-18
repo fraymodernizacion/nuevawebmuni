@@ -93,10 +93,19 @@ export type ChildProfile = Imported<Child>;
 export type FamilyProfile = Imported<Family>;
 export type Locations = Record<
     string,
-    { name: string; remaining?: number; schedules: Record<string, string> }
+    {
+        name: string;
+        remaining?: number;
+        slots?: Record<string, string[]>;
+        limits?: Record<string, number>;
+        hours?: string | null;
+        availability?: Record<string, number>;
+        schedules: Record<string, string>;
+    }
 >;
 type FormData = Family & {
     selectedLocation?: never;
+    acceptWaitlist: boolean;
     children: Child[];
     procedureFormVersion?: number;
     renewalRegistration?: number;
@@ -451,6 +460,7 @@ export default function RegistrationForm({
     );
     const form = useForm<FormData>({
         ...restoredFamily,
+        acceptWaitlist: false,
         ...(verifiedGuardian && family
             ? {
                   guardianName: family.guardianName ?? '',
@@ -498,7 +508,7 @@ export default function RegistrationForm({
         focus?: string;
     }>({
         step:
-            renewalRegistration && !savedDraft?.payload.editing
+            !staff && renewalRegistration && !savedDraft?.payload.editing
                 ? steps.length - 1
                 : (savedDraft?.payload.step ?? 0),
         focus:
@@ -509,7 +519,8 @@ export default function RegistrationForm({
     const [editingProfile, setEditingProfile] = useState(
         savedDraft?.payload.editing ?? false,
     );
-    const quickRenewal = renewalRegistration !== undefined && !editingProfile;
+    const quickRenewal =
+        !staff && renewalRegistration !== undefined && !editingProfile;
     const { step } = navigation;
     const formRef = useRef<HTMLFormElement>(null);
     const headingRef = useRef<HTMLHeadingElement>(null);
@@ -555,13 +566,29 @@ export default function RegistrationForm({
             ? { code, days: locations[code].schedules[childNeighborhood] }
             : null;
     });
-    const fullLocations = Object.entries(locations).filter(
-        ([code, venue]) =>
-            venue.remaining !== undefined &&
-            allocations.filter((item) => item?.code === code).length >
-                venue.remaining,
-    );
-    const hasAvailableLocation = fullLocations.length === 0;
+    const reserved: Record<string, number> = {};
+    const waiting = allocations.map((item, i) => {
+        if (!item) {
+            return false;
+        }
+
+        const venue = locations[item.code];
+        const slots = venue.slots?.[data.children[i].childNeighborhood] ?? [];
+        const full = slots.some(
+            (slot) =>
+                (reserved[item.code + slot] ?? 0) >=
+                (venue.limits?.[slot] ?? 0),
+        );
+
+        for (const slot of slots) {
+            reserved[item.code + slot] = (reserved[item.code + slot] ?? 0) + 1;
+        }
+
+        return full;
+    });
+    const offerWaiting =
+        !recordId &&
+        (waiting.some(Boolean) || errors.selectedLocation?.includes('cupo'));
     function assignedVenue(index: number) {
         const allocation = allocations[index];
 
@@ -570,6 +597,8 @@ export default function RegistrationForm({
         }
 
         const venue = locations[allocation.code];
+        const remaining =
+            venue.availability?.[data.children[index].childNeighborhood];
 
         return (
             <span
@@ -579,12 +608,17 @@ export default function RegistrationForm({
                 <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <span>
                     <strong className="block">{venue.name}</strong>
-                    {allocation.days}
-                    {venue.remaining !== undefined && (
+                    {allocation.days} {venue.hours}{' '}
+                    {waiting[index] && (
+                        <strong className="block text-amber-700">
+                            Sin cupo · Lista de espera
+                        </strong>
+                    )}
+                    {remaining !== undefined && (
                         <span className="block text-xs">
-                            {venue.remaining === 1
+                            {remaining === 1
                                 ? '1 lugar disponible'
-                                : venue.remaining + ' lugares disponibles'}
+                                : remaining + ' lugares disponibles'}
                         </span>
                     )}
                 </span>
@@ -825,10 +859,14 @@ export default function RegistrationForm({
                             tabIndex={-1}
                             className="scroll-mt-44 text-2xl font-bold tracking-tight outline-none"
                         >
-                            {steps[step].title}
+                            {step === 1 && (renewalRegistration || recordId)
+                                ? 'Datos del participante'
+                                : steps[step].title}
                         </h2>
                         <p className="text-sm text-muted-foreground">
-                            {steps[step].description}
+                            {step === 1 && (renewalRegistration || recordId)
+                                ? 'Verificá la fecha de nacimiento y la localidad para asignar la sede y los días.'
+                                : steps[step].description}
                         </p>
                     </div>
                 </>
@@ -879,12 +917,21 @@ export default function RegistrationForm({
                     localidad de cada participante.
                 </p>
             )}
-            {fullLocations.map(([code, venue]) => (
-                <p key={code} role="alert" className="text-sm text-destructive">
-                    {venue.name} no tiene suficientes lugares para esta
-                    inscripción.
-                </p>
-            ))}
+            {step === 3 && offerWaiting && (
+                <label className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+                    <input
+                        className="mt-1 size-5 shrink-0"
+                        type="checkbox"
+                        checked={data.acceptWaitlist}
+                        onChange={(e) =>
+                            setData('acceptWaitlist', e.target.checked)
+                        }
+                    />
+                    Solicito lista de espera para quienes no tengan cupo. Los
+                    demás quedarán inscriptos. El municipio debe confirmar cada
+                    ingreso desde la lista.
+                </label>
+            )}
             {errors.selectedLocation && (
                 <p role="alert" className="text-sm text-destructive">
                     {errors.selectedLocation}
@@ -1657,7 +1704,7 @@ export default function RegistrationForm({
                         )}
                     </div>
                 )}
-                {renewalRegistration && editingProfile && (
+                {!staff && renewalRegistration && editingProfile && (
                     <button
                         type="button"
                         className="min-h-9 w-full text-left text-xs font-semibold underline"
@@ -1688,7 +1735,7 @@ export default function RegistrationForm({
                         processing ||
                         (step === steps.length - 1 &&
                             draft.status === 'saving') ||
-                        (step === 3 && !hasAvailableLocation)
+                        (step === 3 && offerWaiting && !data.acceptWaitlist)
                     }
                 >
                     {processing

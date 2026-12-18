@@ -52,9 +52,11 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-procedure-catalog', fn (User $user): bool => $user->active && $user->role !== 'citizen' && ($user->role === 'admin' || $user->hasAnyModulePermission(['procedures_management'])));
 
         Gate::define('manage-colonies', fn (User $user): bool => $user->active && $user->hasAnyModulePermission(['colonies_management']));
+        Gate::define('teach-colonies', fn (User $user): bool => $user->active && $user->role !== 'citizen' && ($user->hasAnyModulePermission(['colonies_teacher']) || ($user->role === 'colony_instructor' && $user->hasAnyModulePermission(['colonies_attendance']))));
+        Gate::define('view-colony-roster', fn (User $user): bool => $user->active && $user->role !== 'citizen' && ($user->can('teach-colonies') || $user->hasAnyModulePermission(['colonies_management', 'colonies_health', 'colonies_evita', 'colonies_campo'])));
         Gate::define('scan-colony-attendance', fn (User $user): bool => $user->active
             && $user->role !== 'citizen'
-            && $user->hasAnyModulePermission(['colonies_attendance', 'colonies_management']));
+            && $user->hasAnyModulePermission(['colonies_attendance', 'colonies_management', 'colonies_teacher', 'colonies_evita', 'colonies_campo']));
 
         Gate::define('manage-workshops', fn (User $user): bool => $user->active && $user->role !== 'citizen' && $user->hasAnyModulePermission(['workshops_management']));
         Gate::define('manage-organization', fn (User $user): bool => $user->active && $user->role !== 'citizen' && $user->hasAnyModulePermission(['organization_management']));

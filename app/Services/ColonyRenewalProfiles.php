@@ -6,6 +6,7 @@ use App\Models\ColonyRegistration;
 use App\Support\ColonyRegistrationData;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 
 class ColonyRenewalProfiles
 {
@@ -26,6 +27,49 @@ class ColonyRenewalProfiles
     private const PUBLIC_PARTICIPANT_FIELDS = [
         'childName', 'childDni', 'childDob', 'childNeighborhood', 'childGender', 'childGenderOther', 'bloodType', 'usesLineaFray',
     ];
+
+    /** @return Builder<ColonyRegistration> */
+    public function previous(): Builder
+    {
+        return ColonyRegistration::query()->where('year', config('colonies.previous_year'))->where('status', 'confirmed');
+    }
+
+    /** @return array{matches:list<array<string,mixed>>,more:bool} */
+    public function search(string $term): array
+    {
+        $normalized = Str::lower(Str::ascii(Str::squish($term)));
+        $digits = ColonyRegistrationData::dni($term);
+        $query = $this->previous();
+        $byDni = ctype_digit($digits);
+        if ($byDni) {
+            $key = ColonyRegistrationData::identityKey($digits);
+            $query->where(fn (Builder $q) => $q->where('child_key', $key)->orWhere('guardian_key', $key));
+        }
+        $matches = [];
+        foreach ($query->orderBy('id')->cursor() as $previous) {
+            $data = $previous->data;
+            $name = $data['child']['childName'] ?? '';
+            $guardian = $data['family']['guardianName'] ?? '';
+            $names = Str::lower(Str::ascii(Str::squish($name.' '.$guardian)));
+            if (! $byDni && ! Str::containsAll($names, explode(' ', $normalized))) {
+                continue;
+            }
+            $matches[$previous->child_key] = [
+                'id' => $previous->id, 'name' => $name, 'dni' => $data['child']['childDni'] ?? '',
+                'guardian' => $guardian, 'locality' => $data['child']['childNeighborhood'] ?? '',
+            ];
+            if (count($matches) > 25) {
+                break;
+            }
+        }
+        $current = ColonyRegistration::query()->where('year', config('colonies.year'))->whereIn('child_key', array_keys($matches))->get(['id', 'child_key', 'status'])->keyBy('child_key');
+        $rows = [];
+        foreach (array_slice($matches, 0, 25, true) as $key => $match) {
+            $rows[] = [...$match, 'currentId' => $current->get($key)?->id, 'status' => $current->get($key)?->status];
+        }
+
+        return ['matches' => $rows, 'more' => count($matches) > 25];
+    }
 
     /** @return Builder<ColonyRegistration> */
     public function forGuardian(string $guardianDni): Builder

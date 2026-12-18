@@ -25,12 +25,24 @@ class ColonyEnrollment
                 throw ValidationException::withMessages(['selectedLocation' => 'Primero configurá la fecha de inicio de la colonia.']);
             }
 
+            $renewal = $staff ? ($input['renewalRegistration'] ?? null) : null;
+            unset($input['renewalRegistration']);
+            if ($renewal !== null) {
+                $previous = ColonyRegistration::query()->where('year', config('colonies.previous_year'))->where('status', 'confirmed')->lockForUpdate()->find($renewal);
+                if (! $previous || count($input['children']) !== 1 || $previous->child_key !== ColonyRegistrationData::identityKey($input['children'][0]['childDni'])) {
+                    throw ValidationException::withMessages(['renewalRegistration' => 'El DNI no coincide con la ficha anterior. Volvé a buscar al participante.']);
+                }
+            }
             $rules = $season->assignments();
             $children = $input['children'];
             $records = ColonyRegistration::query()->where('year', $season->year);
 
             $assignments = [];
-            $required = [];
+            $usage = [];
+            $waiting = [];
+            if ($existing) {
+                $existing = ColonyOperations::records()->lockForUpdate()->findOrFail($existing->id);
+            }
             foreach ($children as $index => $child) {
                 $locality = $child['childNeighborhood'];
                 if ($existing && ($existing->data['child']['childNeighborhood'] ?? null) === $locality) {
@@ -43,18 +55,21 @@ class ColonyEnrollment
                 }
                 $assignments[$index] = $rules[$locality];
                 $location = $rules[$locality]['location'];
-                if ($existing?->location !== $location) {
-                    $required[$location] = ($required[$location] ?? 0) + 1;
+                $days = $rules[$locality]['days'];
+                $usage[$location] ??= ColonyOperations::usage($season, $location, $existing?->id, true);
+                if (! ColonyOperations::available($season, $location, $days, $usage[$location])) {
+                    if ($existing || ! ($input['acceptWaitlist'] ?? false)) {
+                        throw ValidationException::withMessages(['selectedLocation' => config('colonies.locations')[$location].' no tiene cupo suficiente. Podés solicitar lista de espera.']);
+                    }
+                    $waiting[$index] = true;
                 }
-            }
-            foreach ($required as $location => $quantity) {
-                if ((clone $records)->where('location', $location)->count() + $quantity > $season->capacity($location)) {
-                    throw ValidationException::withMessages(['selectedLocation' => config('colonies.locations')[$location].' no tiene cupo suficiente.']);
+                foreach (ColonyOperations::slots($season, $location, $days) as $slot) {
+                    $usage[$location][$slot] = ($usage[$location][$slot] ?? 0) + 1;
                 }
             }
 
             $reference = $existing?->reference ?? $this->availableReference($season->year);
-            $family = Arr::except($input, ['selectedLocation', 'children', 'portalForm']);
+            $family = Arr::except($input, ['acceptWaitlist', 'selectedLocation', 'children', 'portalForm']);
             $guardianKey = ColonyRegistrationData::identityKey($family['guardianDni']);
             $childKeys = array_map(fn (array $child): string => ColonyRegistrationData::identityKey($child['childDni']), $children);
             $previousChildren = $staff ? [] : ColonyRegistration::query()
@@ -86,13 +101,17 @@ class ColonyEnrollment
                     }
                 }
                 $source = match (true) {
+                    $renewal !== null => 'renewal',
                     $staff => 'staff',
                     in_array($childKey, $previousChildren, true) => 'renewal',
                     default => 'public',
                 };
                 $registration = $existing ?? new ColonyRegistration;
+                if ($existing && $registration->data['child']['childNeighborhood'] !== $child['childNeighborhood']) {
+                    $registration->fill(['team' => null, 'teacher_id' => null]);
+                }
                 $registration->fill([
-                    'year' => $season->year,
+                    'year' => $season->year, 'status' => isset($waiting[$index]) ? 'waiting' : 'confirmed',
                     'location' => $assignments[$index]['location'],
                     'child_key' => $childKey,
                     'guardian_key' => $guardianKey,
@@ -107,6 +126,12 @@ class ColonyEnrollment
                     ],
                 ])->save();
 
+                ColonyOperations::log(match (true) {
+                    $existing !== null => 'Edición de ficha',
+                    isset($waiting[$index]) => 'Ingreso en espera',
+                    $renewal !== null => 'Reinscripción desde el panel',
+                    default => 'Inscripción',
+                }, $registration, $renewal !== null ? 'Ficha anterior N.º '.$renewal : null);
                 $registrations[] = $registration;
             }
 

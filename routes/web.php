@@ -142,6 +142,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return to_route(match (true) {
             $user->canUseCrewWork() => 'crew.work.index',
             $user->can('manage-colonies') => 'admin.colonies.index',
+            $user->can('view-colony-roster') && ! $user->hasAnyModulePermission(['colonies_attendance']) => 'admin.colonies.roster',
             $user->can('manage-workshops') => 'admin.workshops.index',
             $user->can('manage-education') => 'education.secretary.index',
             $user->canUseIntakeManagement() => 'admin.intake.index',

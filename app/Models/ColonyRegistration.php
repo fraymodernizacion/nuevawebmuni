@@ -18,7 +18,7 @@ class ColonyRegistration extends Model
 
     use UsesColonyDatabase;
 
-    protected $fillable = ['year', 'location', 'child_key', 'guardian_key', 'reference', 'age', 'assigned_days', 'source', 'data'];
+    protected $fillable = ['year', 'location', 'child_key', 'guardian_key', 'reference', 'age', 'assigned_days', 'source', 'data', 'status', 'team', 'teacher_id'];
 
     protected $hidden = ['child_key', 'guardian_key', 'email_key', 'data'];
 

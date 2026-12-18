@@ -33,12 +33,178 @@ import { index as adminIndex } from '@/routes/admin/colonies';
 
 import {
     clearRenewal,
+    credential,
+    family,
     index,
     localLogin as loginLocally,
     verifyRenewal,
 } from '@/routes/colonies';
 
+type Participant = {
+    id: number;
+    status: 'confirmed' | 'waiting' | 'cancelled';
+    position: number | null;
+    hours: string | null;
+    emergencyName: string;
+    emergencyPhone: string;
+};
+function statusLabel(item: Participant) {
+    return item.status === 'confirmed'
+        ? 'Inscripto'
+        : item.status === 'cancelled'
+          ? 'Baja registrada'
+          : 'Lista de espera · Puesto ' + item.position;
+}
+function FamilyControls({ item, name }: { item: Participant; name: string }) {
+    const contact = useForm({
+        action: 'contact',
+        emergencyDni: '',
+        emergencyRelation: '',
+        emergencyName: item.emergencyName,
+        emergencyPhone: item.emergencyPhone,
+    });
+    const cancel = useForm({ action: 'cancel', reason: '' });
+
+    if (item.status === 'cancelled') {
+        return null;
+    }
+
+    return (
+        <div className="grid gap-3 rounded-xl border p-4 print:hidden">
+            <strong>{name}</strong>
+            {item.status === 'confirmed' && (
+                <Button asChild>
+                    <a href={credential.url(item.id)} download>
+                        Descargar credencial QR
+                    </a>
+                </Button>
+            )}
+            <details>
+                <summary className="cursor-pointer py-2 font-semibold">
+                    Contacto de emergencia
+                </summary>
+                <form
+                    className="grid gap-2"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        contact.patch(family.url(item.id), {
+                            preserveScroll: true,
+                        });
+                    }}
+                >
+                    <label>
+                        Nombre y apellido
+                        <Input
+                            required
+                            maxLength={120}
+                            value={contact.data.emergencyName}
+                            onChange={(e) =>
+                                contact.setData('emergencyName', e.target.value)
+                            }
+                        />
+                    </label>
+                    {contact.data.emergencyName !== item.emergencyName && (
+                        <>
+                            <label>
+                                DNI del nuevo contacto
+                                <Input
+                                    inputMode="numeric"
+                                    required
+                                    pattern="[0-9]{7,8}"
+                                    maxLength={8}
+                                    value={contact.data.emergencyDni}
+                                    onChange={(e) =>
+                                        contact.setData(
+                                            'emergencyDni',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                            <label>
+                                Vínculo con el participante
+                                <Input
+                                    required
+                                    maxLength={60}
+                                    value={contact.data.emergencyRelation}
+                                    onChange={(e) =>
+                                        contact.setData(
+                                            'emergencyRelation',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                            </label>
+                        </>
+                    )}
+                    <label>
+                        Teléfono
+                        <Input
+                            required
+                            type="tel"
+                            pattern="[0-9]{7,15}"
+                            value={contact.data.emergencyPhone}
+                            onChange={(e) =>
+                                contact.setData(
+                                    'emergencyPhone',
+                                    e.target.value,
+                                )
+                            }
+                        />
+                    </label>
+                    <Button disabled={contact.processing}>
+                        Guardar contacto
+                    </Button>
+                    {contact.hasErrors && (
+                        <p role="alert">{Object.values(contact.errors)[0]}</p>
+                    )}
+                    {contact.recentlySuccessful && (
+                        <p role="status">Contacto actualizado</p>
+                    )}
+                </form>
+            </details>
+            <details>
+                <summary className="cursor-pointer py-2 text-sm text-destructive">
+                    Cancelar participación
+                </summary>
+                <form
+                    className="grid gap-2"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+
+                        if (
+                            window.confirm(
+                                '¿Dar de baja a ' +
+                                    name +
+                                    '? Para volver a inscribirlo tendrás que contactar al municipio.',
+                            )
+                        ) {
+                            cancel.patch(family.url(item.id));
+                        }
+                    }}
+                >
+                    <Input
+                        required
+                        maxLength={250}
+                        placeholder="Motivo de la baja"
+                        value={cancel.data.reason}
+                        onChange={(e) =>
+                            cancel.setData('reason', e.target.value)
+                        }
+                    />
+                    <Button variant="destructive" disabled={cancel.processing}>
+                        Confirmar baja
+                    </Button>
+                    {cancel.hasErrors && (
+                        <p role="alert">{Object.values(cancel.errors)[0]}</p>
+                    )}
+                </form>
+            </details>
+        </div>
+    );
+}
 type Receipt = {
+    participants: Participant[];
     reference: string;
     location: string;
     children: string[];
@@ -205,11 +371,13 @@ function RenewalStart({
 }
 
 function ReceiptPanel({
+    verified,
     receipt,
     year,
     onBack,
 }: {
     receipt: NonNullable<Props['receipt']>;
+    verified: boolean;
     year: number;
     onBack: () => void;
 }) {
@@ -241,11 +409,11 @@ function ReceiptPanel({
                     tabIndex={-1}
                     className="scroll-mt-6 text-3xl font-bold tracking-tight outline-none"
                 >
-                    Preinscripción registrada
+                    Estado de inscripción
                 </h1>
                 <p className="text-sm text-muted-foreground">
-                    Guardá el número de comprobante. El municipio se pondrá en
-                    contacto para confirmar la inscripción.
+                    Guardá el número de comprobante y revisá el estado de cada
+                    participante.
                 </p>
             </header>
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-200 bg-teal-50 p-4 dark:border-teal-800 dark:bg-teal-950 print:bg-white">
@@ -280,9 +448,18 @@ function ReceiptPanel({
                             {receipt.children.map((name, position) => (
                                 <li key={position}>
                                     {name}
+                                    <strong className="block text-sm">
+                                        {statusLabel(
+                                            receipt.participants[position],
+                                        )}
+                                    </strong>
                                     {receipt.days?.[position] && (
                                         <span className="block text-sm font-normal text-muted-foreground">
-                                            {receipt.days[position]}
+                                            {receipt.days[position]}{' '}
+                                            {
+                                                receipt.participants[position]
+                                                    .hours
+                                            }
                                         </span>
                                     )}
                                 </li>
@@ -291,6 +468,14 @@ function ReceiptPanel({
                     </dd>
                 </div>
             </dl>
+            {verified &&
+                receipt.participants.map((item, i) => (
+                    <FamilyControls
+                        key={item.id}
+                        item={item}
+                        name={receipt.children[i]}
+                    />
+                ))}
             <div className="grid gap-3 sm:flex sm:flex-wrap print:hidden">
                 <Button
                     className="h-auto min-h-11 whitespace-normal sm:min-h-9"
@@ -415,12 +600,15 @@ export default function ColonyPublic({
                 >
                     <p className="flex items-center gap-2 text-sm font-semibold text-teal-800">
                         <CheckCircle2 size={18} aria-hidden="true" />
-                        Preinscripción registrada
+                        Estado de inscripción
                     </p>
                     <ul className="grid gap-2">
                         {item.children.map((name, i) => (
                             <li key={i} className="font-bold wrap-anywhere">
                                 {name}
+                                <span className="block text-sm">
+                                    {statusLabel(item.participants[i])}
+                                </span>
                                 {item.days?.[i] && (
                                     <span className="block text-sm font-normal">
                                         {item.days[i]}
@@ -437,7 +625,7 @@ export default function ColonyPublic({
                             setSelected(item.reference + item.location)
                         }
                     >
-                        Ver comprobante N.º {item.reference}
+                        Ver ficha y comprobante N.º {item.reference}
                         <ArrowRight size={18} aria-hidden="true" />
                     </button>
                 </article>
@@ -658,6 +846,7 @@ export default function ColonyPublic({
                     {receipt ? (
                         <ReceiptPanel
                             receipt={receipt}
+                            verified={!!verifiedTutor}
                             year={year}
                             onBack={() => {
                                 setSelected(null);
@@ -999,13 +1188,7 @@ export default function ColonyPublic({
                                                     <MapPin className="size-4 text-teal-700 dark:text-teal-300" />{' '}
                                                     {location.name}
                                                 </h3>
-                                                {open && (
-                                                    <span className="text-sm text-slate-600 dark:text-slate-300">
-                                                        {location.remaining
-                                                            ? `${location.remaining} cupos disponibles`
-                                                            : 'Sin cupos'}
-                                                    </span>
-                                                )}
+                                                <span>{location.hours}</span>
                                             </div>
                                             <dl className="grid gap-2 px-4 pb-4 text-sm">
                                                 {Object.entries(
@@ -1018,7 +1201,24 @@ export default function ColonyPublic({
                                                         <dt className="font-semibold">
                                                             {name}
                                                         </dt>
-                                                        <dd>{days}</dd>
+                                                        <dd>
+                                                            {days}{' '}
+                                                            {open &&
+                                                                location.availability && (
+                                                                    <span className="block text-xs">
+                                                                        {location
+                                                                            .availability[
+                                                                            name
+                                                                        ]
+                                                                            ? location
+                                                                                  .availability[
+                                                                                  name
+                                                                              ] +
+                                                                              ' lugares disponibles'
+                                                                            : 'Lista de espera'}
+                                                                    </span>
+                                                                )}
+                                                        </dd>
                                                     </div>
                                                 ))}
                                             </dl>
