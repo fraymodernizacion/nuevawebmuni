@@ -32,7 +32,8 @@ it('limits template access by module and only renders approved variables', funct
 
     app(MunicipalMail::class)->school('recibida', Enrollment::factory()->create(['student_name' => 'Sofía Luna', 'contact_profile' => ['guardian' => ['email' => 'tutor@example.test']]]));
     Mail::assertQueued(MunicipalNotice::class, function (MunicipalNotice $mail): bool {
-        $mail->assertSeeInHtml('<em>Texto</em>');
+        $mail->assertSeeInHtml('<em>Texto</em>')->assertFrom(config('mail.intake.from_address'));
+        expect($mail->usesMailer('intake'))->toBeTrue()->and($mail->queue)->toBe('municipal-mail');
 
         return $mail->title === 'Recibimos a Sofía Luna' && $mail->hasTo('tutor@example.test');
     });

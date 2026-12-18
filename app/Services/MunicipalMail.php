@@ -61,9 +61,9 @@ class MunicipalMail
                 if ($template['enabled']) {
                     $message = $this->render($key, $values, $template);
                     $info = config('municipal-mail.modules')[$module];
-                    Mail::to($recipient)->queue(new MunicipalNotice(
+                    Mail::mailer('intake')->to($recipient)->queue((new MunicipalNotice(
                         $info['label'], $message['subject'], $message['body'], $info['button'], route($info['portal']),
-                    ));
+                    ))->onQueue('municipal-mail'));
                 }
             } catch (Throwable $exception) {
                 report($exception);
