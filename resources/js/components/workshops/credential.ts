@@ -40,7 +40,10 @@ export function linesForCard(text: string, fits: (line: string) => boolean) {
     return lines;
 }
 
-export async function credentialImage({ name, qr }: Credential) {
+export async function credentialImage({
+    name,
+    qr,
+}: Pick<Credential, 'name' | 'qr'>) {
     const image = new Image();
     image.src = qr;
     await image.decode();

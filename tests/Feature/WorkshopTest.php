@@ -10,6 +10,7 @@ use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -298,4 +299,106 @@ it('saves catalog visibility separately from registration status in the editor',
 
     $this->patch(route('admin.workshops.update', $workshop), [...$details, 'open' => '0', 'visible' => '1'])->assertSessionHasNoErrors();
     expect($workshop->refresh()->visible)->toBeTrue()->and($workshop->open)->toBeFalse();
+});
+
+it('lets workshop managers enroll past the public capacity and registers attendance', function () {
+    $this->workshop->update(['capacity' => 1]);
+    WorkshopRegistration::factory()->for($this->workshop)->create();
+    $endpoint = route('admin.workshops.enroll', $this->workshop);
+    $input = Arr::only($this->payload, ['name', 'dni', 'birth', 'phone']);
+
+    $this->actingAs($this->citizen)->post($endpoint, $input)->assertForbidden();
+    $this->actingAs($this->staff)->post($endpoint, $input)
+        ->assertRedirectToRoute('admin.workshops.index', $this->workshop)
+        ->assertSessionHas('workshopEnrolled', $input['name']);
+    $record = $this->workshop->registrations()->where('participant_key', WorkshopRegistration::participantKey($input['dni']))->sole();
+    expect($this->workshop->registrations()->count())->toBe(2)
+        ->and($record->user_id)->toBeNull()
+        ->and($record->data['admin_recorded_by'])->toBe($this->staff->id)
+        ->and($record->data)->not->toHaveKey('image_consent');
+    $this->post($endpoint, $input)->assertSessionHasErrors('dni');
+    $this->get(route('admin.workshops.index', $this->workshop))
+        ->assertInertia(fn (Assert $page) => $page->where('records.data.1.administrative', true)->missing('records.data.1.data.admin_recorded_by'));
+    $this->post(route('admin.workshops.attendance', $this->workshop), ['id' => $record->id])->assertSessionHasNoErrors();
+
+    $other = User::factory()->create(['role' => 'citizen', 'dni' => '24123456']);
+    $this->actingAs($other, 'citizen')->withSession(workshopSession($other))
+        ->post($this->url, [...$this->payload, 'dni' => $other->dni])->assertSessionHasErrors('workshop');
+    $this->get(route('workshops.index'))->assertInertia(fn (Assert $page) => $page->has('credentials', 0));
+    $this->actingAs($this->citizen, 'citizen')->withSession(workshopSession($this->citizen))
+        ->get(route('workshops.index'))->assertInertia(fn (Assert $page) => $page->has('credentials', 1));
+});
+
+it('requires a distinct adult responsible for a minor and checks the workshop age limits', function () {
+    $this->workshop->update(['min_age' => 6, 'max_age' => 12, 'open' => false, 'visible' => false]);
+    $url = route('admin.workshops.enroll', $this->workshop);
+    $this->actingAs($this->staff);
+    $input = ['name' => 'Ana Ejemplo', 'dni' => '56123456', 'birth' => now()->subYears(9)->toDateString(), 'phone' => '3834567890'];
+
+    $this->post($url, [...$input, 'birth' => 'invalid'])->assertSessionHasErrors('birth');
+    $this->post($url, [...$input, 'birth' => '1990-10-12'])->assertSessionHasErrors('birth');
+    $this->post($url, $input)->assertSessionHasErrors(['responsible_name', 'responsible_dni', 'relationship']);
+    $guardian = ['responsible_name' => 'Clara Ejemplo', 'responsible_dni' => $input['dni'], 'relationship' => 'Madre'];
+    $this->post($url, [...$input, ...$guardian])->assertSessionHasErrors('responsible_dni');
+    $this->post($url, [...$input, ...$guardian, 'responsible_dni' => $this->citizen->dni])->assertSessionHasNoErrors();
+
+    expect(WorkshopRegistration::sole()->data['responsible']['dni'])->toBe($this->citizen->dni);
+    $this->actingAs($this->citizen, 'citizen')->withSession(workshopSession($this->citizen))
+        ->get(route('workshops.index'))->assertInertia(fn (Assert $page) => $page->has('credentials', 1));
+});
+
+it('reports seasonal registrations, unique participants, cancellations and attendance independently of the roster page', function () {
+    $second = Workshop::factory()->create();
+    $participant = WorkshopRegistration::participantKey('35123456');
+    $first = WorkshopRegistration::factory()->for($this->workshop)->create(['participant_key' => $participant]);
+    WorkshopRegistration::factory()->for($second)->create(['participant_key' => $participant]);
+    $cancelled = WorkshopRegistration::factory()->for($this->workshop)->create(['participant_key' => null]);
+    $previous = WorkshopRegistration::factory()->for($this->workshop)->create([
+        'season' => WorkshopRegistration::IMPORTED_SEASON,
+        'participant_key' => $participant,
+    ]);
+    foreach ([$first, $cancelled, $previous] as $record) {
+        DB::table('workshop_attendances')->insert([
+            'registration_id' => $record->id,
+            'attended_on' => '2026-01-10',
+            'recorded_by' => $this->staff->id,
+        ]);
+    }
+
+    $this->actingAs($this->staff)
+        ->get(route('admin.workshops.index', ['vista' => 'estadisticas']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('statistics', ['workshops' => 2, 'enrolled' => 2, 'participants' => 1, 'attendance' => 2, 'cancelled' => 1])
+            ->where('seasonData.'.$this->workshop->id, ['enrolled' => 1, 'cancelled' => 1, 'attendance' => 2]));
+
+    $this->get(route('admin.workshops.index', ['season' => WorkshopRegistration::IMPORTED_SEASON, 'vista' => 'estadisticas']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('statistics', ['workshops' => 1, 'enrolled' => 1, 'participants' => 1, 'attendance' => 1, 'cancelled' => 0]));
+});
+
+it('issues the same private workshop credential from the roster and citizen account', function () {
+    $this->actingAs($this->staff)->post(route('admin.workshops.enroll', $this->workshop), Arr::only($this->payload, ['name', 'dni', 'birth', 'phone']))
+        ->assertSessionHasNoErrors();
+    $registration = WorkshopRegistration::sole();
+    $url = route('admin.workshops.credential', $registration);
+
+    $issued = $this->postJson($url)->assertOk()->assertExactJsonStructure(['name', 'qr']);
+    $qr = $issued->json('qr');
+    expect($qr)->toStartWith('data:image/svg+xml;base64,');
+    expect($issued->headers->get('Cache-Control'))->toContain('no-store')->toContain('private');
+    $this->postJson($url)->assertJsonPath('qr', $qr);
+    $reference = DB::table('workshop_credentials')->sole()->reference;
+    $this->post(route('admin.workshops.attendance', $this->workshop), ['reference' => $reference])->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('workshop_attendances', ['registration_id' => $registration->id]);
+
+    $this->actingAs($this->citizen, 'web')->postJson($url)->assertForbidden();
+    $this->actingAs($this->citizen, 'citizen')->withSession(workshopSession($this->citizen))
+        ->get(route('workshops.index'))->assertInertia(fn (Assert $page) => $page->where('credentials.0.qr', $qr));
+
+    $this->actingAs($this->staff, 'web');
+    $archived = WorkshopRegistration::factory()->for($this->workshop)->create(['season' => WorkshopRegistration::IMPORTED_SEASON]);
+    $this->postJson(route('admin.workshops.credential', $archived))->assertNotFound();
+    $this->patch(route('admin.workshops.cancel', $registration))->assertSessionHasNoErrors();
+    $this->postJson($url)->assertNotFound();
+    $this->assertDatabaseCount('workshop_credentials', 1);
 });

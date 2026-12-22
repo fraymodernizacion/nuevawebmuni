@@ -26,6 +26,8 @@ Route::prefix('admin/talleres')->name('admin.workshops.')->middleware(['auth', '
     Route::post('/', [WorkshopController::class, 'store'])->name('store');
     Route::patch('{workshop}/visibilidad', [WorkshopController::class, 'visibility'])->name('visibility');
     Route::patch('{workshop}', [WorkshopController::class, 'update'])->name('update');
+    Route::post('inscripciones/{registration}/credencial', [WorkshopController::class, 'credential'])->name('credential');
     Route::patch('inscripciones/{registration}/baja', [WorkshopController::class, 'cancel'])->name('cancel');
+    Route::post('{workshop}/inscribir', [WorkshopController::class, 'enroll'])->name('enroll');
     Route::post('{workshop}/asistencia', [WorkshopController::class, 'attendance'])->middleware('throttle:120,1,workshop-attendance')->name('attendance');
 });

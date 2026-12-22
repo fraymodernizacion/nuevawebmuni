@@ -9,14 +9,11 @@ use App\Models\WorkshopProfile;
 use App\Models\WorkshopRegistration;
 use App\Services\MiCatamarca;
 use App\Services\ProcedureCatalog;
+use App\Services\WorkshopCredentials;
 use App\Services\WorkshopEnrollment;
 use App\Services\WorkshopProfiles;
 use App\Support\CitizenIdentity;
 use App\Support\LocalDateTime;
-use BaconQrCode\Renderer\Image\SvgImageBackEnd;
-use BaconQrCode\Renderer\ImageRenderer;
-use BaconQrCode\Renderer\RendererStyle\RendererStyle;
-use BaconQrCode\Writer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -28,7 +25,7 @@ use Inertia\Response;
 
 class WorkshopRegistrationController extends Controller
 {
-    public function __construct(private WorkshopProfiles $profiles, private WorkshopEnrollment $enrollment) {}
+    public function __construct(private WorkshopProfiles $profiles, private WorkshopEnrollment $enrollment, private WorkshopCredentials $credentials) {}
 
     public function index(Request $request, ProcedureCatalog $catalog, MiCatamarca $provider): Response
     {
@@ -81,28 +78,13 @@ class WorkshopRegistrationController extends Controller
      */
     private function credentials(Collection $records): array
     {
-        if ($records->isEmpty()) {
-            return [];
-        }
-
         $groups = $records->groupBy('participant');
-        $query = DB::table('workshop_credentials')->whereIn('participant_key', $groups->keys());
-        $references = $query->pluck('reference', 'participant_key');
-        $missing = $groups->keys()->diff($references->keys());
-        if ($missing->isNotEmpty()) {
-            DB::table('workshop_credentials')->insertOrIgnore($missing->map(fn (string $key): array => [
-                'participant_key' => $key,
-                'reference' => (string) Str::uuid(),
-            ])->values()->all());
-            $references = $query->pluck('reference', 'participant_key');
-        }
-
-        $writer = new Writer(new ImageRenderer(new RendererStyle(480), new SvgImageBackEnd));
+        $codes = $this->credentials->codes($groups->keys());
 
         return $groups->map(fn (Collection $items, string $key): array => [
             'name' => $items->first()['name'],
             'workshops' => $items->pluck('workshop')->all(),
-            'qr' => 'data:image/svg+xml;base64,'.base64_encode($writer->writeString($references[$key])),
+            'qr' => $codes[$key],
         ])->values()->all();
     }
 

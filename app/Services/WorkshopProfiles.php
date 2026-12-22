@@ -17,16 +17,17 @@ class WorkshopProfiles
      * @return Collection<int, WorkshopRegistration> */
     public function registrations(array $identity): Collection
     {
+        $owner = WorkshopRegistration::participantKey($identity['dni']);
         $legacyKeys = WorkshopProfile::query()
-            ->where('owner_key', WorkshopRegistration::participantKey($identity['dni']))
+            ->where('owner_key', $owner)
             ->whereIn('source', ['talleres_2026', 'colonias_2026'])
             ->get()
             ->filter(fn (WorkshopProfile $profile): bool => ($profile->participant_key === $profile->owner_key) === (WorkshopProfile::age($profile->data['birth']) >= 18))
             ->pluck('participant_key');
 
         return WorkshopRegistration::query()
-            ->where(function (Builder $query) use ($identity, $legacyKeys): void {
-                $query->where('user_id', $identity['id'])->orWhere(function (Builder $legacy) use ($legacyKeys): void {
+            ->where(function (Builder $query) use ($identity, $legacyKeys, $owner): void {
+                $query->where('user_id', $identity['id'])->orWhere('responsible_key', $owner)->orWhere(function (Builder $legacy) use ($legacyKeys): void {
                     $legacy->whereNotNull('legacy_key')->whereIn('participant_key', $legacyKeys);
                 });
             })

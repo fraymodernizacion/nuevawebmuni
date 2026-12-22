@@ -1,19 +1,48 @@
 import { Head, Link, router, useHttp, usePage } from '@inertiajs/react';
+import {
+    ArrowLeft,
+    BarChart3,
+    Download,
+    LayoutGrid,
+    Mail,
+    Pencil,
+    Plus,
+    QrCode,
+    ScanLine,
+    UserPlus,
+} from 'lucide-react';
 import { useState } from 'react';
 import AttendanceCamera from '@/components/colonies/attendance-camera';
 import { ProcedureAnswers } from '@/components/procedure-fields';
 import type { ProcedureSubmission } from '@/components/procedure-fields';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { WorkshopCover } from '@/components/workshops/cover';
+import { credentialImage } from '@/components/workshops/credential';
+import type { Credential } from '@/components/workshops/credential';
 import { index as mailSettings } from '@/routes/admin/mail';
 import {
     attendance as mark,
     cancel,
+    credential,
     index,
     participant,
     visibility,
 } from '@/routes/admin/workshops';
+import AdminEnrollment from './admin-enrollment';
+import {
+    SeasonSummary,
+    Status,
+    WorkshopDirectory,
+    WorkshopStatistics,
+} from './admin-overview';
+import type { SeasonStatistics, WorkshopSeasonData } from './admin-overview';
 import WorkshopEditor from './editor';
 import type { Workshop } from './types';
 
@@ -35,18 +64,31 @@ type RecordData = {
     image_consent: string;
     submission: ProcedureSubmission | null;
 };
+type WorkshopPass = Pick<Credential, 'name' | 'qr'>;
+type CredentialPreview = {
+    id: number;
+    name: string;
+    qr?: string;
+    image?: Awaited<ReturnType<typeof credentialImage>>;
+    error?: string;
+};
+
 type Props = {
     workshops: Workshop[];
+    statistics: SeasonStatistics;
+    seasonData: Record<number, WorkshopSeasonData>;
     selected: number | null;
     season: number;
     activeSeason: number;
     seasons: number[];
     today: string;
     attendance: string | null;
+    enrolled: string | null;
     records: null | {
         data: {
             id: number;
             cancelled: boolean;
+            administrative: boolean;
             data: RecordData;
             dates: string[];
         }[];
@@ -167,6 +209,8 @@ function ParticipantSearch() {
 
 export default function Admin({
     workshops,
+    statistics,
+    seasonData,
     selected,
     season,
     activeSeason,
@@ -174,9 +218,9 @@ export default function Admin({
     records,
     today,
     attendance,
+    enrolled,
 }: Props) {
     const current = workshops.find((w) => w.id === selected);
-    const [filter, setFilter] = useState('');
     const archived = season !== activeSeason;
     const [visibilityBusy, setVisibilityBusy] = useState(false);
     const workshopUrl = (id: number | null, year = season) =>
@@ -186,6 +230,42 @@ export default function Admin({
     const [scan, setScan] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    const credentialRequest = useHttp<Record<string, never>, WorkshopPass>({});
+    const [preview, setPreview] = useState<CredentialPreview | null>(null);
+
+    async function showCredential(id: number, name: string) {
+        setPreview({ id, name });
+        const updatePreview = (data: Partial<CredentialPreview>) => {
+            setPreview((currentPreview) =>
+                currentPreview?.id === id
+                    ? { ...currentPreview, ...data }
+                    : currentPreview,
+            );
+        };
+
+        try {
+            const pass = await credentialRequest.post(credential.url(id));
+
+            if (!pass) {
+                return;
+            }
+
+            updatePreview(pass);
+
+            try {
+                updatePreview({ image: await credentialImage(pass) });
+            } catch {
+                updatePreview({
+                    error: 'Podés mostrar el QR. Para guardar la credencial, intentá de nuevo.',
+                });
+            }
+        } catch {
+            updatePreview({
+                error: 'No se pudo abrir la credencial. Volvé a intentar.',
+            });
+        }
+    }
+
     function present(data: { reference: string } | { id: number }) {
         if (busy || !current || archived) {
             return false;
@@ -205,404 +285,553 @@ export default function Admin({
         return true;
     }
 
+    const query = new URLSearchParams(usePage().url.split('?')[1]);
+    const view = query.get('vista');
     const creating =
-        new URLSearchParams(usePage().url.split('?')[1]).get('nuevo') === '1';
-    const createUrl = index(undefined, { query: { nuevo: 1 } });
+        !current && (view === 'nuevo' || query.get('nuevo') === '1');
+    const editing = view === 'editar' && current && !archived;
+    const enrolling = view === 'inscribir' && current && !archived;
+    const createUrl = index(undefined, { query: { vista: 'nuevo' } });
 
-    if (creating) {
+    if (creating || editing || enrolling) {
+        const title = enrolling
+            ? 'Nueva inscripción'
+            : editing
+              ? 'Editar taller'
+              : 'Nuevo taller';
+
         return (
-            <main className="mx-auto grid w-full max-w-4xl min-w-0 gap-5 p-4 sm:p-7">
-                <Head title="Nuevo taller municipal" />
+            <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-4 p-4 sm:gap-5 sm:p-7">
+                <Head title={title + ' · Talleres Municipales'} />
                 <Link
-                    href={index()}
-                    className="flex min-h-10 items-center text-sm font-semibold text-primary"
+                    href={workshopUrl(current?.id ?? null)}
+                    className="inline-flex min-h-11 w-fit items-center gap-2 text-sm font-semibold text-primary"
                 >
-                    ← Volver a Talleres
+                    <ArrowLeft aria-hidden="true" className="size-4" />
+                    {current ? 'Volver al padrón' : 'Volver a Talleres'}
                 </Link>
-                <header className="rounded-2xl bg-[#103644] p-5 text-white sm:p-7">
-                    <p className="mb-1 text-sm text-teal-100">
-                        Talleres Municipales
-                    </p>
-                    <h1 className="text-2xl font-bold sm:text-3xl">
-                        Nuevo taller
-                    </h1>
-                    <p className="mt-2 text-sm text-teal-50">
-                        Completá los datos y elegí cuándo abrir las
-                        inscripciones.
+                <header className="grid gap-1 rounded-2xl border bg-card p-4 sm:p-6">
+                    <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
+                    <p className="text-sm text-muted-foreground">
+                        {current
+                            ? current.name + ' · Temporada ' + activeSeason
+                            : 'Configurá los datos, la publicación y las inscripciones del taller.'}
                     </p>
                 </header>
-                <WorkshopEditor />
+                {enrolling ? (
+                    <AdminEnrollment
+                        key={current.id}
+                        workshop={current}
+                        today={today}
+                    />
+                ) : (
+                    <WorkshopEditor
+                        key={editing ? current.id : 'new'}
+                        workshop={editing ? current : undefined}
+                    />
+                )}
             </main>
         );
     }
 
-    return (
-        <main className="grid gap-6 p-4 sm:p-7">
-            <Head title="Gestión de Talleres Municipales" />
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-2xl font-bold">Talleres Municipales</h1>
-                <Button asChild>
-                    <Link href={createUrl}>Nuevo taller</Link>
-                </Button>
-            </div>
-            <div className="grid min-w-0 gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2">
-                <label className="grid gap-1 text-sm font-semibold">
-                    Temporada del padrón
-                    <select
-                        className="h-11 min-w-0 rounded-lg border bg-background px-3"
-                        value={season}
-                        onChange={(e) => {
-                            setScan(false);
-                            router.get(
-                                workshopUrl(selected, Number(e.target.value))
-                                    .url,
-                            );
-                        }}
-                    >
-                        {seasons.map((year) => (
-                            <option key={year} value={year}>
-                                {year}
-                                {year === activeSeason
-                                    ? ' · Vigente'
-                                    : ' · Historial'}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                <label className="grid gap-1 text-sm font-semibold lg:hidden">
-                    Elegí un taller
-                    <select
-                        className="h-11 min-w-0 rounded-lg border bg-background px-3"
-                        value={selected ?? ''}
-                        onChange={(e) => {
-                            setScan(false);
-                            router.get(
-                                workshopUrl(Number(e.target.value) || null).url,
-                            );
-                        }}
-                    >
-                        <option value="">Seleccioná un taller</option>
-                        {workshops.map((w) => (
-                            <option key={w.id} value={w.id}>
-                                {w.name} · {w.venue}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                <p className="self-end text-sm text-muted-foreground">
-                    {archived
-                        ? 'Estás consultando inscripciones y asistencias de una temporada anterior.'
-                        : 'Los cupos y la asistencia corresponden a la temporada vigente.'}
-                </p>
-            </div>
-            <Link
-                className="inline-flex min-h-11 w-fit items-center rounded-xl border bg-card px-4 text-sm font-semibold text-foreground"
-                href={mailSettings('talleres')}
-            >
-                Correos automáticos
-            </Link>
-            <ParticipantSearch />
-            <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
-                <nav
-                    aria-label="Talleres"
-                    className="hidden max-h-[78vh] content-start gap-2 overflow-y-auto lg:grid"
-                >
-                    <label className="sticky top-0 bg-background pb-2 text-sm font-semibold">
-                        Talleres ({workshops.length})
-                        <Input
-                            type="search"
-                            placeholder="Buscar taller o sede"
-                            value={filter}
-                            onChange={(e) => setFilter(e.target.value)}
-                        />
-                    </label>
-                    {workshops
-                        .filter((w) =>
-                            [w.name, w.venue, w.instructor]
-                                .join(' ')
-                                .toLowerCase()
-                                .includes(filter.toLowerCase().trim()),
-                        )
-                        .map((w) => (
-                            <Link
-                                key={w.id}
-                                href={workshopUrl(w.id)}
-                                aria-current={
-                                    selected === w.id ? 'page' : undefined
-                                }
-                                className="grid gap-1 rounded-xl border p-4 wrap-anywhere hover:bg-muted aria-[current=page]:border-primary aria-[current=page]:bg-muted"
-                            >
-                                <div className="flex items-center gap-3">
-                                    <WorkshopCover workshop={w} compact />
-                                    <strong>{w.name}</strong>
-                                </div>
-                                <span className="text-sm">
-                                    {w.venue} · {w.schedule}
-                                </span>
-                                <span className="text-xs">
-                                    {!w.open
-                                        ? 'Cerrada'
-                                        : w.forced_full ||
-                                            (w.capacity !== null &&
-                                                w.registrations_count >=
-                                                    w.capacity)
-                                          ? 'Completo'
-                                          : 'Abierta'}{' '}
-                                    · {w.registrations_count} /{' '}
-                                    {w.capacity ?? '∞'} inscriptos vigentes ·{' '}
-                                    {w.visible ? 'Visible' : 'Oculto'}
-                                </span>
-                            </Link>
-                        ))}
-                </nav>
-                {current && records ? (
-                    <section key={current.id} className="grid min-w-0 gap-4">
-                        <h2 className="text-xl font-bold">
-                            {current.name} · {season}
-                            <span className="block text-sm font-medium text-muted-foreground">
-                                {archived
-                                    ? 'Padrón histórico'
-                                    : current.registrations_count +
-                                      ' inscriptos vigentes'}
-                            </span>
-                        </h2>
-                        {!archived && (
-                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
-                                <div>
-                                    <p className="font-semibold">
-                                        Visibilidad en la página
-                                    </p>
-                                    <p className="text-sm text-muted-foreground">
-                                        {current.visible
-                                            ? 'Visible en el catálogo público'
-                                            : 'Oculto del catálogo público'}
-                                    </p>
-                                </div>
-                                <button
-                                    type="button"
-                                    role="switch"
-                                    aria-label={
-                                        'Visibilidad de ' + current.name
-                                    }
-                                    aria-checked={!!current.visible}
-                                    disabled={visibilityBusy}
-                                    onClick={() => {
-                                        setVisibilityBusy(true);
-                                        setError('');
-                                        router.patch(
-                                            visibility.url(current.id),
-                                            { visible: !current.visible },
-                                            {
-                                                preserveScroll: true,
-                                                onError: () =>
-                                                    setError(
-                                                        'No pudimos guardar la visibilidad.',
-                                                    ),
-                                                onFinish: () =>
-                                                    setVisibilityBusy(false),
+    if (!current || !records) {
+        const statsView = view === 'estadisticas';
+        const overviewQuery = archived ? { season } : {};
+        const overview = {
+            workshops: archived
+                ? workshops.filter(
+                      (workshop) =>
+                          seasonData[workshop.id].enrolled +
+                              seasonData[workshop.id].cancelled >
+                          0,
+                  )
+                : workshops,
+            seasonData,
+            archived,
+            workshopHref: (id: number) => workshopUrl(id).url,
+        };
+
+        return (
+            <main className="mx-auto grid w-full max-w-7xl min-w-0 gap-4 p-4 sm:gap-5 sm:p-7">
+                <Head title="Gestión de Talleres Municipales" />
+                <header className="grid gap-4 sm:flex sm:flex-wrap sm:items-end sm:justify-between">
+                    <div>
+                        <h1 className="text-2xl font-bold sm:text-3xl">
+                            Talleres Municipales
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Temporada {season} ·{' '}
+                            {archived ? 'Historial' : 'Vigente'}
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap items-end gap-2">
+                        <label className="grid min-w-32 flex-1 gap-1 text-xs font-medium text-muted-foreground sm:flex-none">
+                            Temporada
+                            <select
+                                className="h-11 rounded-md border bg-background px-3 text-sm text-foreground"
+                                aria-label="Temporada"
+                                value={season}
+                                onChange={(event) =>
+                                    router.get(
+                                        index.url(undefined, {
+                                            query: {
+                                                season: Number(
+                                                    event.target.value,
+                                                ),
+                                                ...(statsView
+                                                    ? { vista: 'estadisticas' }
+                                                    : {}),
                                             },
-                                        );
-                                    }}
-                                    className="flex h-11 min-w-24 items-center justify-center gap-2 rounded-full border px-3 text-sm font-semibold disabled:opacity-60 aria-checked:border-primary aria-checked:bg-primary aria-checked:text-primary-foreground"
+                                        }),
+                                    )
+                                }
+                            >
+                                {seasons.map((year) => (
+                                    <option key={year} value={year}>
+                                        {year}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <Button asChild className="min-h-11">
+                            <Link href={createUrl}>
+                                <Plus aria-hidden="true" /> Nuevo taller
+                            </Link>
+                        </Button>
+                    </div>
+                </header>
+                <SeasonSummary stats={statistics} />
+                <nav
+                    aria-label="Gestión de talleres"
+                    className="flex flex-wrap items-center gap-1 border-b pb-2"
+                >
+                    <Button
+                        variant={statsView ? 'ghost' : 'secondary'}
+                        asChild
+                        className="min-h-11"
+                    >
+                        <Link
+                            href={index(undefined, { query: overviewQuery })}
+                            aria-current={statsView ? undefined : 'page'}
+                        >
+                            <LayoutGrid aria-hidden="true" /> Talleres
+                        </Link>
+                    </Button>
+                    <Button
+                        variant={statsView ? 'secondary' : 'ghost'}
+                        asChild
+                        className="min-h-11"
+                    >
+                        <Link
+                            href={index(undefined, {
+                                query: {
+                                    ...overviewQuery,
+                                    vista: 'estadisticas',
+                                },
+                            })}
+                            aria-current={statsView ? 'page' : undefined}
+                        >
+                            <BarChart3 aria-hidden="true" /> Estadísticas
+                        </Link>
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        asChild
+                        className="min-h-11 sm:ml-auto"
+                    >
+                        <Link href={mailSettings('talleres')}>
+                            <Mail aria-hidden="true" /> Correos automáticos
+                        </Link>
+                    </Button>
+                </nav>
+                {statsView ? (
+                    <WorkshopStatistics {...overview} stats={statistics} />
+                ) : (
+                    <>
+                        <ParticipantSearch />
+                        <WorkshopDirectory {...overview} />
+                    </>
+                )}
+            </main>
+        );
+    }
+
+    const counts = seasonData[current.id];
+
+    return (
+        <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-4 p-4 sm:gap-5 sm:p-7">
+            <Head title={current.name + ' · Talleres Municipales'} />
+            {preview && (
+                <Dialog
+                    open
+                    onOpenChange={(open) => {
+                        if (!open) {
+                            credentialRequest.cancel();
+                            setPreview(null);
+                        }
+                    }}
+                >
+                    <DialogContent
+                        closeLabel="Cerrar"
+                        className="max-h-[95dvh] overflow-y-auto"
+                    >
+                        <DialogTitle>Credencial de Talleres</DialogTitle>
+                        <DialogDescription>{preview.name}</DialogDescription>
+                        {!preview.qr && !preview.error && (
+                            <p
+                                role="status"
+                                className="py-3 text-sm text-muted-foreground"
+                            >
+                                Cargando credencial…
+                            </p>
+                        )}
+                        {preview.qr && (
+                            <img
+                                alt={'Credencial con QR de ' + preview.name}
+                                className="mx-auto max-h-[55dvh] max-w-full object-contain"
+                                src={preview.image?.src ?? preview.qr}
+                            />
+                        )}
+                        {preview.image && (
+                            <Button className="min-h-11" asChild>
+                                <a
+                                    download={preview.image.filename}
+                                    href={preview.image.src}
                                 >
-                                    {current.visible ? 'Visible' : 'Oculto'}
-                                </button>
-                            </div>
+                                    <Download aria-hidden="true" /> Descargar
+                                    PNG
+                                </a>
+                            </Button>
                         )}
-                        {!archived && (
-                            <details className="rounded-xl border p-4">
-                                <summary className="cursor-pointer font-semibold">
-                                    Editar taller y cupos
-                                </summary>
-                                <div className="mt-4">
-                                    <WorkshopEditor
-                                        key={current.id}
-                                        workshop={current}
-                                    />
-                                </div>
-                            </details>
-                        )}
-                        {!archived && (
-                            <div className="flex flex-wrap items-center gap-3">
-                                <h3 className="font-semibold">
-                                    Asistencia ·{' '}
-                                    {today.split('-').reverse().join('/')}
-                                </h3>
+                        {preview.error && (
+                            <>
+                                <p
+                                    role="alert"
+                                    className="text-sm text-destructive"
+                                >
+                                    {preview.error}
+                                </p>
                                 <Button
                                     variant="outline"
-                                    onClick={() => setScan(!scan)}
-                                >
-                                    {scan ? 'Cerrar cámara' : 'Escanear QR'}
-                                </Button>
-                            </div>
-                        )}
-                        {!archived && scan && (
-                            <div className="grid gap-2">
-                                <p className="text-sm">
-                                    Escaneá la credencial del participante para
-                                    registrar asistencia solo en{' '}
-                                    <strong>{current.name}</strong>.
-                                </p>
-                                <AttendanceCamera
-                                    onRead={(reference) =>
-                                        present({ reference })
+                                    className="min-h-11"
+                                    onClick={() =>
+                                        void showCredential(
+                                            preview.id,
+                                            preview.name,
+                                        )
                                     }
-                                    paused={busy}
-                                    unavailableMessage="No se pudo abrir la cámara. Marcá la asistencia en el listado."
-                                />
-                            </div>
-                        )}
-                        {error ? (
-                            <p role="alert" className="text-destructive">
-                                {error}
-                            </p>
-                        ) : (
-                            attendance && (
-                                <p role="status">Presente · {attendance}</p>
-                            )
-                        )}
-                        {!records.data.length && (
-                            <p className="rounded-xl border p-4">
-                                No hay inscripciones registradas en esta
-                                temporada.
-                            </p>
-                        )}
-                        {records.data.map(
-                            ({ id, data: d, dates, cancelled }) => (
-                                <article
-                                    key={id}
-                                    className="grid gap-3 rounded-xl border p-4 wrap-anywhere"
                                 >
-                                    <div className="flex flex-wrap items-center justify-between gap-3">
-                                        <div>
-                                            <h3 className="font-bold">
-                                                {d.name}
-                                            </h3>
-                                            {cancelled && (
-                                                <p className="text-sm text-muted-foreground">
-                                                    Baja registrada
-                                                </p>
-                                            )}
-                                            <p>
-                                                DNI {d.dni} · Tel. {d.phone}
-                                            </p>
-                                        </div>
-                                        {!archived && !cancelled && (
-                                            <Button
-                                                disabled={
-                                                    busy ||
-                                                    dates.includes(today)
-                                                }
-                                                onClick={() => present({ id })}
-                                            >
-                                                {dates.includes(today)
-                                                    ? 'Presente'
-                                                    : 'Marcar presente'}
-                                            </Button>
-                                        )}
-                                    </div>
-                                    <details>
-                                        <summary className="cursor-pointer text-sm font-semibold">
-                                            Ficha y asistencias ({dates.length})
-                                        </summary>
-                                        <div className="mt-3 grid gap-2 text-sm">
-                                            <p>
-                                                Nacimiento · {d.birth} ·{' '}
-                                                {d.address} · {d.email}
-                                            </p>
-                                            <p>
-                                                Responsable ·{' '}
-                                                {d.responsible.name} · DNI{' '}
-                                                {d.responsible.dni}{' '}
-                                                {d.relationship}
-                                            </p>
-                                            <p>
-                                                Emergencia · {d.emergency} ·{' '}
-                                                {d.emergency_relationship} ·{' '}
-                                                {d.emergency_phone}
-                                            </p>
-                                            <p>Salud · {d.medical}</p>
-                                            <p>
-                                                Grupo sanguíneo ·{' '}
-                                                {d.blood_type || 'Sin informar'}{' '}
-                                                · Obra social ·{' '}
-                                                {d.insurance || 'Sin informar'}
-                                            </p>
-                                            <p>
-                                                Uso de imagen ·{' '}
-                                                {Number(d.image_consent)
-                                                    ? 'Autorizado'
-                                                    : 'No autorizado'}
-                                            </p>
-                                            <ProcedureAnswers
-                                                submission={d.submission}
-                                            />
-                                            <p>
-                                                Asistencias ·{' '}
-                                                {dates.join(' · ') ||
-                                                    'Sin registros'}
-                                            </p>
-                                            {!archived && !cancelled && (
-                                                <Button
-                                                    className="w-fit"
-                                                    variant="destructive"
-                                                    onClick={() => {
-                                                        if (
-                                                            window.confirm(
-                                                                '¿Dar de baja a ' +
-                                                                    d.name +
-                                                                    ' y liberar su vacante?',
-                                                            )
-                                                        ) {
-                                                            router.patch(
-                                                                cancel.url(id),
-                                                                {},
-                                                                {
-                                                                    preserveScroll: true,
-                                                                },
-                                                            );
-                                                        }
-                                                    }}
-                                                >
-                                                    Dar de baja
-                                                </Button>
-                                            )}
-                                        </div>
-                                    </details>
-                                </article>
-                            ),
+                                    Reintentar
+                                </Button>
+                            </>
                         )}
-                        {records.last_page > 1 && (
-                            <div className="flex justify-between">
-                                {records.prev_page_url && (
-                                    <Link href={records.prev_page_url}>
-                                        Anterior
-                                    </Link>
-                                )}
-                                <span>
-                                    {records.current_page} de{' '}
-                                    {records.last_page}
-                                </span>
-                                {records.next_page_url && (
-                                    <Link href={records.next_page_url}>
-                                        Siguiente
-                                    </Link>
+                    </DialogContent>
+                </Dialog>
+            )}
+
+            <Link
+                href={workshopUrl(null)}
+                className="inline-flex min-h-11 w-fit items-center gap-2 text-sm font-semibold text-primary"
+            >
+                <ArrowLeft aria-hidden="true" className="size-4" /> Volver a
+                Talleres
+            </Link>
+            <header className="grid min-w-0 gap-4 rounded-2xl border bg-card p-4 sm:p-6">
+                <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+                    <WorkshopCover workshop={current} compact />
+                    <div className="grid min-w-0 gap-1 wrap-anywhere">
+                        <p className="text-sm text-muted-foreground">
+                            {archived
+                                ? 'Padrón histórico'
+                                : 'Temporada vigente'}{' '}
+                            · {season}
+                        </p>
+                        <h1 className="text-2xl font-bold sm:text-3xl">
+                            {current.name}
+                        </h1>
+                        <p className="text-sm text-muted-foreground">
+                            {current.venue} · {current.schedule}
+                        </p>
+                        {!archived && <Status workshop={current} />}
+                    </div>
+                </div>
+                {!archived && (
+                    <div className="grid gap-2 border-t pt-3 sm:flex sm:flex-wrap sm:items-center">
+                        <Button asChild className="min-h-11">
+                            <Link
+                                href={index(current.id, {
+                                    query: { vista: 'inscribir' },
+                                })}
+                            >
+                                <UserPlus aria-hidden="true" /> Inscribir desde
+                                el panel
+                            </Link>
+                        </Button>
+                        <Button variant="outline" asChild className="min-h-11">
+                            <Link
+                                href={index(current.id, {
+                                    query: { vista: 'editar' },
+                                })}
+                            >
+                                <Pencil aria-hidden="true" /> Editar taller
+                            </Link>
+                        </Button>
+                        <Button
+                            type="button"
+                            role="switch"
+                            aria-label={'Visibilidad de ' + current.name}
+                            aria-checked={!!current.visible}
+                            variant="outline"
+                            className="min-h-11 sm:ml-auto"
+                            disabled={visibilityBusy}
+                            onClick={() => {
+                                setVisibilityBusy(true);
+                                setError('');
+                                router.patch(
+                                    visibility.url(current.id),
+                                    { visible: !current.visible },
+                                    {
+                                        preserveScroll: true,
+                                        onError: () =>
+                                            setError(
+                                                'No pudimos guardar la visibilidad.',
+                                            ),
+                                        onFinish: () =>
+                                            setVisibilityBusy(false),
+                                    },
+                                );
+                            }}
+                        >
+                            {current.visible
+                                ? 'Visible en el catálogo'
+                                : 'Oculto del catálogo'}
+                        </Button>
+                    </div>
+                )}
+            </header>
+            <dl className="grid grid-cols-3 gap-2">
+                <div className="min-w-0 rounded-xl border bg-card p-3 sm:p-4">
+                    <dt className="text-xs text-muted-foreground sm:text-sm">
+                        Inscripciones
+                    </dt>
+                    <dd className="mt-1 text-lg font-semibold tabular-nums sm:text-xl">
+                        {counts.enrolled}
+                        {!archived && current.capacity !== null
+                            ? ' / ' + current.capacity
+                            : ''}
+                    </dd>
+                </div>
+                <div className="min-w-0 rounded-xl border bg-card p-3 sm:p-4">
+                    <dt className="text-xs text-muted-foreground sm:text-sm">
+                        Asistencias
+                    </dt>
+                    <dd className="mt-1 text-lg font-semibold tabular-nums sm:text-xl">
+                        {counts.attendance}
+                    </dd>
+                </div>
+                <div className="min-w-0 rounded-xl border bg-card p-3 sm:p-4">
+                    <dt className="text-xs text-muted-foreground sm:text-sm">
+                        Bajas
+                    </dt>
+                    <dd className="mt-1 text-lg font-semibold tabular-nums sm:text-xl">
+                        {counts.cancelled}
+                    </dd>
+                </div>
+            </dl>
+            <section key={current.id} className="grid min-w-0 gap-3">
+                {enrolled && (
+                    <p
+                        role="status"
+                        className="rounded-xl border border-primary/30 bg-primary/10 p-3 text-sm font-medium"
+                    >
+                        Inscripción registrada para {enrolled}.
+                    </p>
+                )}
+                {!archived && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-2">
+                        <h3 className="font-semibold">
+                            Asistencia · {today.split('-').reverse().join('/')}
+                        </h3>
+                        <Button
+                            variant="outline"
+                            onClick={() => setScan(!scan)}
+                        >
+                            <ScanLine aria-hidden="true" />{' '}
+                            {scan ? 'Cerrar cámara' : 'Escanear QR'}
+                        </Button>
+                    </div>
+                )}
+                {!archived && scan && (
+                    <div className="grid gap-2">
+                        <p className="text-sm">
+                            Escaneá la credencial del participante para
+                            registrar asistencia solo en{' '}
+                            <strong>{current.name}</strong>.
+                        </p>
+                        <AttendanceCamera
+                            onRead={(reference) => present({ reference })}
+                            paused={busy}
+                            unavailableMessage="No se pudo abrir la cámara. Marcá la asistencia en el listado."
+                        />
+                    </div>
+                )}
+                {error ? (
+                    <p role="alert" className="text-destructive">
+                        {error}
+                    </p>
+                ) : (
+                    attendance && <p role="status">Presente · {attendance}</p>
+                )}
+                <h2 className="text-lg font-semibold">
+                    Padrón de inscripciones
+                </h2>
+                {!records.data.length && (
+                    <p className="rounded-xl border p-4">
+                        No hay inscripciones registradas en esta temporada.
+                    </p>
+                )}
+                {records.data.map(
+                    ({ id, data: d, dates, cancelled, administrative }) => (
+                        <article
+                            key={id}
+                            className="grid gap-3 rounded-xl border p-4 wrap-anywhere"
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <h3 className="font-bold">{d.name}</h3>
+                                    {administrative && (
+                                        <p className="text-sm text-muted-foreground">
+                                            Alta desde el panel
+                                        </p>
+                                    )}
+                                    {cancelled && (
+                                        <p className="text-sm text-muted-foreground">
+                                            Baja registrada
+                                        </p>
+                                    )}
+                                    <p className="text-sm text-muted-foreground">
+                                        DNI {d.dni}
+                                        {d.phone && ' · Tel. ' + d.phone}
+                                    </p>
+                                </div>
+                                {!archived && !cancelled && (
+                                    <div className="flex flex-wrap gap-2">
+                                        <Button
+                                            variant="outline"
+                                            className="min-h-11"
+                                            onClick={() =>
+                                                void showCredential(id, d.name)
+                                            }
+                                        >
+                                            <QrCode aria-hidden="true" /> Ver
+                                            credencial
+                                        </Button>
+                                        <Button
+                                            disabled={
+                                                busy || dates.includes(today)
+                                            }
+                                            onClick={() => present({ id })}
+                                        >
+                                            {dates.includes(today)
+                                                ? 'Presente'
+                                                : 'Marcar presente'}
+                                        </Button>
+                                    </div>
                                 )}
                             </div>
-                        )}
-                    </section>
-                ) : (
-                    <section className="rounded-xl border p-5">
-                        <h2 className="text-lg font-semibold">
-                            Seleccioná un taller
-                        </h2>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            Desde el padrón podés editar el taller y gestionar
-                            sus inscripciones.
-                        </p>
-                    </section>
+                            <details>
+                                <summary className="cursor-pointer text-sm font-semibold">
+                                    Ficha y asistencias ({dates.length})
+                                </summary>
+                                <div className="mt-3 grid gap-2 text-sm">
+                                    <p>
+                                        Nacimiento · {d.birth} ·{' '}
+                                        {[d.address, d.email]
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                    </p>
+                                    <p>
+                                        Responsable ·{' '}
+                                        {d.responsible?.name ?? 'Sin informar'}{' '}
+                                        {d.responsible?.dni &&
+                                            '· DNI ' + d.responsible.dni}{' '}
+                                        {d.relationship}
+                                    </p>
+                                    <p>
+                                        Emergencia ·{' '}
+                                        {[
+                                            d.emergency,
+                                            d.emergency_relationship,
+                                            d.emergency_phone,
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · ') || 'Sin informar'}
+                                    </p>
+                                    <p>Salud · {d.medical || 'Sin informar'}</p>
+                                    <p>
+                                        Grupo sanguíneo ·{' '}
+                                        {d.blood_type || 'Sin informar'} · Obra
+                                        social · {d.insurance || 'Sin informar'}
+                                    </p>
+                                    <p>
+                                        Uso de imagen ·{' '}
+                                        {d.image_consent == null
+                                            ? 'Sin registrar'
+                                            : Number(d.image_consent)
+                                              ? 'Autorizado'
+                                              : 'No autorizado'}
+                                    </p>
+                                    <ProcedureAnswers
+                                        submission={d.submission}
+                                    />
+                                    <p>
+                                        Asistencias ·{' '}
+                                        {dates.join(' · ') || 'Sin registros'}
+                                    </p>
+                                    {!archived && !cancelled && (
+                                        <Button
+                                            className="w-fit"
+                                            variant="destructive"
+                                            onClick={() => {
+                                                if (
+                                                    window.confirm(
+                                                        '¿Dar de baja a ' +
+                                                            d.name +
+                                                            ' y liberar su vacante?',
+                                                    )
+                                                ) {
+                                                    router.patch(
+                                                        cancel.url(id),
+                                                        {},
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    );
+                                                }
+                                            }}
+                                        >
+                                            Dar de baja
+                                        </Button>
+                                    )}
+                                </div>
+                            </details>
+                        </article>
+                    ),
                 )}
-            </div>
+                {records.last_page > 1 && (
+                    <div className="flex justify-between">
+                        {records.prev_page_url && (
+                            <Link href={records.prev_page_url}>Anterior</Link>
+                        )}
+                        <span>
+                            {records.current_page} de {records.last_page}
+                        </span>
+                        {records.next_page_url && (
+                            <Link href={records.next_page_url}>Siguiente</Link>
+                        )}
+                    </div>
+                )}
+            </section>
         </main>
     );
 }

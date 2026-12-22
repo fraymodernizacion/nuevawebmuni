@@ -18,9 +18,9 @@ class WorkshopRegistration extends Model
 
     protected $attributes = ['season' => self::CURRENT_SEASON];
 
-    protected $fillable = ['user_id', 'participant_key', 'reference', 'data', 'season'];
+    protected $fillable = ['user_id', 'responsible_key', 'participant_key', 'reference', 'data', 'season'];
 
-    protected $hidden = ['legacy_key', 'user_id', 'participant_key', 'data'];
+    protected $hidden = ['legacy_key', 'user_id', 'responsible_key', 'participant_key', 'data'];
 
     protected function casts(): array
     {

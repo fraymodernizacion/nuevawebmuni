@@ -23,6 +23,7 @@ import {
     Camera,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
 import type { Workshop } from '@/pages/workshops/types';
 import { cover } from '@/routes/workshops';
@@ -149,7 +150,13 @@ export function WorkshopCover({
     );
 }
 
-export function CoverEditor({ workshop }: { workshop?: Workshop }) {
+export function CoverEditor({
+    workshop,
+    previewDetails,
+}: {
+    workshop?: Workshop;
+    previewDetails?: ReactNode;
+}) {
     const [icon, setIcon] = useState(iconName(workshop?.icon));
     const [preview, setPreview] = useState<string>();
     const [removed, setRemoved] = useState(false);
@@ -173,6 +180,7 @@ export function CoverEditor({ workshop }: { workshop?: Workshop }) {
                         icon={icon}
                         preview={removed ? null : preview}
                     />
+                    {previewDetails}
                 </div>
                 <div className="grid min-w-0 gap-2">
                     <label className="grid min-w-0 gap-1 text-sm font-semibold">
