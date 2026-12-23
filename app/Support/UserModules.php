@@ -27,6 +27,7 @@ class UserModules
             'colonies_health' => 'Colonias — Salud y emergencias',
             'colonies_attendance' => 'Colonias — Escáner de asistencia',
             'workshops_management' => 'Talleres Municipales',
+            'workshops_attendance' => 'Talleres Municipales — Asistencia',
             'education_management' => 'Escuela Municipal — Secretaría',
             'organization_management' => 'Organigrama municipal',
             'bulletins_management' => 'Boletín Oficial',

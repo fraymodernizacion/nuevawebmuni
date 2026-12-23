@@ -70,7 +70,6 @@ type Props = {
     admin: boolean;
     health: boolean;
     scan: boolean;
-    attendanceOpen: boolean;
     weekdays: Record<string, string>;
     events: EventRow[];
 };
@@ -499,7 +498,7 @@ export default function Operations(props: Props) {
                     {scan && (
                         <Button asChild variant="secondary">
                             <Link href={scanner()}>
-                                <ScanLine /> Escanear
+                                <ScanLine /> Tomar asistencia
                             </Link>
                         </Button>
                     )}
@@ -777,7 +776,6 @@ export default function Operations(props: Props) {
                             </p>
                         </div>
                         {scan &&
-                            props.attendanceOpen &&
                             selected.status === 'confirmed' &&
                             !selected.visits.includes(today) && (
                                 <CheckIn key={selected.id} row={selected} />

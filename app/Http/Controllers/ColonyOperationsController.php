@@ -91,7 +91,7 @@ class ColonyOperationsController extends Controller
         $teachers = User::where('active', true)->where('role', '!=', 'citizen')->get(['id', 'name', 'role', 'active', 'module_permissions'])->filter(fn (User $teacher): bool => $teacher->can('teach-colonies') && ! $teacher->isSuperAdmin())->pluck('name', 'id');
 
         return Inertia::render('colonies/operations', [
-            'rows' => $rows, 'venues' => $venues, 'teachers' => $teachers, 'today' => $date, 'admin' => $admin, 'health' => $health, 'scan' => $user->can('scan-colony-attendance'), 'attendanceOpen' => $season->includesAttendanceDate($date),
+            'rows' => $rows, 'venues' => $venues, 'teachers' => $teachers, 'today' => $date, 'admin' => $admin, 'health' => $health, 'scan' => $user->can('scan-colony-attendance'),
             'weekdays' => Data::WEEKDAYS, 'events' => $events->map(fn (object $e): array => ['id' => $e->registration_id, 'actor' => $actors[$e->actor_id] ?? ($e->actor_id ? 'Usuario '.$e->actor_id : 'Portal'), 'action' => $e->action, 'details' => $e->details ? decrypt($e->details) : null, 'time' => Carbon::parse($e->created_at)->setTimezone(config('colonies.timezone'))->format('d/m/Y H:i')]),
         ]);
     }

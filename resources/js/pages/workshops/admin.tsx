@@ -12,7 +12,6 @@ import {
     UserPlus,
 } from 'lucide-react';
 import { useState } from 'react';
-import AttendanceCamera from '@/components/colonies/attendance-camera';
 import { ProcedureAnswers } from '@/components/procedure-fields';
 import type { ProcedureSubmission } from '@/components/procedure-fields';
 import { Button } from '@/components/ui/button';
@@ -35,6 +34,7 @@ import {
     participant,
     visibility,
 } from '@/routes/admin/workshops';
+import { index as attendanceIndex } from '@/routes/admin/workshops/scanner';
 import AdminEnrollment from './admin-enrollment';
 import {
     SeasonSummary,
@@ -227,7 +227,6 @@ export default function Admin({
         index(id ?? undefined, {
             query: year === activeSeason ? {} : { season: year },
         });
-    const [scan, setScan] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const credentialRequest = useHttp<Record<string, never>, WorkshopPass>({});
@@ -266,7 +265,7 @@ export default function Admin({
         }
     }
 
-    function present(data: { reference: string } | { id: number }) {
+    function present(data: { id: number }) {
         if (busy || !current || archived) {
             return false;
         }
@@ -365,6 +364,18 @@ export default function Admin({
                         </p>
                     </div>
                     <div className="flex flex-wrap items-end gap-2">
+                        {!archived && (
+                            <Button
+                                variant="outline"
+                                asChild
+                                className="min-h-11"
+                            >
+                                <Link href={attendanceIndex()}>
+                                    <ScanLine aria-hidden="true" /> Tomar
+                                    asistencia
+                                </Link>
+                            </Button>
+                        )}
                         <label className="grid min-w-32 flex-1 gap-1 text-xs font-medium text-muted-foreground sm:flex-none">
                             Temporada
                             <select
@@ -652,27 +663,11 @@ export default function Admin({
                         <h3 className="font-semibold">
                             Asistencia · {today.split('-').reverse().join('/')}
                         </h3>
-                        <Button
-                            variant="outline"
-                            onClick={() => setScan(!scan)}
-                        >
-                            <ScanLine aria-hidden="true" />{' '}
-                            {scan ? 'Cerrar cámara' : 'Escanear QR'}
+                        <Button variant="outline" asChild className="min-h-11">
+                            <Link href={attendanceIndex(current.id)}>
+                                <ScanLine aria-hidden="true" /> Tomar asistencia
+                            </Link>
                         </Button>
-                    </div>
-                )}
-                {!archived && scan && (
-                    <div className="grid gap-2">
-                        <p className="text-sm">
-                            Escaneá la credencial del participante para
-                            registrar asistencia solo en{' '}
-                            <strong>{current.name}</strong>.
-                        </p>
-                        <AttendanceCamera
-                            onRead={(reference) => present({ reference })}
-                            paused={busy}
-                            unavailableMessage="No se pudo abrir la cámara. Marcá la asistencia en el listado."
-                        />
                     </div>
                 )}
                 {error ? (

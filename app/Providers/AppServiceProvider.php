@@ -59,6 +59,7 @@ class AppServiceProvider extends ServiceProvider
             && $user->hasAnyModulePermission(['colonies_attendance', 'colonies_management', 'colonies_teacher', 'colonies_evita', 'colonies_campo']));
 
         Gate::define('manage-workshops', fn (User $user): bool => $user->active && $user->role !== 'citizen' && $user->hasAnyModulePermission(['workshops_management']));
+        Gate::define('scan-workshop-attendance', fn (User $user): bool => $user->active && $user->role !== 'citizen' && $user->hasAnyModulePermission(['workshops_attendance', 'workshops_management']));
         Gate::define('manage-organization', fn (User $user): bool => $user->active && $user->role !== 'citizen' && $user->hasAnyModulePermission(['organization_management']));
         Gate::define('manage-bulletins', fn (User $user): bool => $user->active && $user->role !== 'citizen' && $user->hasAnyModulePermission(['bulletins_management']));
         Gate::define('manage-procurements', fn (User $user): bool => $user->active && $user->role !== 'citizen' && $user->hasAnyModulePermission(['procurements_management']));

@@ -149,6 +149,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             $user->canUseIntakeManagement() => 'admin.intake.index',
             $user->canUseIntakeDepartmentPanel() => 'intake.department.index',
             $user->can('scan-colony-attendance') => 'admin.colonies.scanner.index',
+            $user->can('scan-workshop-attendance') => 'admin.workshops.scanner.index',
             $user->can('manage-organization') => 'admin.organization.index',
             $user->can('manage-bulletins') => 'admin.bulletins.index',
             $user->can('manage-procurements') => 'admin.procurements.index',

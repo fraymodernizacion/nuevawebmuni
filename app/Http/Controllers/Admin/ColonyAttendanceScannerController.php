@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ColonyRegistration;
-use App\Models\ColonySeason;
 use App\Services\ColonyOperations as Ops;
+use App\Support\AttendanceNameSearch;
 use App\Support\ColonyRegistrationData as Data;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,19 +17,33 @@ use Inertia\Response;
 
 class ColonyAttendanceScannerController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         Inertia::encryptHistory();
 
-        $season = ColonySeason::current();
-        $date = $this->today();
-
         return Inertia::render('colonies/attendance-scanner', [
-            'date' => $date,
-            'locations' => $this->venues(request()),
-            'roster' => request()->user()->can('view-colony-roster'),
-            'available' => $season->includesAttendanceDate($date),
+            'date' => $this->today(),
+            'locations' => $this->venues($request),
+            'roster' => $request->user()->can('view-colony-roster'),
+            'workshops' => $request->user()->can('scan-workshop-attendance'),
         ]);
+    }
+
+    public function search(Request $request): JsonResponse
+    {
+        $input = $request->validate(['name' => ['required', 'string', 'min:2', 'max:80']]);
+        $venues = $this->venues($request);
+        $participants = Ops::records()->whereIn('location', array_keys($venues))->select(['id', 'location', 'data'])->lazyById()
+            ->map(fn (ColonyRegistration $record): array => [
+                'id' => $record->id,
+                'name' => $record->data['child']['childName'] ?? 'Participante',
+                'detail' => implode(' · ', array_filter([
+                    $venues[$record->location],
+                    AttendanceNameSearch::documentHint($record->data['child']['childDni'] ?? null),
+                ])),
+            ]);
+
+        return response()->json(AttendanceNameSearch::find($participants, $input['name']));
     }
 
     public function lookup(Request $request): JsonResponse
@@ -38,6 +52,7 @@ class ColonyAttendanceScannerController extends Controller
         $registration = $this->registration($request, $date);
 
         return response()->json([
+            'id' => $registration->id,
             'name' => $registration->data['child']['childName'] ?? 'Participante',
             'location' => config('colonies.locations')[$registration->location] ?? $registration->location,
             'scheduled' => Ops::scheduled($registration->assigned_days, $date),
@@ -51,38 +66,51 @@ class ColonyAttendanceScannerController extends Controller
     {
         $date = $this->today();
         $registration = $this->registration($request, $date);
-        Ops::change($registration, function (ColonyRegistration $record) use ($date, $request): void {
+        $alreadyPresent = $registration->getConnection()->transaction(function () use ($registration, $date, $request): bool {
+            $record = Ops::records()->lockForUpdate()->find($registration->id);
             $this->check($record, $request);
-            if (! $record->attendances()->whereDate('attended_on', $date)->exists()) {
-                $record->recordAttendanceOn($date, $request->user()->id);
-                Ops::log('Asistencia por escáner', $record, $date);
+            if ($record->attendances()->whereDate('attended_on', $date)->exists()) {
+                return true;
             }
-        });
+            $record->recordAttendanceOn($date, $request->user()->id);
+            Ops::log('Asistencia por escáner', $record, $date);
 
-        return response()->json(['message' => 'Asistencia registrada.']);
+            return false;
+        }, 3);
+
+        return response()->json(['message' => $alreadyPresent ? 'Ya está presente hoy.' : 'Asistencia registrada.']);
     }
 
     private function registration(Request $request, string $date): ColonyRegistration
     {
-        $input = $request->validate(['qr' => ['required', 'string', 'max:80'], 'venue' => ['nullable', Rule::in(array_keys($this->venues($request)))]]);
-        $season = ColonySeason::current();
-        if (! $season->includesAttendanceDate($date)) {
-            throw ValidationException::withMessages(['qr' => 'Hoy no hay jornada de Colonias dentro de la temporada.']);
-        }
-
-        if (preg_match('/^[0-9]{7,8}$/D', $input['qr'])) {
-            $registration = Ops::records()->where('child_key', Data::identityKey($input['qr']))->first();
+        $input = $request->validate([
+            'qr' => ['required_without:id', 'nullable', 'string', 'max:80'],
+            'id' => ['nullable', 'integer', 'prohibits:qr'],
+            'venue' => ['nullable', Rule::in(array_keys($this->venues($request)))],
+            'expectedDate' => ['sometimes', Rule::in([$date])],
+        ], ['expectedDate.in' => 'Cambió la fecha. Actualizá la pantalla y volvé a buscar.']);
+        if (isset($input['id'])) {
+            $registration = Ops::records()->find($input['id']);
             $this->check($registration, $request);
 
             return $registration;
         }
 
-        if (! preg_match('/\ACOLONIAS:([0-9]{4}):([1-9][0-9]{0,18}):[A-Za-z0-9]{1,20}\z/', $input['qr'], $parts) || (int) $parts[1] !== $season->year) {
-            throw ValidationException::withMessages(['qr' => 'El QR no corresponde a una credencial de esta temporada.']);
+        $dni = Data::dni($input['qr']);
+        if (preg_match('/^[0-9]{7,8}$/D', $dni)) {
+            $registration = Ops::records()->where('child_key', Data::identityKey($dni))->first();
+            $this->check($registration, $request);
+
+            return $registration;
+        }
+
+        $year = config('colonies.year');
+        if (! preg_match('/\ACOLONIAS:([0-9]{4}):([1-9][0-9]{0,18}):[A-Za-z0-9]{1,20}\z/', $input['qr'], $parts) || (int) $parts[1] !== $year) {
+            throw ValidationException::withMessages(['qr' => 'Usá un QR de Colonias de esta temporada o ingresá un DNI de 7 u 8 números.']);
         }
 
         $id = filter_var($parts[2], FILTER_VALIDATE_INT);
-        $registration = $id === false ? null : ColonyRegistration::query()->where('year', $season->year)->find($id);
+        $registration = $id === false ? null : ColonyRegistration::query()->where('year', $year)->find($id);
         if ($registration === null || ! hash_equals($registration->attendanceQr(), $input['qr'])) {
             throw ValidationException::withMessages(['qr' => 'El QR no corresponde a una credencial de esta temporada.']);
         }

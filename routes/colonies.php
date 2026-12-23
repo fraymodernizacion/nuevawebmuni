@@ -32,6 +32,7 @@ Route::prefix('admin/colonias/escaner')->name('admin.colonies.scanner.')
     ->group(function (): void {
         Route::get('/', [ColonyAttendanceScannerController::class, 'index'])->name('index');
         Route::middleware('throttle:120,1,colonies-scan')->group(function (): void {
+            Route::post('participantes', [ColonyAttendanceScannerController::class, 'search'])->name('search');
             Route::post('buscar', [ColonyAttendanceScannerController::class, 'lookup'])->name('lookup');
             Route::post('registrar', [ColonyAttendanceScannerController::class, 'store'])->name('store');
         });

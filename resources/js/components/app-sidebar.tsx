@@ -52,6 +52,7 @@ import { index as procurementsIndex } from '@/routes/admin/procurements';
 import { index as usersIndex } from '@/routes/admin/users';
 import { index as siteIndex } from '@/routes/admin/website';
 import { index as workshopsIndex } from '@/routes/admin/workshops';
+import { index as workshopAttendance } from '@/routes/admin/workshops/scanner';
 import { index as crewWorkIndex } from '@/routes/crew/work';
 import { index as secretaryIndex } from '@/routes/education/secretary';
 import { index as intakeDepartmentIndex } from '@/routes/intake/department';
@@ -101,6 +102,11 @@ const mainNavItems: NavItem[] = [
         icon: ScanLine,
     },
     { title: 'Talleres Municipales', href: workshopsIndex(), icon: Palette },
+    {
+        title: 'Asistencia de Talleres',
+        href: workshopAttendance(),
+        icon: ScanLine,
+    },
     {
         title: 'Secretaría Escolar',
         href: secretaryIndex(),
@@ -201,6 +207,11 @@ export function AppSidebar() {
             (item.title !== 'Talleres Municipales' ||
                 (auth.user?.role !== 'citizen' &&
                     canUseModule(auth.user, 'workshops_management'))) &&
+            (item.title !== 'Asistencia de Talleres' ||
+                (auth.user?.role !== 'citizen' &&
+                    ['workshops_attendance', 'workshops_management'].some(
+                        (key) => canUseModule(auth.user, key),
+                    ))) &&
             (item.title !== 'Secretaría Escolar' ||
                 canUseModule(auth.user, 'education_management')) &&
             (item.title !== 'Colonias de Verano' ||

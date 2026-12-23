@@ -402,3 +402,49 @@ it('issues the same private workshop credential from the roster and citizen acco
     $this->postJson($url)->assertNotFound();
     $this->assertDatabaseCount('workshop_credentials', 1);
 });
+
+it('lets attendance operators find and mark workshop participants without access to management', function () {
+    $this->travelTo(now()->parse('2026-12-20 12:00:00'));
+    $operator = User::factory()->create(['role' => 'staff', 'module_permissions' => ['workshops_attendance' => true]]);
+    $data = ['name' => 'María Núñez', 'dni' => '57444333', 'medical' => 'Dato reservado'];
+    $match = WorkshopRegistration::factory()->for($this->workshop)->create([
+        'data' => $data, 'participant_key' => WorkshopRegistration::participantKey($data['dni']),
+    ]);
+    WorkshopRegistration::factory()->for($this->workshop)->create(['data' => $data, 'participant_key' => null]);
+    WorkshopRegistration::factory()->for($this->workshop)->create(['data' => $data, 'season' => WorkshopRegistration::IMPORTED_SEASON]);
+    $other = WorkshopRegistration::factory()->create(['data' => $data]);
+    $scanner = route('admin.workshops.scanner.index');
+    $search = route('admin.workshops.scanner.search', $this->workshop);
+    $lookup = route('admin.workshops.scanner.lookup', $this->workshop);
+    $store = route('admin.workshops.attendance', $this->workshop);
+
+    $this->get($scanner)->assertRedirect(route('login'));
+    $this->actingAs($this->citizen)->postJson($search, ['name' => 'María'])->assertForbidden();
+    $this->actingAs(User::factory()->create(['active' => false, 'module_permissions' => ['workshops_attendance' => true]]))
+        ->postJson($store, ['id' => $match->id])->assertForbidden();
+
+    $this->actingAs($operator)->get(route('dashboard'))->assertRedirect($scanner);
+    $this->get($scanner)->assertInertia(fn (Assert $page) => $page
+        ->component('workshops/attendance', false)->where('date', '2026-12-20')->where('selected', null)
+        ->where('management', false)->has('workshops', 2)->missing('records'));
+    $this->get(route('admin.workshops.scanner.index', $this->workshop))->assertInertia(fn (Assert $page) => $page->where('selected', $this->workshop->id));
+    $this->get(route('admin.workshops.index', $this->workshop))->assertForbidden();
+    $this->patchJson(route('admin.workshops.update', $this->workshop), ['name' => 'Cambiar'])->assertForbidden();
+    $this->patchJson(route('admin.workshops.cancel', $match))->assertForbidden();
+    $this->postJson(route('admin.workshops.credential', $match))->assertForbidden();
+    $this->postJson(route('admin.workshops.enroll', $this->workshop), [])->assertForbidden();
+    $this->postJson($search, ['name' => 'nunez maria'])->assertOk()->assertExactJson([
+        'matches' => [['id' => $match->id, 'name' => 'María Núñez', 'detail' => 'DNI termina en 333']], 'more' => false,
+    ]);
+    $this->postJson($lookup, ['qr' => '57.444.333'])->assertOk()->assertExactJson(['id' => $match->id, 'name' => 'María Núñez', 'present' => false]);
+    $this->postJson($lookup, ['qr' => $match->reference])->assertOk()->assertJsonPath('present', false);
+    $this->postJson($lookup, ['id' => $other->id])->assertUnprocessable();
+    $this->postJson($store, ['id' => $other->id])->assertUnprocessable();
+    $this->postJson($store, ['id' => $match->id, 'expectedDate' => '2026-12-19'])->assertUnprocessable()->assertJsonValidationErrors('expectedDate');
+    $this->assertDatabaseCount('workshop_attendances', 0);
+    $this->postJson($store, ['id' => $match->id, 'expectedDate' => '2026-12-20'])->assertOk();
+    $this->postJson($store, ['qr' => $match->reference])->assertOk()->assertJsonPath('message', 'Ya está presente hoy.');
+    $this->postJson($lookup, ['id' => $match->id])->assertOk()->assertJsonPath('present', true);
+    $this->assertDatabaseCount('workshop_attendances', 1);
+    $this->assertDatabaseHas('workshop_attendances', ['registration_id' => $match->id, 'recorded_by' => $operator->id, 'attended_on' => '2026-12-20']);
+});

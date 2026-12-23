@@ -5,10 +5,12 @@ export default function AttendanceCamera({
     onRead,
     paused,
     unavailableMessage = 'No se pudo abrir la cámara. Podés buscar por nombre o DNI.',
+    largeText = false,
 }: {
     onRead: (value: string) => boolean;
     paused: boolean;
     unavailableMessage?: string;
+    largeText?: boolean;
 }) {
     const video = useRef<HTMLVideoElement>(null);
     const read = useRef(onRead);
@@ -80,9 +82,15 @@ export default function AttendanceCamera({
     }, [unavailableMessage]);
 
     return (
-        <div className="grid max-w-sm gap-2 rounded-lg border p-3">
-            <p role="status" className="text-sm">
-                {paused
+        <div
+            className={
+                largeText
+                    ? 'grid gap-2 rounded-lg border p-3'
+                    : 'grid max-w-sm gap-2 rounded-lg border p-3'
+            }
+        >
+            <p role="status" className={largeText ? 'text-lg' : 'text-sm'}>
+                {paused && !largeText
                     ? 'Revisá la inscripción detectada para continuar.'
                     : status}
             </p>

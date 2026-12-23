@@ -704,15 +704,18 @@ test('the scanner permission can confirm only current attendance from an existin
     $this->get(route('dashboard'))->assertRedirect($scanner);
     $this->get($scanner)->assertInertia(fn (Assert $page) => $page
         ->component('colonies/attendance-scanner', false)
-        ->where('available', true)->where('date', '2027-01-20')->missing('records'));
+        ->where('date', '2027-01-20')->missing('records'));
     $this->get(route('admin.colonies.index'))->assertForbidden();
     $this->get(route('admin.colonies.edit', $registration))->assertForbidden();
+    $this->patch(route('admin.colonies.update', $registration), ['childName' => 'Nombre cambiado'])->assertForbidden();
+    $this->patch(route('admin.colonies.operate', $registration), ['action' => 'cancel', 'reason' => 'prueba'])->assertForbidden();
     $this->get(route('admin.colonies.download'))->assertForbidden();
     $this->put(route('admin.colonies.attendance', $registration), ['date' => '2027-01-20', 'present' => false])->assertForbidden();
 
     $this->postJson($lookup, ['qr' => $previous->attendanceQr()])->assertUnprocessable()->assertJsonValidationErrors('qr');
     $this->postJson($mark, ['qr' => $registration->attendanceQr().'X'])->assertUnprocessable()->assertJsonValidationErrors('qr');
     $this->postJson($lookup, $code)->assertExactJson([
+        'id' => $registration->id,
         'otherVenue' => false, 'scheduled' => ColonyOperations::scheduled($registration->assigned_days, '2027-01-20'), 'days' => ColonyRegistrationData::dayLabel($registration->assigned_days),
         'name' => $registration->data['child']['childName'],
         'location' => config('colonies.locations.EVITA'),
@@ -720,15 +723,40 @@ test('the scanner permission can confirm only current attendance from an existin
     ]);
     expect(ColonyAttendance::query()->count())->toBe(0);
     $this->postJson($mark, [...$code, 'date' => '2027-01-19'])->assertOk();
-    $this->postJson($mark, $code)->assertOk();
+    $this->postJson($mark, $code)->assertOk()->assertJsonPath('message', 'Ya está presente hoy.');
     $this->postJson($lookup, $code)->assertJsonPath('present', true);
     $attendance = $registration->attendances()->sole();
     expect($attendance->attended_on->toDateString())->toBe('2027-01-20')
         ->and($attendance->recorded_by)->toBe($instructor->id);
 
     $this->travelTo(now()->parse('2027-03-01 12:00:00'));
-    $this->get($scanner)->assertInertia(fn (Assert $page) => $page->where('available', false));
-    $this->postJson($mark, $code)->assertUnprocessable()->assertJsonValidationErrors('qr');
+    $this->get($scanner)->assertInertia(fn (Assert $page) => $page->where('date', '2027-03-01'));
+    $this->postJson($mark, [...$code, 'expectedDate' => '2027-01-20'])->assertUnprocessable()->assertJsonValidationErrors('expectedDate');
+    $this->postJson($mark, $code)->assertOk();
+    expect($registration->attendances()->count())->toBe(2);
+});
+
+test('colony attendance finds confirmed participants by name before opening and respects venue permissions', function () {
+    $this->travelTo(now()->parse('2026-12-20 12:00:00'));
+    ColonySeason::factory()->acceptingRegistrations()->create();
+    $data = ['child' => ['childName' => 'María Núñez', 'childDni' => '57444333']];
+    $match = ColonyRegistration::factory()->create(['data' => $data, 'child_key' => ColonyRegistrationData::identityKey('57444333')]);
+    $other = ColonyRegistration::factory()->create(['data' => $data, 'location' => 'CAMPO']);
+    ColonyRegistration::factory()->create(['data' => $data, 'status' => 'waiting']);
+    ColonyRegistration::factory()->create(['data' => $data, 'year' => 2026]);
+    $operator = User::factory()->create(['module_permissions' => ['colonies_evita' => true]]);
+    $this->actingAs($operator);
+
+    $this->postJson(route('admin.colonies.scanner.search'), ['name' => 'nunez maria'])->assertOk()->assertExactJson([
+        'matches' => [['id' => $match->id, 'name' => 'María Núñez', 'detail' => 'Polideportivo Evita · DNI termina en 333']],
+        'more' => false,
+    ]);
+    $lookup = route('admin.colonies.scanner.lookup');
+    $this->postJson($lookup, ['qr' => '57.444.333'])->assertOk()->assertJsonPath('name', 'María Núñez');
+    $this->postJson($lookup, ['id' => $other->id])->assertUnprocessable();
+    $this->postJson($lookup, ['id' => $match->id])->assertOk()->assertJsonPath('present', false);
+    $this->postJson(route('admin.colonies.scanner.store'), ['id' => $match->id, 'expectedDate' => '2026-12-20'])->assertOk();
+    expect($match->attendances()->sole()->recorded_by)->toBe($operator->id);
 });
 
 test('the colony form stores its published answers and a pause blocks new registrations', function () {

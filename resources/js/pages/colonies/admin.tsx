@@ -36,6 +36,7 @@ import {
     roster,
     settings,
 } from '@/routes/admin/colonies';
+import { index as attendanceIndex } from '@/routes/admin/colonies/scanner';
 import { index as mailSettings } from '@/routes/admin/mail';
 
 type Season = {
@@ -696,11 +697,16 @@ export default function ColonyAdmin({
                 href={roster()}
                 className="flex min-h-14 flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-3 print:hidden"
             >
-                <strong>Fichas y asistencia de hoy →</strong>
+                <strong>Fichas de participantes →</strong>
                 <span className="text-sm text-muted-foreground">
                     Lista de espera · Grupos · Salud · Historial
                 </span>
             </Link>
+            <Button asChild className="min-h-12 w-fit print:hidden">
+                <Link href={attendanceIndex()}>
+                    <ScanLine aria-hidden="true" /> Tomar asistencia
+                </Link>
+            </Button>
             <nav
                 aria-label="Secciones de Colonias"
                 className="grid grid-cols-3 gap-1 rounded-xl border bg-card p-1.5 shadow-xs sm:flex sm:flex-wrap print:hidden"

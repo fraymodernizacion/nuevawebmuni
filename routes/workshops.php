@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\WorkshopAttendanceController;
 use App\Http\Controllers\Admin\WorkshopController;
 use App\Http\Controllers\CitizenAccessController;
 use App\Http\Controllers\WorkshopCoverController;
@@ -20,6 +21,15 @@ Route::prefix('talleres')->name('workshops.')->middleware(['cache.headers:privat
     });
 });
 
+Route::prefix('admin/talleres')->name('admin.workshops.')->middleware(['auth', 'verified', 'can:scan-workshop-attendance', 'cache.headers:private;no_store', 'inertia.encrypt'])->group(function (): void {
+    Route::get('asistencia/{workshop?}', [WorkshopAttendanceController::class, 'index'])->name('scanner.index');
+    Route::middleware('throttle:120,1,workshop-attendance')->group(function (): void {
+        Route::post('{workshop}/asistencia/buscar', [WorkshopAttendanceController::class, 'search'])->name('scanner.search');
+        Route::post('{workshop}/asistencia/consultar', [WorkshopAttendanceController::class, 'lookup'])->name('scanner.lookup');
+        Route::post('{workshop}/asistencia', [WorkshopAttendanceController::class, 'store'])->name('attendance');
+    });
+});
+
 Route::prefix('admin/talleres')->name('admin.workshops.')->middleware(['auth', 'verified', 'can:manage-workshops', 'cache.headers:private;no_store', 'inertia.encrypt'])->group(function (): void {
     Route::get('{workshop?}', [WorkshopController::class, 'index'])->name('index');
     Route::post('participante', [WorkshopController::class, 'participant'])->middleware('throttle:40,1')->name('participant');
@@ -29,5 +39,4 @@ Route::prefix('admin/talleres')->name('admin.workshops.')->middleware(['auth', '
     Route::post('inscripciones/{registration}/credencial', [WorkshopController::class, 'credential'])->name('credential');
     Route::patch('inscripciones/{registration}/baja', [WorkshopController::class, 'cancel'])->name('cancel');
     Route::post('{workshop}/inscribir', [WorkshopController::class, 'enroll'])->name('enroll');
-    Route::post('{workshop}/asistencia', [WorkshopController::class, 'attendance'])->middleware('throttle:120,1,workshop-attendance')->name('attendance');
 });

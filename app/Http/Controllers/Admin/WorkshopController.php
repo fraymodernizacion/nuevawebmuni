@@ -166,39 +166,4 @@ class WorkshopController extends Controller
             'qr' => $credentials->forParticipant($registration->participant_key),
         ])->header('Cache-Control', 'private, no-store');
     }
-
-    public function attendance(Request $request, Workshop $workshop): RedirectResponse
-    {
-        $input = $request->validate([
-            'reference' => ['required_without:id', 'nullable', 'uuid'],
-            'id' => ['required_without:reference', 'prohibits:reference', 'nullable', 'integer'],
-        ]);
-        $record = DB::transaction(function () use ($workshop, $input, $request): WorkshopRegistration {
-            $query = $workshop->registrations();
-            if (isset($input['reference'])) {
-                $key = DB::table('workshop_credentials')->where('reference', $input['reference'])->value('participant_key');
-                if ($key !== null) {
-                    $query->where('participant_key', $key);
-                } else {
-                    $query->where('reference', $input['reference']);
-                }
-            } else {
-                $query->whereKey($input['id']);
-            }
-
-            $record = $query->lockForUpdate()->first();
-            if (! $record) {
-                throw ValidationException::withMessages(['reference' => 'La credencial no corresponde a una inscripción activa en este taller.']);
-            }
-            DB::table('workshop_attendances')->upsert([[
-                'registration_id' => $record->id,
-                'attended_on' => LocalDateTime::today()->format('Y-m-d'),
-                'recorded_by' => $request->user()->id,
-            ]], ['registration_id', 'attended_on'], ['attended_on']);
-
-            return $record;
-        });
-
-        return back()->with('workshopAttendance', $record->data['name']);
-    }
 }
