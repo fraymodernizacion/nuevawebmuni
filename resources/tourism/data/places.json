@@ -1,0 +1,2419 @@
+[
+  {
+    "id": "casa-de-piedra",
+    "name": "Subida a Casa de Piedra",
+    "category": "naturaleza",
+    "shortDescription": "Caminata de montaña hacia una gran formación rocosa con vistas del valle en la Sierra de Gracián.",
+    "description": "Caminata de montaña hacia una gran formación rocosa erosionada con aspecto de refugio natural y vistas del valle. Una descripción de senderistas ubica el acceso por el entorno del antiguo Camino Real y la Cuesta del Cura, con un tramo empinado y pedregoso.",
+    "address": "Sierra de Gracián, acceso referencial desde San José de Piedra Blanca",
+    "locality": "San José de Piedra Blanca / Sierra de Gracián",
+    "lat": -28.362,
+    "lng": -65.719,
+    "image": "/uploads/fray_1795663148588_subida_a_casa_de_piedra_1795663165970.jpg",
+    "gallery": [
+      "/uploads/fray_1795663148588_subida_a_casa_de_piedra_1795663165970.jpg"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Trekking",
+      "Sendero de montaña",
+      "Al aire libre",
+      "Vista a las sierras",
+      "Cuidado ambiental"
+    ],
+    "services": [
+      "Sendero de montaña",
+      "Mirador natural de roca"
+    ],
+    "secondaryCategories": [
+      "visitar"
+    ],
+    "subCategory": "Senderismo y miradores",
+    "localityId": "san-jose",
+    "featured": true,
+    "isImperdible": true,
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "La ruta publicada por usuarios no constituye verificación oficial del sendero. Confirmar acceso vigente, duración, dificultad y señalización.",
+    "sourceGuide": "Visita Fray · Catálogo Qué visitar (2026)",
+    "photoCredit": "Turismo Catamarca / Municipalidad de Fray Mamerto Esquiú",
+    "trekkingInfo": {
+      "difficulty": "Moderada",
+      "distanceKm": 4.8,
+      "durationHours": "2 a 3 horas de marcha",
+      "elevationGain": "+320 m de desnivel",
+      "safetyWarnings": [
+        "Caminata serrana de montaña. No es un paseo urbano.",
+        "Llevar gorro o sombrero de ala ancha, protector solar y bastón de apoyo si se requiere.",
+        "No ascender con pronóstico de lluvias o tormentas eléctricas.",
+        "Avisar a conocidos o familiares antes de iniciar el ascenso."
+      ],
+      "bestTimeToVisit": "Primeras horas de la mañana (07:00 a 11:00 hs) o media tarde.",
+      "waterRecommended": "Mínimo 1.5 a 2 litros de agua por persona",
+      "environmentalCare": [
+        "Reserva Natural Serrana: Regresar con absolutamente todos los residuos.",
+        "Prohibición total de encender fuego en toda la ladera serrana.",
+        "Prohibido pintar o intervenir las formaciones rocosas.",
+        "Respetar la flora (quebrachos, algarrobos, cardones) y la fauna autóctona."
+      ],
+      "footwearRecommended": "Zapatillas de trekking o botas con suela de agarre (no calzado urbano liso)"
+    },
+    "googleMapsUrl": "https://maps.app.goo.gl/xGB2fTKZWxpKmfXm6",
+    "safetyWarning": "Sendero empinado y rocoso; ir con agua, calzado adecuado, tiempo estable y orientación de personas conocedoras de la zona."
+  },
+  {
+    "id": "santuario-senor-de-los-milagros",
+    "name": "Santuario del Señor de los Milagros",
+    "category": "religioso",
+    "shortDescription": "Conserva la pila bautismal vinculada al bautismo de Fray Mamerto Esquiú.",
+    "description": "Santuario y Monumento Histórico Nacional en La Tercena. Conserva la pila bautismal vinculada al bautismo de Fray Mamerto Esquiú y forma parte central del circuito religioso departamental.",
+    "address": "La Tercena, Fray Mamerto Esquiú",
+    "locality": "La Tercena",
+    "lat": -28.3685,
+    "lng": -65.727,
+    "image": "/assets/aistudio/images__17__d2f32618.webp",
+    "gallery": [
+      "/assets/aistudio/images__17__d2f32618.webp"
+    ],
+    "openingHours": "",
+    "phone": "+54 383 4491020",
+    "whatsapp": "5493834491020",
+    "tags": [
+      "Abierto ahora",
+      "Accesible",
+      "Con niños",
+      "Patrimonio Esquiú",
+      "Económico"
+    ],
+    "services": [
+      "Misas dominicales",
+      "Visitas guiadas de fe",
+      "Espacio de oración y silencio"
+    ],
+    "subCategory": "Patrimonio Religioso",
+    "localityId": "la-tercena",
+    "priceLevel": "$",
+    "featured": true,
+    "isImperdible": true,
+    "audioguideId": "audio-santuario-milagros",
+    "validationStatus": "verificado",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú",
+    "isHeritageEsquiu": true,
+    "googleMapsUrl": "https://maps.app.goo.gl/C3eiwhwr8XbVQySz9"
+  },
+  {
+    "id": "iglesia-san-antonio-padua",
+    "name": "Iglesia de San Antonio de Padua",
+    "category": "religioso",
+    "shortDescription": "Templo de San Antonio de Padua, incluido en circuitos religiosos departamentales.",
+    "description": "Templo de San Antonio de Padua, incluido en circuitos religiosos departamentales.",
+    "address": "",
+    "locality": "San Antonio",
+    "lat": -28.4067,
+    "lng": -65.7381,
+    "image": "/assets/aistudio/238734_bab774f1.webp",
+    "gallery": [
+      "/assets/aistudio/238734_bab774f1.webp"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Patrimonio Esquiú"
+    ],
+    "services": [],
+    "subCategory": "Iglesia / capilla",
+    "localityId": "san-antonio",
+    "validationStatus": "verificado",
+    "sourceGuide": "Turismo Religioso Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/5HWqhrPZEtMp8LcE9"
+  },
+  {
+    "id": "capilla-nuestra-senora-del-rosario",
+    "name": "Capilla de Nuestra Señora del Rosario (Capilla del Rosario)",
+    "category": "religioso",
+    "shortDescription": "Capilla histórica del circuito vinculado a Fray Mamerto Esquiú.",
+    "description": "Capilla histórica del circuito vinculado a Fray Mamerto Esquiú.",
+    "address": "Sector Capilla del Rosario, Ruta Provincial 1",
+    "locality": "Capilla del Rosario / Piedra Blanca",
+    "lat": -28.3935,
+    "lng": -65.735,
+    "image": "/assets/aistudio/images__16__a85576a0.webp",
+    "gallery": [
+      "/assets/aistudio/images__16__a85576a0.webp"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Patrimonio Esquiú",
+      "Monumento Histórico"
+    ],
+    "services": [],
+    "subCategory": "Capilla / Monumento Histórico Nacional",
+    "localityId": "san-jose",
+    "validationStatus": "verificado",
+    "sourceGuide": "Turismo Religioso Fray Mamerto Esquiú",
+    "isHeritageEsquiu": true,
+    "googleMapsUrl": "https://maps.app.goo.gl/cvU8uwbfNTvc3gQV6"
+  },
+  {
+    "id": "capilla-nuestra-senora-de-las-mercedes",
+    "name": "Capilla Nuestra Señora de la Merced",
+    "category": "religioso",
+    "shortDescription": "Incluida en el recorrido de las siete capillas del departamento.",
+    "description": "Incluida en el recorrido de las siete capillas del departamento.",
+    "address": "",
+    "locality": "La Carrera",
+    "lat": -28.352,
+    "lng": -65.724,
+    "image": "/assets/aistudio/imagen_2026-11-17_190955385_d3f30181.webp",
+    "gallery": [
+      "/assets/aistudio/imagen_2026-11-17_190955385_d3f30181.webp"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Patrimonio Esquiú"
+    ],
+    "services": [],
+    "subCategory": "Capilla",
+    "localityId": "la-carrera",
+    "validationStatus": "verificado",
+    "sourceGuide": "Turismo Religioso Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/zq4DBqBHf5UehfWT9"
+  },
+  {
+    "id": "capilla-rosario-collagasta",
+    "name": "Capilla de Nuestra Señora del Rosario (Collagasta)",
+    "category": "religioso",
+    "shortDescription": "Templo de la advocación del Rosario en Collagasta; diferente de la Capilla del Rosario de Piedra Blanca.",
+    "description": "Templo de la advocación del Rosario en Collagasta; diferente de la Capilla del Rosario de Piedra Blanca.",
+    "address": "",
+    "locality": "Collagasta",
+    "lat": -28.329,
+    "lng": -65.726,
+    "image": "/assets/aistudio/iglesia_de_collagasta_35f92255.webp",
+    "gallery": [
+      "/assets/aistudio/iglesia_de_collagasta_35f92255.webp"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Patrimonio Esquiú"
+    ],
+    "services": [],
+    "subCategory": "Capilla",
+    "localityId": "collagasta",
+    "validationStatus": "verificado",
+    "sourceGuide": "Turismo Religioso Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/4XG7Xnn7XAZECx4g7"
+  },
+  {
+    "id": "iglesia-san-francisco-asis",
+    "name": "Iglesia de San Francisco de Asís",
+    "category": "religioso",
+    "shortDescription": "Templo dedicado a San Francisco de Asís.",
+    "description": "Templo dedicado a San Francisco de Asís.",
+    "address": "",
+    "locality": "Pomancillo Este",
+    "lat": -28.316,
+    "lng": -65.722,
+    "image": "/assets/aistudio/Pomancillo_catamarca_paisajes__21__c5936801.webp",
+    "gallery": [
+      "/assets/aistudio/Pomancillo_catamarca_paisajes__21__c5936801.webp"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Patrimonio Esquiú"
+    ],
+    "services": [],
+    "subCategory": "Iglesia / capilla",
+    "localityId": "pomancillo-este",
+    "validationStatus": "verificado",
+    "sourceGuide": "Turismo Religioso Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/xRpD5CDnr54T1uob6"
+  },
+  {
+    "id": "capilla-santa-barbara",
+    "name": "Capilla de Santa Bárbara",
+    "category": "religioso",
+    "shortDescription": "Capilla vinculada a la devoción a Santa Bárbara.",
+    "description": "Capilla vinculada a la devoción a Santa Bárbara.",
+    "address": "",
+    "locality": "Pomancillo Oeste",
+    "lat": -28.312,
+    "lng": -65.736,
+    "image": "/assets/aistudio/images__18__f7fb378b.webp",
+    "gallery": [
+      "/assets/aistudio/images__18__f7fb378b.webp"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Patrimonio Esquiú"
+    ],
+    "services": [],
+    "subCategory": "Capilla",
+    "localityId": "pomancillo-oeste",
+    "validationStatus": "verificado",
+    "sourceGuide": "Turismo Religioso Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/seQVN8dpQKwcgCiCA"
+  },
+  {
+    "id": "iglesia-nuestra-senora-del-valle",
+    "name": "Iglesia de Nuestra Señora del Valle",
+    "category": "religioso",
+    "shortDescription": "Templo de la Virgen del Valle, incluido en el recorrido departamental de las siete capillas.",
+    "description": "Templo de la Virgen del Valle, incluido en el recorrido departamental de las siete capillas.",
+    "address": "",
+    "locality": "Villa Las Pirquitas",
+    "lat": -28.282,
+    "lng": -65.732,
+    "image": "/assets/aistudio/Paisajes_de_Catamarca._Las_Pirquitas__5__99e70619.webp",
+    "gallery": [
+      "/assets/aistudio/Paisajes_de_Catamarca._Las_Pirquitas__5__99e70619.webp"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Patrimonio Esquiú"
+    ],
+    "services": [],
+    "subCategory": "Iglesia / capilla",
+    "localityId": "las-pirquitas",
+    "validationStatus": "verificado",
+    "sourceGuide": "Turismo Religioso Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/FA37ffbHsyv1Zg128"
+  },
+  {
+    "id": "calvario-falda-san-antonio",
+    "name": "Calvario de Falda de San Antonio",
+    "category": "religioso",
+    "shortDescription": "Calvario mencionado en la propuesta de turismo religioso municipal.",
+    "description": "Calvario mencionado en la propuesta de turismo religioso municipal.",
+    "address": "",
+    "locality": "Falda de San Antonio",
+    "lat": -28.4182,
+    "lng": -65.7265,
+    "image": "/assets/aistudio/calvario-030_e176e712.webp",
+    "gallery": [
+      "/assets/aistudio/calvario-030_e176e712.webp"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Al aire libre"
+    ],
+    "services": [],
+    "subCategory": "Calvario / espacio devocional",
+    "localityId": "san-antonio",
+    "validationStatus": "verificado",
+    "sourceGuide": "Turismo Religioso Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/MaRRZNgwPR6ZipSRA"
+  },
+  {
+    "id": "calvario-collagasta",
+    "name": "Calvario de Collagasta",
+    "category": "religioso",
+    "shortDescription": "Calvario mencionado en la propuesta de turismo religioso municipal.",
+    "description": "Calvario mencionado en la propuesta de turismo religioso municipal.",
+    "address": "",
+    "locality": "Collagasta",
+    "lat": -28.3295,
+    "lng": -65.727,
+    "image": "/assets/aistudio/Collagasta_Catamarca__23__05c72993.webp",
+    "gallery": [
+      "/assets/aistudio/Collagasta_Catamarca__23__05c72993.webp"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Al aire libre"
+    ],
+    "services": [],
+    "subCategory": "Calvario / espacio devocional",
+    "localityId": "collagasta",
+    "validationStatus": "verificado",
+    "sourceGuide": "Turismo Religioso Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/85oY9ZCe7bz4uge89"
+  },
+  {
+    "id": "calvario-las-pirquitas",
+    "name": "Calvario de Las Pirquitas",
+    "category": "religioso",
+    "shortDescription": "Sitio mencionado en circuitos religiosos y celebraciones de Semana Santa en Las Pirquitas.",
+    "description": "Sitio mencionado en circuitos religiosos y celebraciones de Semana Santa en Las Pirquitas.",
+    "address": "",
+    "locality": "Villa Las Pirquitas",
+    "lat": -28.281,
+    "lng": -65.733,
+    "image": "/assets/aistudio/Santuario_en_la_ladera_monta_osa_50fa8eb0.webp",
+    "gallery": [
+      "/assets/aistudio/Santuario_en_la_ladera_monta_osa_50fa8eb0.webp"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Al aire libre"
+    ],
+    "services": [],
+    "subCategory": "Calvario / espacio devocional",
+    "localityId": "las-pirquitas",
+    "validationStatus": "verificado",
+    "sourceGuide": "Turismo Religioso Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/V6rg5pWhRe3LvM7p8"
+  },
+  {
+    "id": "cuesta-del-cura",
+    "name": "Cuesta del Cura & Cuesta del Gracián",
+    "category": "naturaleza",
+    "shortDescription": "Caminos históricos de herradura y senderismo de media montaña con miradores serranos.",
+    "description": "Antiguo paso serrano transitado en tiempos coloniales y por el propio Fray Mamerto Esquiú en sus recorridos pastorales. Conecta las quebradas de La Tercena y La Carrera cruzando abras montañosas con vistas panorámicas al valle.",
+    "address": "Acceso por La Tercena / La Carrera",
+    "locality": "La Carrera",
+    "lat": -28.345,
+    "lng": -65.718,
+    "image": "",
+    "gallery": [],
+    "openingHours": "Recorrido diurno sugerido entre 07:30 y 17:30 hs.",
+    "phone": "+54 383 4491020",
+    "whatsapp": "5493834491020",
+    "tags": [
+      "Trekking",
+      "Sendero de montaña",
+      "Al aire libre",
+      "Vista a las sierras",
+      "Cuidado ambiental"
+    ],
+    "services": [
+      "Sendero de herradura",
+      "Miradores naturales",
+      "Cartelería histórica"
+    ],
+    "subCategory": "Sierras y Senderos",
+    "localityId": "la-carrera",
+    "priceLevel": "$",
+    "validationStatus": "verificado",
+    "sourceGuide": "Guía Turística Oficial FME",
+    "photoPendingNote": "FOTO PENDIENTE: Sendero de la Cuesta del Cura y vistas al cordón del Gracián",
+    "trekkingInfo": {
+      "difficulty": "Moderada",
+      "distanceKm": 6.2,
+      "durationHours": "3 a 4 horas",
+      "elevationGain": "+280 m",
+      "safetyWarnings": [
+        "Llevar protección solar y agua suficiente",
+        "Sendero de ripio y piedras sueltas"
+      ],
+      "bestTimeToVisit": "Mañanas templadas o días otoñales/primaverales",
+      "waterRecommended": "Mínimo 1.5 L de agua",
+      "environmentalCare": [
+        "No dejar residuos",
+        "Prohibido encender fuego",
+        "Cuidar la vegetación nativa"
+      ],
+      "footwearRecommended": "Calzado de senderismo con agarre"
+    }
+  },
+  {
+    "id": "paseo-las-moras",
+    "name": "Paseo Las Moras / Complejo Municipal Las Moras",
+    "category": "naturaleza",
+    "shortDescription": "Centro cultural y turístico en el predio de la antigua Escuela Agrotécnica de Villa Las Pirquitas.",
+    "description": "Centro cultural y turístico en el predio de la antigua Escuela Agrotécnica de Villa Las Pirquitas. Es punto de encuentro para actividades culturales, ferias y recorridos patrimoniales. En este complejo funciona la Sala de Exposición Malvinas.",
+    "address": "Frente a la iglesia de Villa Las Pirquitas",
+    "locality": "Villa Las Pirquitas",
+    "lat": -28.281,
+    "lng": -65.73,
+    "image": "/uploads/fray_1795661668871_paseo_las_moras_complejo_municip_1795661686020.jpg",
+    "gallery": [
+      "/uploads/fray_1795661668871_paseo_las_moras_complejo_municip_1795661686020.jpg"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Con niños",
+      "Al aire libre",
+      "Vista a las sierras",
+      "Accesible"
+    ],
+    "services": [
+      "Paseo cultural y turístico",
+      "Ferias y actividades culturales"
+    ],
+    "secondaryCategories": [
+      "visitar"
+    ],
+    "subCategory": "Paseos culturales",
+    "localityId": "las-pirquitas",
+    "validationStatus": "verificado",
+    "validationNote": "Confirmar horarios actuales del complejo, de Turismo y de cada sala; pueden ser distintos.",
+    "sourceGuide": "Visita Fray · Catálogo Qué visitar (2026)",
+    "googleMapsUrl": "https://maps.app.goo.gl/accdxym7u4D16rJ77"
+  },
+  {
+    "id": "casa-natal-esquiu",
+    "name": "Casa Natal de Fray Mamerto Esquiú",
+    "category": "religioso",
+    "shortDescription": "Casa donde nació Fray Mamerto Esquiú; Monumento Histórico Nacional en Piedra Blanca.",
+    "description": "Casa donde nació Fray Mamerto Esquiú, preservada como Monumento Histórico Nacional en Piedra Blanca. Conserva objetos personales, mobiliario de época y reliquias en un entorno de paz rodeado por las sierras del Gracián.",
+    "address": "Av. La Callecita, San José, Catamarca",
+    "locality": "San José de Piedra Blanca",
+    "lat": -28.3812,
+    "lng": -65.7311,
+    "image": "/images/casa-natal-esquiu.webp",
+    "gallery": [
+      "/images/casa-natal-esquiu.webp"
+    ],
+    "openingHours": "Todos los días, feriados incluidos. Horario corrido de 8 a 20 hs.",
+    "phone": "+54 383 4782725",
+    "whatsapp": "5493834782725",
+    "tags": [
+      "Abierto ahora",
+      "Accesible",
+      "Con niños",
+      "Patrimonio Esquiú",
+      "Económico",
+      "Estacionamiento",
+      "Al aire libre",
+      "Vista a las sierras"
+    ],
+    "services": [
+      "Visitas guiadas gratuitas",
+      "Audioguía interactiva",
+      "Baños adaptados",
+      "Venta de recuerdos"
+    ],
+    "subCategory": "Patrimonio Religioso e Histórico",
+    "localityId": "san-jose",
+    "instagram": "@turismofray",
+    "priceLevel": "$",
+    "featured": true,
+    "isImperdible": true,
+    "audioguideId": "audio-casa-natal",
+    "validationStatus": "verificado",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú",
+    "isHeritageEsquiu": true,
+    "googleMapsUrl": "https://maps.app.goo.gl/ZnX2YUWqjrBW843TA"
+  },
+  {
+    "id": "dique-las-pirquitas",
+    "name": "Dique y Embalse Las Pirquitas",
+    "category": "naturaleza",
+    "shortDescription": "Espejo de agua rodeado de montañas, ideal para deportes náuticos, pesca y atardeceres únicos.",
+    "description": "Ubicado a 15 km de San José, el embalse Las Pirquitas ofrece un entorno paisajístico de ensueño con aguas verde esmeralda entre cerros. Es el punto neurálgico para paseos en kayak, stand up paddle, pesca de pejerrey y relajarse bajo los sauces.",
+    "address": "",
+    "locality": "Las Pirquitas",
+    "lat": -28.2798,
+    "lng": -65.7302,
+    "image": "/images/dique-las-pirquitas.webp",
+    "gallery": [
+      "/images/dique-las-pirquitas.webp"
+    ],
+    "openingHours": "Abierto todos los días de 08:00 a 20:00 hs.",
+    "phone": "+54 383 4567890",
+    "whatsapp": "5493834567890",
+    "tags": [
+      "Abierto ahora",
+      "Pet friendly",
+      "Con niños",
+      "Al aire libre",
+      "Estacionamiento",
+      "Vista a las sierras"
+    ],
+    "services": [
+      "Alquiler de kayak",
+      "Paradores náuticos",
+      "Zona de pesca",
+      "Paseos en lancha",
+      "Puesto de guardavidas"
+    ],
+    "localityId": "las-pirquitas",
+    "instagram": "laspirquitasfme",
+    "priceLevel": "$",
+    "featured": true,
+    "isImperdible": true,
+    "audioguideId": "audio-dique-pirquitas",
+    "validationStatus": "verificado",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/hyK2JveNJ2APqnfG6"
+  },
+  {
+    "id": "iglesia-san-jose",
+    "name": "Iglesia Parroquial de San José",
+    "category": "religioso",
+    "shortDescription": "Sede parroquial de San José. Resguarda el púlpito relacionado con el Sermón de la Constitución de Fray Mamerto Esquiú.",
+    "description": "Sede parroquial de San José y Monumento Histórico Nacional en Piedra Blanca. Resguarda el púlpito relacionado con el Sermón de la Constitución de Fray Mamerto Esquiú.",
+    "address": "",
+    "locality": "San José de Piedra Blanca",
+    "lat": -28.3842,
+    "lng": -65.7331,
+    "image": "/uploads/fray_1795663211533_iglesia_parroquial_de_san_jose_1795663228660.webp",
+    "gallery": [
+      "/uploads/fray_1795663211533_iglesia_parroquial_de_san_jose_1795663228660.webp"
+    ],
+    "openingHours": "",
+    "phone": "+54 383 4491100",
+    "whatsapp": "5493834491100",
+    "tags": [
+      "Abierto ahora",
+      "Accesible",
+      "Con niños",
+      "Económico"
+    ],
+    "services": [
+      "Secretaría parroquial",
+      "Misas los fines de semana",
+      "Visitas patrimoniales"
+    ],
+    "subCategory": "Patrimonio Religioso",
+    "localityId": "san-jose",
+    "priceLevel": "$",
+    "featured": true,
+    "audioguideId": "audio-iglesia-sanjose",
+    "validationStatus": "verificado",
+    "sourceGuide": "Turismo Religioso Fray Mamerto Esquiú",
+    "isHeritageEsquiu": true,
+    "googleMapsUrl": "https://maps.app.goo.gl/XVt7uSau8vq5Lk2T8"
+  },
+  {
+    "id": "hosteria-municipal-pirquitas",
+    "name": "Hostería Municipal Las Pirquitas",
+    "category": "dormir",
+    "shortDescription": "Alojamiento en Las Pirquitas, rodeado de naturaleza y paisajes serranos, ideal para descansar y disfrutar de Fray.",
+    "description": "Ubicada en Villa Las Pirquitas, la Hostería Municipal ofrece un espacio acogedor para disfrutar del descanso, la tranquilidad y los paisajes naturales de Fray Mamerto Esquiú. Cuenta con cuatro habitaciones, capacidad para 12 huéspedes, aire acondicionado frío/calor, servicio de desayuno, bar y restaurante. Además, dispone de la Sala de Exposiciones Pilar Kent de Saadi, donde los visitantes pueden conocer parte de la historia y la identidad de esta localidad.\n\nRecuperada por el municipio en 2018, constituye un punto de alojamiento estratégico para recorrer el Dique Las Pirquitas y descubrir los atractivos turísticos de la zona.",
+    "address": "Costanera del Lago s/n, Las Pirquitas",
+    "locality": "Las Pirquitas",
+    "lat": -28.2755,
+    "lng": -65.7289,
+    "image": "/uploads/fray_1795696164487_hosteria_municipal_las_pirquitas_1795696181834.webp",
+    "gallery": [
+      "/uploads/fray_1795696164487_hosteria_municipal_las_pirquitas_1795696181834.webp"
+    ],
+    "openingHours": "Recepción 24 hs. Check-in 14:00 | Check-out 10:30",
+    "phone": "+54 383 4492211",
+    "whatsapp": "5493834492211",
+    "tags": [
+      "Abierto ahora",
+      "Piscina",
+      "Vista a las sierras",
+      "Estacionamiento",
+      "Wi-Fi",
+      "Con niños",
+      "Acepta Mercado Pago"
+    ],
+    "services": [
+      "Piscina",
+      "Desayuno serrano",
+      "Aire acondicionado",
+      "Asadores y quinchos",
+      "Cocheras cubiertas"
+    ],
+    "instagram": "hosteriadelaspirquitas",
+    "priceLevel": "$$",
+    "featured": true,
+    "googleMapsUrl": "https://maps.app.goo.gl/FmZVNsd8w6U8B1j18"
+  },
+  {
+    "id": "balneario-rio-del-valle",
+    "name": "Balneario y Costanera San Antonio",
+    "category": "naturaleza",
+    "shortDescription": "Ollitas de agua cristalina, sauces frondosos, asadores públicos y canchas deportivas.",
+    "description": "El clásico paseo refrescante de Fray Mamerto Esquiú. Sus márgenes de arena y sauces añosos ofrecen sombra natural para pasar el día en familia, tomar mate junto al murmullo del agua y disfrutar de los atardeceres.",
+    "address": "Costanera del Río del Valle, San Antonio",
+    "locality": "San Antonio",
+    "lat": -28.4072,
+    "lng": -65.7389,
+    "image": "",
+    "gallery": [],
+    "openingHours": "Acceso libre y gratuito permanente.",
+    "phone": "+54 383 4491000",
+    "whatsapp": "5493834491000",
+    "tags": [
+      "Abierto ahora",
+      "Pet friendly",
+      "Con niños",
+      "Al aire libre",
+      "Económico",
+      "Estacionamiento"
+    ],
+    "services": [
+      "Asadores públicos",
+      "Sombra natural",
+      "Paseo peatonal iluminado",
+      "Seguridad municipal"
+    ],
+    "priceLevel": "$"
+  },
+  {
+    "id": "trapiche-azucarero",
+    "name": "Ruinas del Primer Trapiche Azucarero",
+    "category": "visitar",
+    "shortDescription": "Ruinas del trapiche azucarero construido en 1808 sobre el antiguo Camino Real.",
+    "description": "Sobre el antiguo Camino Real se conservan las ruinas del trapiche azucarero construido en 1808, reconocido en distintas crónicas como un sitio clave de los inicios de la industria azucarera argentina. El conjunto fue objeto de trabajos de restauración y puesta en valor para su aprovechamiento cultural y turístico.",
+    "address": "Antiguo Camino Real, San José de Piedra Blanca",
+    "locality": "San José de Piedra Blanca",
+    "lat": -28.3996993,
+    "lng": -65.704139,
+    "image": "/uploads/fray_1795661768300_ruinas_del_primer_trapiche_azuca_1795661785119.webp",
+    "gallery": [
+      "/uploads/fray_1795661768300_ruinas_del_primer_trapiche_azuca_1795661785119.webp"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Monumento Histórico",
+      "Al aire libre",
+      "Con niños",
+      "Vista a las sierras",
+      "Accesible"
+    ],
+    "services": [
+      "Patrimonio histórico restaurado"
+    ],
+    "subCategory": "Patrimonio histórico",
+    "localityId": "san-jose",
+    "audioguideId": "audio-trapiche",
+    "validationStatus": "verificado",
+    "validationNote": "Confirmar dirección/punto exacto y horario actualizado de visitas guiadas.",
+    "sourceGuide": "Visita Fray · Catálogo Qué visitar (2026)",
+    "googleMapsUrl": "https://maps.app.goo.gl/eBNxMQdTsg5jviUz7"
+  },
+  {
+    "id": "sala-exposicion-malvinas",
+    "name": "Sala de Exposición Malvinas",
+    "category": "visitar",
+    "shortDescription": "Espacio de memoria dedicado a la Guerra de Malvinas dentro del Complejo Las Moras.",
+    "description": "Espacio de memoria dedicado a la Guerra de Malvinas, dentro del Complejo Las Moras. Reúne objetos y materiales vinculados al conflicto, con un propósito educativo y de homenaje a veteranos y caídos. Fue desarrollado con participación municipal y de la Agrupación Civil 7 de Abril.",
+    "address": "Complejo Las Moras, Villa Las Pirquitas",
+    "locality": "Villa Las Pirquitas",
+    "lat": 0,
+    "lng": 0,
+    "image": "/uploads/fray_1795663123385_sala_de_exposicion_malvinas_1795663140051.webp",
+    "gallery": [
+      "/uploads/fray_1795663123385_sala_de_exposicion_malvinas_1795663140051.webp"
+    ],
+    "openingHours": "",
+    "phone": "383 4775621",
+    "whatsapp": "",
+    "tags": [
+      "Con niños",
+      "Económico"
+    ],
+    "services": [
+      "Entrada gratuita (nota marzo 2026)",
+      "Exposición educativa y de memoria"
+    ],
+    "subCategory": "Museos y memoria",
+    "localityId": "las-pirquitas",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "El horario de jueves a domingo 17–21 h publicado en marzo de 2026 fue para un fin de semana específico; no publicarlo como horario permanente. Teléfono para coordinar visitas escolares según nota de marzo 2026, confirmar vigencia.",
+    "sourceGuide": "Visita Fray · Catálogo Qué visitar (2026)",
+    "googleMapsUrl": "https://maps.app.goo.gl/UGnA5JKS2hhGuJia8"
+  },
+  {
+    "id": "plaza-san-jose",
+    "name": "Plaza de San José",
+    "category": "visitar",
+    "shortDescription": "Plaza tradicional de San José de Piedra Blanca, punto de reunión comunitaria y celebraciones.",
+    "description": "Plaza tradicional de San José de Piedra Blanca, punto de reunión comunitaria y sede de actividades culturales y celebraciones vinculadas con la identidad local y el Beato Mamerto Esquiú.",
+    "address": "San José de Piedra Blanca",
+    "locality": "San José de Piedra Blanca",
+    "lat": 0,
+    "lng": 0,
+    "image": "/uploads/fray_1795661846224_plaza_de_san_jose_1795661863412.webp",
+    "gallery": [
+      "/uploads/fray_1795661846224_plaza_de_san_jose_1795661863412.webp"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Al aire libre",
+      "Con niños"
+    ],
+    "services": [
+      "Espacio público comunitario"
+    ],
+    "subCategory": "Plazas y espacios públicos",
+    "localityId": "san-jose",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Corroborar punto exacto para navegación y posibles servicios actuales.",
+    "sourceGuide": "Visita Fray · Catálogo Qué visitar (2026)",
+    "googleMapsUrl": "https://maps.app.goo.gl/n2Ycavcph9qbUKyx6"
+  },
+  {
+    "id": "puente-colgante-pirquitas",
+    "name": "Puente Colgante de Pirquitas",
+    "category": "visitar",
+    "shortDescription": "Punto propuesto para incorporar al circuito de recorridos y fotografía de Las Pirquitas.",
+    "description": "Punto propuesto para incorporar al circuito de recorridos y fotografía de Las Pirquitas. La identificación y localización precisa de este puente deben confirmarse antes de ofrecer indicaciones para llegar.",
+    "address": "Las Pirquitas (ubicación pendiente de corroboración)",
+    "locality": "Las Pirquitas (por confirmar)",
+    "lat": 0,
+    "lng": 0,
+    "image": "/uploads/fray_1795661889918_puente_colgante_de_pirquitas_1795661907301.webp",
+    "gallery": [
+      "/uploads/fray_1795661889918_puente_colgante_de_pirquitas_1795661907301.webp"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Al aire libre",
+      "Vista a las sierras"
+    ],
+    "services": [],
+    "subCategory": "Paisaje y arquitectura",
+    "localityId": "las-pirquitas",
+    "validationStatus": "verificado",
+    "validationNote": "PRIORIDAD ALTA: verificar existencia, nombre oficial, ubicación y accesibilidad. Algunas publicaciones mencionan un puente colgante en La Carrera, que NO debe confundirse con este sitio.",
+    "sourceGuide": "Visita Fray · Catálogo Qué visitar (2026)",
+    "googleMapsUrl": "https://maps.app.goo.gl/846FnTEtiTMX7bFx6",
+    "safetyWarning": "No publicar rutas ni asegurar habilitación de paso hasta verificarlo."
+  },
+  {
+    "id": "murallon-dique-las-pirquitas",
+    "name": "Murallón del Dique Las Pirquitas",
+    "category": "visitar",
+    "shortDescription": "Obra emblemática del paisaje de Las Pirquitas con vistas al embalse y las sierras.",
+    "description": "Obra emblemática del paisaje de Las Pirquitas. Desde el sector del murallón y sus espacios panorámicos se aprecian el embalse y las sierras del entorno. El sitio recibió obras de acondicionamiento turístico, mejoras peatonales, señalización e iluminación.",
+    "address": "Murallón del Dique Las Pirquitas, Villa Las Pirquitas",
+    "locality": "Villa Las Pirquitas",
+    "lat": 0,
+    "lng": 0,
+    "image": "/uploads/fray_1795661936863_murallon_del_dique_las_pirquitas_1795661954135.webp",
+    "gallery": [
+      "/uploads/fray_1795661936863_murallon_del_dique_las_pirquitas_1795661954135.webp"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Al aire libre",
+      "Vista a las sierras",
+      "Con niños",
+      "Accesible",
+      "Abierto ahora"
+    ],
+    "services": [
+      "Espacios panorámicos"
+    ],
+    "subCategory": "Paisajes y miradores",
+    "localityId": "las-pirquitas",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Confirmar accesos, restricciones de circulación y estado actual de miradores.",
+    "sourceGuide": "Visita Fray · Catálogo Qué visitar (2026)",
+    "googleMapsUrl": "https://maps.app.goo.gl/wVYL3DmYqtYnc9598",
+    "safetyWarning": "Respetar vallados, señalización y restricciones de acceso a infraestructura hidráulica."
+  },
+  {
+    "id": "los-palmares",
+    "name": "Los Palmares / Parque Los Palmares",
+    "category": "visitar",
+    "shortDescription": "Área asociada al paisaje característico de palmares sobre la Ruta Provincial 1.",
+    "description": "Área asociada al paisaje característico de palmares de Fray Mamerto Esquiú. Fuentes locales destacan su valor ecológico y cultural y mencionan un proyecto de Parque Los Palmares «María Teresita del Valle Colombo» sobre la Ruta Provincial 1.",
+    "address": "Entorno de Ruta Provincial 1 (sector exacto pendiente)",
+    "locality": "Ruta Provincial 1, Fray Mamerto Esquiú",
+    "lat": 0,
+    "lng": 0,
+    "image": "/uploads/fray_1795662007187_los_palmares_parque_los_palmares_1795662024537.jpg",
+    "gallery": [
+      "/uploads/fray_1795662007187_los_palmares_parque_los_palmares_1795662024537.jpg"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Al aire libre",
+      "Cuidado ambiental"
+    ],
+    "services": [],
+    "subCategory": "Naturaleza y paisajes",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "PRIORIDAD ALTA: definir si la ficha trata del palmar natural o del parque proyectado; verificar estado de obra, habilitación, acceso y ubicación puntual. No afirmar que es un parque operativo.",
+    "sourceGuide": "Visita Fray · Catálogo Qué visitar (2026)",
+    "googleMapsUrl": "https://maps.app.goo.gl/7rBKVwviMqCvKGjJ9",
+    "safetyWarning": "No recomendar ingreso a áreas de obra o terrenos sin acceso público confirmado."
+  },
+  {
+    "id": "aventura-nautica-kayak",
+    "name": "Club Náutico & Kayak Pirquitas",
+    "category": "actividades",
+    "shortDescription": "Alquiler de kayaks simples y dobles, tablas de SUP, paseos guiados y clases de iniciación.",
+    "description": "La mejor manera de sentir la inmensidad del lago Las Pirquitas. Equipos con chalecos salvavidas reglamentarios, guías certificados y bajada de embarcaciones. Ofrecen travesías nocturnas bajo la luna llena y salidas al atardecer.",
+    "address": "Bajada Náutica Este, Dique Las Pirquitas",
+    "locality": "Las Pirquitas",
+    "lat": -28.2815,
+    "lng": -65.732,
+    "image": "",
+    "gallery": [],
+    "openingHours": "Todos los días de 10:00 a 19:30 hs.",
+    "phone": "+54 383 4908877",
+    "whatsapp": "5493834908877",
+    "tags": [
+      "Abierto ahora",
+      "Al aire libre",
+      "Con niños",
+      "Estacionamiento",
+      "Acepta Mercado Pago"
+    ],
+    "services": [
+      "Alquiler por hora",
+      "Chaleco y remo incluidos",
+      "Guías de rescate",
+      "Fotografía acuática"
+    ],
+    "instagram": "pirquitaskayak",
+    "priceLevel": "$$",
+    "featured": true
+  },
+  {
+    "id": "sendero-gracian",
+    "name": "Subida al Gracián",
+    "category": "actividades",
+    "shortDescription": "Propuesta de ascenso y contacto con el paisaje serrano en la Sierra de Gracián.",
+    "description": "Propuesta de ascenso y contacto con el paisaje serrano de Fray Mamerto Esquiú. Fuentes turísticas regionales mencionan ascensos norte y sur a El Gracián, pero no se confirmó un trazado único para ofrecer a visitantes.",
+    "address": "Sierra de Gracián (inicio del sendero por verificar)",
+    "locality": "Sierra de Gracián",
+    "lat": -28.33,
+    "lng": -65.721,
+    "image": "/uploads/fray_1795662078899_subida_al_gracian_1795662096222.webp",
+    "gallery": [
+      "/uploads/fray_1795662078899_subida_al_gracian_1795662096222.webp"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Trekking",
+      "Al aire libre",
+      "Vista a las sierras"
+    ],
+    "services": [
+      "Ascenso serrano"
+    ],
+    "secondaryCategories": [
+      "visitar"
+    ],
+    "subCategory": "Senderismo y miradores",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Confirmar nombre del sendero, inicio, recorrido, desnivel, dificultad, permisos, guía local y estado de accesos.",
+    "sourceGuide": "Visita Fray · Catálogo Qué visitar (2026)",
+    "trekkingInfo": {
+      "difficulty": "Exigente",
+      "distanceKm": 6.5,
+      "durationHours": "3,5 a 4,5 horas (ida y vuelta)",
+      "elevationGain": "+680 m de desnivel",
+      "requiresGuide": true,
+      "safetyWarnings": [
+        "Ascenso de montaña exigente con pendiente sostenida en zigzag y tramos pedregosos.",
+        "Llevar gorra, protector solar, abrigo cortaviento para la cumbre y celular con batería completa.",
+        "No ascender con pronóstico de lluvias, neblina cerrada, viento fuerte o tormentas eléctricas.",
+        "Avisar a conocidos o familiares antes de iniciar el ascenso e ir preferentemente con guía local o acompañante con experiencia."
+      ],
+      "bestTimeToVisit": "Mañana temprano (06:30 a 09:30 hs)",
+      "waterRecommended": "Mínimo 2 a 2,5 litros de agua por persona y frutas o frutos secos para reponer energía",
+      "environmentalCare": [
+        "Ambiente Serrano Protegido: Regresar con absolutamente todos los residuos generados.",
+        "Prohibición total de encender fuego en toda la Sierra de Gracián.",
+        "Permanecer siempre sobre la huella principal para evitar erosión y desprendimientos.",
+        "Respetar la flora serrana, los pastizales de altura y la fauna autóctona."
+      ],
+      "footwearRecommended": "Calzado de trekking o montaña con suela de agarre; muy recomendable llevar bastones para el descenso"
+    },
+    "googleMapsUrl": "https://maps.app.goo.gl/UtZ1t91Xd1434pNCA",
+    "safetyWarning": "Actividad de montaña; consultar condiciones meteorológicas y orientación local. No prometer acceso libre ni señalar sendero exacto."
+  },
+  {
+    "id": "monumento-esquiu",
+    "name": "Monumento al Beato Fray Mamerto Esquiú",
+    "category": "religioso",
+    "shortDescription": "Monumento dedicado a Fray Mamerto Esquiú; escultura atribuida a Antonio Emilio Forner.",
+    "description": "Monumento dedicado a Fray Mamerto Esquiú en las lomadas del Gracián, sector Piedra Blanca / San Antonio; escultura atribuida a Antonio Emilio Forner.",
+    "address": "En las lomadas del Gracián, cerca del cementerio parroquial de Piedra Blanca",
+    "locality": "San José de Piedra Blanca",
+    "lat": -28.389,
+    "lng": -65.729,
+    "image": "/images/monumento-beato-esquiu.webp",
+    "gallery": [
+      "/images/monumento-beato-esquiu.webp"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Al aire libre",
+      "Vista a las sierras",
+      "Patrimonio Esquiú",
+      "Monumento Histórico"
+    ],
+    "services": [
+      "Arcadas franciscanas",
+      "Escultura de 2.30 m de Antonio Emilio Forner",
+      "Mirador serrano"
+    ],
+    "subCategory": "Historia y Turismo Religioso",
+    "localityId": "san-jose",
+    "featured": true,
+    "isImperdible": true,
+    "audioguideId": "audio-monumento",
+    "validationStatus": "verificado",
+    "validationNote": "Monumento público conmemorativo del sesquicentenario de Esquiú.",
+    "isHeritageEsquiu": true,
+    "googleMapsUrl": "https://maps.app.goo.gl/aRrPjd1ZykKH8qiZ8"
+  },
+  {
+    "id": "alquiler-bicis-las-moras",
+    "name": "Alquiler de Bicicletas (Las Moras & Of. Turismo)",
+    "category": "actividades",
+    "shortDescription": "Alquiler de bicicletas de paseo y MTB en Las Pirquitas y Piedra Blanca.",
+    "description": "Servicio para recorrer los paisajes serranos y las orillas del embalse en dos ruedas. Disponible en Punto Las Moras (Villa Las Pirquitas) y en la Oficina de Turismo de Piedra Blanca.",
+    "address": "Las Moras (Villa Las Pirquitas) / Plaza San José (Piedra Blanca)",
+    "locality": "Villa Las Pirquitas",
+    "lat": -28.281,
+    "lng": -65.7295,
+    "image": "",
+    "gallery": [],
+    "openingHours": "Lunes a domingo de 09:00 a 13:00 y de 16:00 a 20:00 hs.",
+    "phone": "+54 9 3834 78-2725",
+    "whatsapp": "5493834782725",
+    "tags": [
+      "Al aire libre",
+      "Con niños",
+      "Económico",
+      "Estacionamiento",
+      "Vista a las sierras"
+    ],
+    "services": [
+      "Alquiler por hora/turno",
+      "Cascos de protección",
+      "Recomendación de circuitos seguros"
+    ],
+    "priceLevel": "$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Información de la Guía Oficial. Pendiente de validación 2026/2027.",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú"
+  },
+  {
+    "id": "pasea-en-bici-san-antonio",
+    "name": "Pasea en Bici (Bicicletas para Paseos)",
+    "category": "actividades",
+    "shortDescription": "Alquiler de bicicletas para paseos recreativos en San Antonio.",
+    "description": "Emprendimiento local dedicado al alquiler de bicicletas para recorrer San Antonio, el Río del Valle y las casonas históricas de la zona.",
+    "address": "Juan Alfonso Carrizo s/n, San Antonio",
+    "locality": "San Antonio",
+    "lat": -28.406,
+    "lng": -65.7365,
+    "image": "",
+    "gallery": [],
+    "openingHours": "Horarios variables. Consultar por WhatsApp.",
+    "phone": "383-4798560 / 383-4528507",
+    "whatsapp": "5493834798560",
+    "tags": [
+      "Al aire libre",
+      "Con niños",
+      "Económico"
+    ],
+    "services": [
+      "Bicicletas de paseo",
+      "Atención personalizada",
+      "Circuitos familiares"
+    ],
+    "priceLevel": "$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Información de la Guía Oficial. Pendiente de validación 2026/2027.",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú"
+  },
+  {
+    "id": "laguna-victoria-collagasta",
+    "name": "Laguna Victoria",
+    "category": "actividades",
+    "shortDescription": "Predio recreativo con laguna natural, parque arbolado y descanso al aire libre.",
+    "description": "Hermoso rincón en Collagasta para pasar una jornada al aire libre junto a la laguna, con sombra de sauces y actividades recreativas en un entorno sereno.",
+    "address": "Ruta Nº 22, Collagasta",
+    "locality": "Collagasta",
+    "lat": -28.3735,
+    "lng": -65.738,
+    "image": "",
+    "gallery": [],
+    "openingHours": "Sábado, domingo y feriados de 11:00 a 21:00 hs. (Jueves y viernes de 15:00 a 21:00 hs).",
+    "phone": "383-4005011",
+    "whatsapp": "5493834005011",
+    "tags": [
+      "Al aire libre",
+      "Con niños",
+      "Pet friendly",
+      "Estacionamiento",
+      "Vista a las sierras"
+    ],
+    "services": [
+      "Predio arbolado",
+      "Laguna recreativa",
+      "Mesas y sombra",
+      "Estacionamiento"
+    ],
+    "priceLevel": "$$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Información de la Guía Oficial. Pendiente de validación 2026/2027.",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú"
+  },
+  {
+    "id": "kayak-adventure-catamarca",
+    "name": "Kayak Adventure Catamarca",
+    "category": "actividades",
+    "shortDescription": "Travesías guiadas en kayak y deportes náuticos en Las Pirquitas.",
+    "description": "Travesías en kayak guiadas en el Club Náutico Los Talas sobre el embalse Las Pirquitas. Paseos grupales, bautismos náuticos y salidas al atardecer.",
+    "address": "Club Náutico Los Talas, Las Pirquitas",
+    "locality": "Las Pirquitas",
+    "lat": -28.2785,
+    "lng": -65.729,
+    "image": "",
+    "gallery": [],
+    "openingHours": "Fines de semana y feriados con reserva previa.",
+    "phone": "3834-057882",
+    "whatsapp": "5493834057882",
+    "tags": [
+      "Al aire libre",
+      "Con niños",
+      "Vista a las sierras",
+      "Estacionamiento"
+    ],
+    "services": [
+      "Travesías en kayak",
+      "Chalecos salvavidas incluidos",
+      "Instructores certificados",
+      "Salidas grupales"
+    ],
+    "priceLevel": "$$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Información de la Guía Oficial. Pendiente de validación 2026/2027.",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú"
+  },
+  {
+    "id": "camping-municipal-las-pirquitas",
+    "name": "Camping Municipal Las Pirquitas",
+    "category": "naturaleza",
+    "shortDescription": "Área de acampe arbolada en Villa Las Pirquitas.",
+    "description": "Camping municipal ubicado en Villa Las Pirquitas. La guía estacional no especifica si permite pernoctar ni tarifas.",
+    "address": "Villa Las Pirquitas",
+    "locality": "Villa Las Pirquitas",
+    "lat": -28.283,
+    "lng": -65.7315,
+    "image": "/uploads/fray_1795663432153_camping_municipal_las_pirquitas_1795663449279.jpg",
+    "gallery": [
+      "/uploads/fray_1795663432153_camping_municipal_las_pirquitas_1795663449279.jpg"
+    ],
+    "openingHours": "Miércoles a domingo de 11:00 a 20:00",
+    "phone": "3834196324",
+    "whatsapp": "5493834196324",
+    "tags": [
+      "Al aire libre",
+      "Con niños",
+      "Pet friendly",
+      "Económico",
+      "Estacionamiento"
+    ],
+    "services": [
+      "Camping"
+    ],
+    "secondaryCategories": [
+      "campings"
+    ],
+    "subCategory": "Campings y espacios recreativos",
+    "localityId": "las-pirquitas",
+    "priceLevel": "$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Guía de Verano 2025-2026 (pág. 3). Camping municipal. La guía no especifica si permite pernoctar ni tarifas. Horarios estacionales sujetos a verificación.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/5irZ2tEG3zajg2ARA"
+  },
+  {
+    "id": "club-de-campo-la-carrera",
+    "name": "Club de Campo Municipal La Carrera",
+    "category": "actividades",
+    "shortDescription": "Abierto de Miércoles a Domingo de 11 a 20 hs.",
+    "description": "Espacio recreativo municipal ubicado en La Carrera. La guía estacional no confirma servicio de camping o pernocte.",
+    "address": "La Carrera",
+    "locality": "La Carrera",
+    "lat": -28.348,
+    "lng": -65.724,
+    "image": "/uploads/fray_1795663477352_club_de_campo_municipal_la_carre_1795663494832.jpg",
+    "gallery": [
+      "/uploads/fray_1795663477352_club_de_campo_municipal_la_carre_1795663494832.jpg"
+    ],
+    "openingHours": "Miércoles a domingo de 10:00 a 20:00",
+    "phone": "3834355669",
+    "whatsapp": "5493834355669",
+    "tags": [
+      "Piscina",
+      "Al aire libre",
+      "Con niños",
+      "Estacionamiento",
+      "Vista a las sierras",
+      "Económico",
+      "Accesible"
+    ],
+    "services": [
+      "Espacio recreativo"
+    ],
+    "secondaryCategories": [
+      "campings"
+    ],
+    "subCategory": "Campings y espacios recreativos",
+    "localityId": "la-carrera",
+    "priceLevel": "$",
+    "validationStatus": "verificado",
+    "validationNote": "Guía de Verano 2025-2026 (pág. 3). Espacio recreativo municipal. La guía no confirma servicio de camping o pernocte. Horarios estacionales sujetos a verificación.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/7GU5gK25moyZqAAv7"
+  },
+  {
+    "id": "pileta-polideportivo-vial",
+    "name": "Pileta Polideportivo Vial",
+    "category": "actividades",
+    "shortDescription": "Pileta recreativa y predio deportivo en Piedra Blanca.",
+    "description": "Pileta recreativa ubicada en Piedra Blanca. La guía estacional no informa tarifas ni requisitos de acceso.",
+    "address": "Piedra Blanca",
+    "locality": "Piedra Blanca",
+    "lat": -28.388,
+    "lng": -65.736,
+    "image": "/uploads/fray_1795663535869_pileta_polideportivo_vial_1795663553321.jpg",
+    "gallery": [
+      "/uploads/fray_1795663535869_pileta_polideportivo_vial_1795663553321.jpg"
+    ],
+    "openingHours": "Todos los días de 09:00 a 20:00",
+    "phone": "3834246715",
+    "whatsapp": "5493834246715",
+    "tags": [
+      "Piscina",
+      "Al aire libre",
+      "Con niños",
+      "Económico",
+      "Estacionamiento",
+      "Accesible"
+    ],
+    "services": [
+      "Pileta"
+    ],
+    "secondaryCategories": [
+      "campings"
+    ],
+    "subCategory": "Piletas",
+    "localityId": "san-jose",
+    "priceLevel": "$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Guía de Verano 2025-2026 (pág. 4). La guía no informa tarifas ni requisitos de acceso. Horarios estacionales sujetos a verificación.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/ExWcksVnP7uhGE436"
+  },
+  {
+    "id": "pileta-quinta-amadeus",
+    "name": "Pileta Quinta Amadeus",
+    "category": "actividades",
+    "shortDescription": "Quinta con pileta y servicio de meriendas en Piedra Blanca.",
+    "description": "Quinta recreativa en Piedra Blanca con servicio de pileta y meriendas según la Guía de Verano.",
+    "address": "Piedra Blanca",
+    "locality": "Piedra Blanca",
+    "lat": -28.383,
+    "lng": -65.735,
+    "image": "/uploads/fray_1795662847845_pileta_quinta_amadeus_1795662865472.jpg",
+    "gallery": [
+      "/uploads/fray_1795662847845_pileta_quinta_amadeus_1795662865472.jpg",
+      "/uploads/fray_1797262400599_pileta_quinta_amadeus_1797262420454.webp"
+    ],
+    "openingHours": "Jueves a domingo de 15:00 a 20:30",
+    "phone": "3834254343",
+    "whatsapp": "5493834254343",
+    "tags": [
+      "Piscina",
+      "Al aire libre",
+      "Con niños",
+      "Estacionamiento",
+      "Vista a las sierras",
+      "Acepta Mercado Pago",
+      "Accesible"
+    ],
+    "services": [
+      "Pileta",
+      "Meriendas"
+    ],
+    "secondaryCategories": [
+      "merendar",
+      "campings"
+    ],
+    "subCategory": "Piletas",
+    "localityId": "san-jose",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Guía de Verano 2025-2026 (pág. 4). La guía señala que se puede merendar en el lugar. Horarios estacionales sujetos a verificación.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/ssezTSzjDVM3hdec8"
+  },
+  {
+    "id": "pileta-empleados-comercio",
+    "name": "Pileta Centro de Empleados de Comercio",
+    "category": "actividades",
+    "shortDescription": "Complejo recreativo con pileta en San Antonio, al lado del Estadio Evita.",
+    "description": "Pileta ubicada en San Antonio, al lado del Estadio Evita. Sin días ni horarios informados en la guía estacional.",
+    "address": "San Antonio, al lado del Estadio Evita",
+    "locality": "San Antonio",
+    "lat": -28.4095,
+    "lng": -65.735,
+    "image": "/uploads/fray_1795663610964_pileta_centro_de_empleados_de_co_1795663628626.jpg",
+    "gallery": [
+      "/uploads/fray_1795663610964_pileta_centro_de_empleados_de_co_1795663628626.jpg"
+    ],
+    "openingHours": "",
+    "phone": "3834090172",
+    "whatsapp": "5493834090172",
+    "tags": [
+      "Piscina",
+      "Al aire libre",
+      "Con niños",
+      "Estacionamiento"
+    ],
+    "services": [
+      "Pileta"
+    ],
+    "secondaryCategories": [
+      "campings"
+    ],
+    "subCategory": "Piletas",
+    "localityId": "san-antonio",
+    "priceLevel": "$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Guía de Verano 2025-2026 (pág. 4). Sin días ni horarios informados en la guía.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/PHsfUYMYSxqyNEpEA"
+  },
+  {
+    "id": "pileta-polideportivo-evita",
+    "name": "Pileta Polideportivo Evita",
+    "category": "actividades",
+    "shortDescription": "Pileta en el Estadio Evita, San Antonio.",
+    "description": "Pileta ubicada en el Estadio Evita, San Antonio. La guía estacional no informa teléfono de contacto.",
+    "address": "Estadio Evita, San Antonio",
+    "locality": "San Antonio",
+    "lat": -28.41,
+    "lng": -65.7355,
+    "image": "/uploads/fray_1795663706302_pileta_polideportivo_evita_1795663723944.jpg",
+    "gallery": [
+      "/uploads/fray_1795663706302_pileta_polideportivo_evita_1795663723944.jpg"
+    ],
+    "openingHours": "Sábados, domingos de 14:00 a 20:00",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Piscina",
+      "Al aire libre",
+      "Con niños",
+      "Económico",
+      "Estacionamiento",
+      "Accesible"
+    ],
+    "services": [
+      "Pileta"
+    ],
+    "secondaryCategories": [
+      "campings"
+    ],
+    "subCategory": "Piletas",
+    "localityId": "san-antonio",
+    "priceLevel": "$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Guía de Verano 2025-2026 (pág. 4). La guía no informa teléfono de contacto. Horarios estacionales sujetos a verificación.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/RvSvAMuxuBJM6Yv97"
+  },
+  {
+    "id": "sabores-caseros-casa-de-te",
+    "name": "Sabores Caseros Casa de Té",
+    "category": "merendar",
+    "shortDescription": "Casa de té y meriendas en La Carrera.",
+    "description": "Casa de té en La Carrera con servicio de meriendas los fines de semana y feriados nacionales. Se recomienda reservar.",
+    "address": "La Carrera",
+    "locality": "La Carrera",
+    "lat": -28.346,
+    "lng": -65.723,
+    "image": "/uploads/fray_1795662872183_sabores_caseros_casa_de_te_1795662889614.jpg",
+    "gallery": [
+      "/uploads/fray_1795662872183_sabores_caseros_casa_de_te_1795662889614.jpg"
+    ],
+    "openingHours": "Sábados y domingos de 18:00 a 22:00; también abierto feriados nacionales",
+    "phone": "3834535453",
+    "whatsapp": "5493834535453",
+    "tags": [
+      "Al aire libre",
+      "Vista a las sierras",
+      "Estacionamiento",
+      "Acepta Mercado Pago",
+      "Con niños",
+      "Accesible",
+      "Wi-Fi"
+    ],
+    "services": [
+      "Casa de té",
+      "Meriendas"
+    ],
+    "subCategory": "Casa de té",
+    "localityId": "la-carrera",
+    "instagram": "cbsabores",
+    "priceLevel": "$$",
+    "featured": true,
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Guía de Verano 2025-2026 (pág. 5). La guía recomienda reservar. Horarios estacionales a verificar.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/BHGvZTziByeREeQ47"
+  },
+  {
+    "id": "pan-y-cafe-la-callecita",
+    "name": "Pan y Café",
+    "category": "merendar",
+    "shortDescription": "Cafetería y restaurante sobre Av. La Callecita con desayuno, almuerzo, merienda y cena.",
+    "description": "Cafetería y restaurante ubicado sobre Av. La Callecita, a metros del Club Defensores de Esquiú en Piedra Blanca.",
+    "address": "Av. La Callecita, a metros del Club Defensores de Esquiú",
+    "locality": "Piedra Blanca",
+    "lat": -28.3825,
+    "lng": -65.732,
+    "image": "/uploads/fray_1795662889550_pan_y_cafe_1795662907328.webp",
+    "gallery": [
+      "/uploads/fray_1795662889550_pan_y_cafe_1795662907328.webp"
+    ],
+    "openingHours": "Todos los días de 07:00 a 15:00 y de 18:00 a 02:00",
+    "phone": "3834322392 / 3934044785",
+    "whatsapp": "5493834322392",
+    "tags": [
+      "Con niños",
+      "Acepta Mercado Pago",
+      "Accesible",
+      "Wi-Fi"
+    ],
+    "services": [
+      "Desayuno",
+      "Almuerzo",
+      "Merienda",
+      "Cena"
+    ],
+    "subCategory": "Cafetería y restaurante",
+    "localityId": "san-jose",
+    "priceLevel": "$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Guía de Verano 2025-2026 (pág. 7). Confirmar horarios específicos de merienda si son diferentes.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/dux21njMdchepWFa7"
+  },
+  {
+    "id": "las-lilas-resto-merienda",
+    "name": "Las Lilas",
+    "category": "merendar",
+    "shortDescription": "Gastronomía y meriendas sobre Ruta Provincial 41 en San Antonio.",
+    "description": "Gastronomía y meriendas sobre Ruta Provincial 41, frente a la rotonda de entrada a El Hueco en San Antonio. Se recomienda reservar.",
+    "address": "Ruta Provincial 41, frente a la rotonda de entrada a El Hueco",
+    "locality": "San Antonio",
+    "lat": -28.403,
+    "lng": -65.735,
+    "image": "/uploads/fray_1795662908455_las_lilas_1795662926167.jpg",
+    "gallery": [
+      "/uploads/fray_1795662908455_las_lilas_1795662926167.jpg"
+    ],
+    "openingHours": "Abierto viernes a domingo y feriados; meriendas sábados, domingos y feriados desde las 18:00",
+    "phone": "3834559563 / 3512031171",
+    "whatsapp": "5493834559563",
+    "tags": [
+      "Al aire libre",
+      "Acepta Mercado Pago",
+      "Con niños",
+      "Accesible"
+    ],
+    "services": [
+      "Meriendas"
+    ],
+    "subCategory": "Gastronomía y meriendas",
+    "localityId": "san-antonio",
+    "priceLevel": "$$",
+    "validationStatus": "verificado",
+    "validationNote": "Guía de Verano 2025-2026 (pág. 7). La guía recomienda reservar. No indica hora de cierre para meriendas.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/a9dxeThwZKqfC5KA7"
+  },
+  {
+    "id": "hosteria-las-pirquitas-merienda",
+    "name": "Hostería Las Pirquitas",
+    "category": "merendar",
+    "shortDescription": "Hostería y meriendas en Villa Las Pirquitas.",
+    "description": "Hostería, restaurante y servicio de meriendas ubicado en Villa Las Pirquitas.",
+    "address": "Villa Las Pirquitas",
+    "locality": "Las Pirquitas",
+    "lat": -28.276,
+    "lng": -65.729,
+    "image": "/uploads/fray_1795662935259_hosteria_las_pirquitas_1795662952917.webp",
+    "gallery": [
+      "/uploads/fray_1795662935259_hosteria_las_pirquitas_1795662952917.webp"
+    ],
+    "openingHours": "Todos los días de 09:00 a 20 hs (sección meriendas)",
+    "phone": "3834414903",
+    "whatsapp": "5493834414903",
+    "tags": [
+      "Vista a las sierras",
+      "Con niños",
+      "Acepta Mercado Pago",
+      "Piscina",
+      "Accesible",
+      "Wi-Fi"
+    ],
+    "services": [
+      "Meriendas",
+      "Hostería",
+      "Restaurante"
+    ],
+    "subCategory": "Hostería y meriendas",
+    "localityId": "las-pirquitas",
+    "instagram": "hosterialaspirquitas",
+    "priceLevel": "$$",
+    "validationStatus": "verificado",
+    "validationNote": "Guía de Verano 2025-2026 (pág. 5). La sección gastronómica indica martes a domingo de 09:00 a 21:00 para el restaurante; confirmar los horarios diferenciados antes de publicar.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/pLDnBaMwDkZd5crz9"
+  },
+  {
+    "id": "paluma-cerveceria",
+    "name": "Paluma Cervecería",
+    "category": "comer",
+    "shortDescription": "Cervecería artesanal y bar en Piedra Blanca.",
+    "description": "Bares y cervecerías en Piedra Blanca. Estacionamiento por ingreso Campanas del Rosario.",
+    "address": "Av. La Callecita; estacionamiento por ingreso Campanas del Rosario",
+    "locality": "Piedra Blanca",
+    "lat": -28.3955991,
+    "lng": -65.7039236,
+    "image": "/uploads/fray_1796223903463_paluma_cerveceria_1796223921376.webp",
+    "gallery": [
+      "/uploads/fray_1796223903463_paluma_cerveceria_1796223921376.webp"
+    ],
+    "openingHours": "Jueves, viernes, sábado y domingo desde las 21:00",
+    "phone": "3834683333 / 3834329062 / 3834343454",
+    "whatsapp": "5493834683333",
+    "tags": [
+      "Al aire libre",
+      "Estacionamiento",
+      "Con niños",
+      "Accesible",
+      "Acepta Mercado Pago"
+    ],
+    "services": [],
+    "subCategory": "Bares y cervecerías",
+    "localityId": "san-jose",
+    "priceLevel": "$$",
+    "featured": true,
+    "validationStatus": "verificado",
+    "validationNote": "Datos de Guía de Verano 2025-2026 (págs. 6-8). Horarios sujetos a reconfirmación.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/Ua6s9jgnMowxLQ886"
+  },
+  {
+    "id": "amadeus-bar",
+    "name": "Amadeus Bar",
+    "category": "comer",
+    "shortDescription": "Bar y restó sobre Camino Real en Piedra Blanca.",
+    "description": "Miércoles y jueves: de 20:30 a 01:00 hs (cocina hasta las 00:30 hs).\nViernes y sábados: de 20:30 a 02:30 hs (cocina hasta la 01:30 hs).\nDomingos: de 20:30 a 01:00 hs (cocina hasta las 00:30 hs).\nFeriados: abierto.",
+    "address": "Camino Real",
+    "locality": "Piedra Blanca",
+    "lat": -28.3929648,
+    "lng": -65.7003958,
+    "image": "/uploads/fray_1795662175321_amadeus_bar_1795662192923.jpg",
+    "gallery": [
+      "/uploads/fray_1795662175321_amadeus_bar_1795662192923.jpg"
+    ],
+    "openingHours": "Miércoles a domingo desde las 20:30. Domingo: almuerzo de 13:00 a 15:30",
+    "phone": "3834254343",
+    "whatsapp": "+5493834254343",
+    "tags": [
+      "Al aire libre",
+      "Estacionamiento",
+      "Vista a las sierras",
+      "Acepta Mercado Pago",
+      "Con niños",
+      "Accesible"
+    ],
+    "services": [],
+    "subCategory": "Bares y cervecerías",
+    "localityId": "san-jose",
+    "instagram": "@quinta.amadeus",
+    "priceLevel": "$$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Datos de Guía de Verano 2025-2026 (págs. 6-8). Horarios sujetos a reconfirmación.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/qpwsFgGEgLCqsgvN9"
+  },
+  {
+    "id": "el-chaperio-de-mamerto",
+    "name": "El Chaperío de Mamerto",
+    "category": "comer",
+    "shortDescription": "Bar y cervecería sobre Av. Campanas del Rosario en Piedra Blanca.",
+    "description": "Bares y cervecerías ubicado sobre Av. Campanas del Rosario, Piedra Blanca.",
+    "address": "Av. Campanas del Rosario",
+    "locality": "Piedra Blanca",
+    "lat": -28.3941799,
+    "lng": -65.7138119,
+    "image": "/uploads/fray_1795662203775_el_chaperio_de_mamerto_1795662221463.jpg",
+    "gallery": [
+      "/uploads/fray_1795662203775_el_chaperio_de_mamerto_1795662221463.jpg"
+    ],
+    "openingHours": "",
+    "phone": "3573411077",
+    "whatsapp": "5493573411077",
+    "tags": [
+      "Al aire libre",
+      "Estacionamiento",
+      "Con niños",
+      "Accesible"
+    ],
+    "services": [],
+    "subCategory": "Bares y cervecerías",
+    "localityId": "san-jose",
+    "priceLevel": "$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Datos de Guía de Verano 2025-2026 (págs. 6-8). Horarios no informados en la guía.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/RLqDk8Q5Lko7hQpe7"
+  },
+  {
+    "id": "pan-y-cafe-comer",
+    "name": "Pan y Café",
+    "category": "comer",
+    "shortDescription": "Restaurante y cafetería sobre Av. La Callecita con desayuno, almuerzo, merienda y cena.",
+    "description": "Restaurantes y cafeterías en Piedra Blanca, a metros del Club Defensores de Esquiú. Ofrece desayuno, almuerzo, merienda y cena.",
+    "address": "Av. La Callecita, a metros del Club Defensores de Esquiú",
+    "locality": "Piedra Blanca",
+    "lat": -28.3825,
+    "lng": -65.732,
+    "image": "/uploads/fray_1795662534923_pan_y_cafe_1795662552706.webp",
+    "gallery": [
+      "/uploads/fray_1795662534923_pan_y_cafe_1795662552706.webp"
+    ],
+    "openingHours": "Todos los días de 07:00 a 15:00 y de 18:00 a 02:00",
+    "phone": "3834322392 / 3934044785",
+    "whatsapp": "5493834322392",
+    "tags": [
+      "Con niños"
+    ],
+    "services": [
+      "Desayuno",
+      "Almuerzo",
+      "Merienda",
+      "Cena"
+    ],
+    "subCategory": "Restaurantes y cafeterías",
+    "localityId": "san-jose",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Horarios de la Guía de Verano 2025-2026 (a reconfirmar). Revisar segundo teléfono y enlace Maps antes de validar.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/ARJpUK8yk5muy5v7A"
+  },
+  {
+    "id": "restaurante-hosteria-las-pirquitas",
+    "name": "Restaurante Hostería Las Pirquitas",
+    "category": "comer",
+    "shortDescription": "Restaurante de la Hostería sobre Av. San Martín en Villa Las Pirquitas.",
+    "description": "Restaurante y resto bar ubicado sobre Av. San Martín en Villa Las Pirquitas.",
+    "address": "Av. San Martín",
+    "locality": "Villa Las Pirquitas",
+    "lat": -28.276,
+    "lng": -65.729,
+    "image": "/uploads/fray_1795662664964_restaurante_hosteria_las_pirquit_1795662682758.webp",
+    "gallery": [
+      "/uploads/fray_1795662664964_restaurante_hosteria_las_pirquit_1795662682758.webp"
+    ],
+    "openingHours": "Martes a domingo de 09:00 a 21:00",
+    "phone": "3834414903",
+    "whatsapp": "5493834414903",
+    "tags": [
+      "Con niños",
+      "Vista a las sierras",
+      "Acepta Mercado Pago"
+    ],
+    "services": [],
+    "subCategory": "Restaurantes y resto bares",
+    "localityId": "las-pirquitas",
+    "validationStatus": "verificado",
+    "validationNote": "Corresponde al servicio de restaurante (Guía de Verano 2025-2026, pág. 7). Horarios y enlace Maps a reconfirmar.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/pLDnBaMwDkZd5crz9"
+  },
+  {
+    "id": "las-lilas-comer",
+    "name": "Las Lilas",
+    "category": "comer",
+    "shortDescription": "Restaurante y resto bar sobre Ruta Provincial 41, frente a la rotonda de El Hueco.",
+    "description": "Restaurantes y resto bares sobre Ruta Provincial 41, frente a rotonda de entrada a El Hueco en San Antonio.",
+    "address": "Ruta Provincial 41, frente a rotonda de entrada a El Hueco",
+    "locality": "San Antonio",
+    "lat": -28.403,
+    "lng": -65.735,
+    "image": "/uploads/fray_1795662637515_las_lilas_1795662655234.jpg",
+    "gallery": [
+      "/uploads/fray_1795662637515_las_lilas_1795662655234.jpg"
+    ],
+    "openingHours": "Viernes a domingo y feriados. Meriendas sábados, domingos y feriados desde las 18:00",
+    "phone": "3834559563 / 3512031171",
+    "whatsapp": "5493834559563",
+    "tags": [
+      "Al aire libre"
+    ],
+    "services": [
+      "Meriendas"
+    ],
+    "subCategory": "Restaurantes y resto bares",
+    "localityId": "san-antonio",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Guía de Verano 2025-2026 (pág. 7). Confirmar horario de otras comidas y enlace Maps.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/c3M42JCSR4SFHqBS6"
+  },
+  {
+    "id": "resto-bar-los-abus",
+    "name": "Resto Bar Los Abus",
+    "category": "comer",
+    "shortDescription": "Almuerzo de campo y merienda buffet libre sobre Av. San Martín en Villa Las Pirquitas.",
+    "description": "Restaurantes y resto bares en Villa Las Pirquitas. Ofrece almuerzo de campo y merienda buffet libre los fines de semana y feriados.",
+    "address": "Av. San Martín",
+    "locality": "Villa Las Pirquitas",
+    "lat": -28.277,
+    "lng": -65.7295,
+    "image": "/uploads/fray_1795662683974_resto_bar_los_abus_1795662701770.jpg",
+    "gallery": [
+      "/uploads/fray_1795662683974_resto_bar_los_abus_1795662701770.jpg"
+    ],
+    "openingHours": "Sábados, domingos y feriados: almuerzo de campo de 12:00 a 16:00; merienda buffet libre de 17:00 a 22:00",
+    "phone": "3834294467",
+    "whatsapp": "5493834294467",
+    "tags": [
+      "Con niños",
+      "Vista a las sierras",
+      "Acepta Mercado Pago",
+      "Estacionamiento",
+      "Accesible"
+    ],
+    "services": [
+      "Almuerzo de campo",
+      "Merienda buffet libre"
+    ],
+    "secondaryCategories": [
+      "merendar"
+    ],
+    "subCategory": "Restaurantes y resto bares",
+    "localityId": "las-pirquitas",
+    "priceLevel": "$$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Datos de Guía de Verano 2025-2026 (pág. 7). Horarios y enlace Maps sujetos a validación.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/qG6EFLgMo3qP8ZcW9"
+  },
+  {
+    "id": "don-paulino-resto-bar",
+    "name": "Don Paulino Resto Bar",
+    "category": "comer",
+    "shortDescription": "Resto bar frente al Parque Chacarero en San Antonio.",
+    "description": "Restaurantes y resto bares ubicado frente al Parque Chacarero en San Antonio.",
+    "address": "Frente al Parque Chacarero",
+    "locality": "San Antonio",
+    "lat": -28.4068,
+    "lng": -65.738,
+    "image": "/uploads/fray_1795662741380_don_paulino_resto_bar_1795662758758.jpg",
+    "gallery": [
+      "/uploads/fray_1795662741380_don_paulino_resto_bar_1795662758758.jpg"
+    ],
+    "openingHours": "Abierto desde las 20:30",
+    "phone": "3834655985 / 3834196379",
+    "whatsapp": "5493834655985",
+    "tags": [
+      "Con niños",
+      "Acepta Mercado Pago"
+    ],
+    "services": [],
+    "subCategory": "Restaurantes y resto bares",
+    "localityId": "san-antonio",
+    "priceLevel": "$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Datos de Guía de Verano 2025-2026 (pág. 7). Horarios y enlace Maps sujetos a validación.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/eVx52GS1NDUiP2Mv6"
+  },
+  {
+    "id": "urbana-resto-pub",
+    "name": "Urbana Resto Pub",
+    "category": "comer",
+    "shortDescription": "Resto pub sobre Ruta Provincial 41 en San Antonio.",
+    "description": "Restaurantes y resto bares ubicado sobre Ruta Provincial 41 en San Antonio.",
+    "address": "Ruta Provincial 41",
+    "locality": "San Antonio",
+    "lat": -28.405,
+    "lng": -65.736,
+    "image": "/uploads/fray_1795662764399_urbana_resto_pub_1795662782173.jpg",
+    "gallery": [
+      "/uploads/fray_1795662764399_urbana_resto_pub_1795662782173.jpg"
+    ],
+    "openingHours": "Sábados de 21:00 a 05:00; domingos de 12:00 a 16:00",
+    "phone": "3834619923",
+    "whatsapp": "5493834619923",
+    "tags": [
+      "Al aire libre",
+      "Estacionamiento",
+      "Acepta Mercado Pago",
+      "Con niños"
+    ],
+    "services": [],
+    "subCategory": "Restaurantes y resto bares",
+    "localityId": "san-antonio",
+    "priceLevel": "$$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Datos de Guía de Verano 2025-2026 (pág. 8). Horarios y enlace Maps sujetos a validación.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/d8wbuBbSCt4VsBrv7"
+  },
+  {
+    "id": "caligula-salon-eventos",
+    "name": "Calígula Salón de Eventos",
+    "category": "comer",
+    "shortDescription": "Salón de eventos sobre Ruta Provincial 1 en La Carrera.",
+    "description": "Salón de eventos sobre Ruta Provincial 1 en La Carrera para celebraciones familiares, eventos empresariales e institucionales.",
+    "address": "Ruta Provincial 1",
+    "locality": "La Carrera",
+    "lat": -28.349,
+    "lng": -65.7235,
+    "image": "/uploads/fray_1795662784097_caligula_salon_de_eventos_1795662801897.jpg",
+    "gallery": [
+      "/uploads/fray_1795662784097_caligula_salon_de_eventos_1795662801897.jpg"
+    ],
+    "openingHours": "Eventos privados; no informa horarios de atención",
+    "phone": "3834041980 / 3834478681",
+    "whatsapp": "5493834041980",
+    "tags": [
+      "Al aire libre",
+      "Estacionamiento",
+      "Piscina",
+      "Con niños",
+      "Accesible",
+      "Vista a las sierras"
+    ],
+    "services": [
+      "Celebraciones familiares",
+      "Eventos empresariales",
+      "Eventos institucionales"
+    ],
+    "subCategory": "Salones de eventos",
+    "localityId": "la-carrera",
+    "priceLevel": "$$$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Guía de Verano 2025-2026 (pág. 8). Requiere revisión editorial por no ser un restaurante de atención habitual.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/uK94VxUNgP2zciwcA"
+  },
+  {
+    "id": "alvin-resto-bar",
+    "name": "Alvin Resto Bar",
+    "category": "comer",
+    "shortDescription": "Resto bar en Ex Graciana, Av. La Callecita, Piedra Blanca.",
+    "description": "Restaurantes y resto bares ubicado en Ex Graciana, Av. La Callecita, Piedra Blanca.",
+    "address": "Ex Graciana, Av. La Callecita",
+    "locality": "Piedra Blanca",
+    "lat": -28.3838,
+    "lng": -65.7332,
+    "image": "/uploads/fray_1795662810718_alvin_resto_bar_1795662828154.jpg",
+    "gallery": [
+      "/uploads/fray_1795662810718_alvin_resto_bar_1795662828154.jpg"
+    ],
+    "openingHours": "Domingo a jueves de 08:00 a 15:00 y de 19:30 a 00:30; viernes y sábados de 08:00 a 15:00 y de 19:30 a 02:30",
+    "phone": "3834814020",
+    "whatsapp": "5493834814020",
+    "tags": [
+      "Con niños",
+      "Estacionamiento",
+      "Al aire libre",
+      "Acepta Mercado Pago",
+      "Accesible"
+    ],
+    "services": [],
+    "subCategory": "Restaurantes y resto bares",
+    "localityId": "san-jose",
+    "priceLevel": "$$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Datos de Guía de Verano 2025-2026 (pág. 8). Horarios y enlace Maps sujetos a validación.",
+    "sourceGuide": "Guía de Verano 2025-2026 · Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/5wxzkysKT5AyjySt8"
+  },
+  {
+    "id": "hotel-don-oresttes",
+    "name": "Hotel Don Oresttes",
+    "category": "dormir",
+    "shortDescription": "Hospedaje confortable sobre Ruta Provincial 1 en La Tercena.",
+    "description": "Hotel familiar sobre la Ruta Provincial 1 en La Tercena. Habitaciones equipadas, cochera y atención personalizada para una estadía tranquila en el valle.",
+    "address": "Ruta Provincial Nº 1, La Tercena",
+    "locality": "La Tercena",
+    "lat": -28.366,
+    "lng": -65.73,
+    "image": "/uploads/fray_1795695291957_hotel_don_oresttes_1795695308571.webp",
+    "gallery": [
+      "/uploads/fray_1795695291957_hotel_don_oresttes_1795695308571.webp"
+    ],
+    "openingHours": "Recepción permanente con reserva previa.",
+    "phone": "3834-303250",
+    "whatsapp": "5493834303250",
+    "tags": [
+      "Estacionamiento",
+      "Wi-Fi",
+      "Con niños",
+      "Accesible",
+      "Vista a las sierras"
+    ],
+    "services": [
+      "Habitaciones climatizadas",
+      "Cocheras cubiertas",
+      "Wi-Fi gratuito",
+      "Atención personalizada"
+    ],
+    "priceLevel": "$$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Información de la Guía Oficial. Pendiente de validación 2026/2027.",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/3QyboTNbVVW6qPAA7"
+  },
+  {
+    "id": "cabanas-las-lomitas",
+    "name": "Cabañas Las Lomitas",
+    "category": "dormir",
+    "shortDescription": "Cabañas equipadas con piscina y asador en La Tercena.",
+    "description": "Complejo de cabañas al pie de las lomas en La Tercena. Cuentan con pileta, parrilla individual, parque y equipamiento para cocinar.",
+    "address": "Ruta Provincial Nº 1, La Tercena",
+    "locality": "La Tercena",
+    "lat": -28.367,
+    "lng": -65.729,
+    "image": "/uploads/fray_1795695453157_cabanas_las_lomitas_1795695466422.webp",
+    "gallery": [
+      "/uploads/fray_1795695453157_cabanas_las_lomitas_1795695466422.webp"
+    ],
+    "openingHours": "Recepción permanente. Reserva previa.",
+    "phone": "3834-326167",
+    "whatsapp": "5493834326167",
+    "tags": [
+      "Piscina",
+      "Vista a las sierras",
+      "Pet friendly",
+      "Estacionamiento",
+      "Con niños",
+      "Accesible"
+    ],
+    "services": [
+      "Cabañas totalmente equipadas",
+      "Piscina",
+      "Parrillas individuales",
+      "Parque verde"
+    ],
+    "priceLevel": "$$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Información de la Guía Oficial. Pendiente de validación 2026/2027.",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/Q9mcuWTjYwt7Uced6"
+  },
+  {
+    "id": "cabanas-don-demetrio",
+    "name": "Cabañas Don Demetrio",
+    "category": "dormir",
+    "shortDescription": "Cabañas familiares con pileta y quincho en San Antonio.",
+    "description": "Cabañas totalmente amobladas en San Antonio con piscina, quincho con asador y ambiente seguro para disfrutar en familia o en pareja.",
+    "address": "San Antonio",
+    "locality": "San Antonio",
+    "lat": -28.407,
+    "lng": -65.7355,
+    "image": "/uploads/fray_1795695396944_cabanas_don_demetrio_1795695414344.webp",
+    "gallery": [
+      "/uploads/fray_1795695396944_cabanas_don_demetrio_1795695414344.webp"
+    ],
+    "openingHours": "Atención y reservas por WhatsApp.",
+    "phone": "3834-257325",
+    "whatsapp": "5493834257325",
+    "tags": [
+      "Piscina",
+      "Con niños",
+      "Estacionamiento",
+      "Wi-Fi"
+    ],
+    "services": [
+      "Cocina equipada",
+      "Asadores",
+      "Piscina",
+      "Ropa blanca"
+    ],
+    "priceLevel": "$$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Información de la Guía Oficial. Pendiente de validación 2026/2027.",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/XCDpG19aZDdQbjnKA"
+  },
+  {
+    "id": "departamentos-san-antonio",
+    "name": "Departamentos San Antonio",
+    "category": "dormir",
+    "shortDescription": "Departamentos amoblados para alquiler turístico en San Antonio.",
+    "description": "Departamentos independientes equipados con cocina, vajilla, aire acondicionado y Wi-Fi en el centro de San Antonio.",
+    "address": "San Antonio",
+    "locality": "San Antonio",
+    "lat": -28.408,
+    "lng": -65.737,
+    "image": "/uploads/fray_1795695625934_departamentos_san_antonio_1795695643647.webp",
+    "gallery": [
+      "/uploads/fray_1795695625934_departamentos_san_antonio_1795695643647.webp"
+    ],
+    "openingHours": "Check-in y reservas por teléfono.",
+    "phone": "3834-641001",
+    "whatsapp": "5493834641001",
+    "tags": [
+      "Con niños",
+      "Wi-Fi",
+      "Estacionamiento",
+      "Acepta Mercado Pago"
+    ],
+    "services": [
+      "Departamentos amoblados",
+      "Wi-Fi de alta velocidad",
+      "Aire acondicionado",
+      "Cocina equipada"
+    ],
+    "priceLevel": "$$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Información de la Guía Oficial. Pendiente de validación 2026/2027.",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/Uyiw1tdg6bckgVFz5"
+  },
+  {
+    "id": "complejo-ruta-1-la-carrera",
+    "name": "Complejo Ruta 1 (Anexo Granja)",
+    "category": "dormir",
+    "shortDescription": "Cabañas y agroturismo con granja en La Carrera.",
+    "description": "Complejo turístico y recreativo con cabañas de campo y anexo de granja educativa con animales, huerta y actividades al aire libre.",
+    "address": "Ruta 1 KM 14, La Carrera",
+    "locality": "La Carrera",
+    "lat": -28.342,
+    "lng": -65.7215,
+    "image": "/uploads/fray_1796212627027_complejo_ruta_1_anexo_granja_1796212644833.webp",
+    "gallery": [
+      "/uploads/fray_1796212627027_complejo_ruta_1_anexo_granja_1796212644833.webp"
+    ],
+    "openingHours": "Reservas y visitas coordinadas por WhatsApp.",
+    "phone": "3834-265088",
+    "whatsapp": "5493834265088",
+    "tags": [
+      "Piscina",
+      "Con niños",
+      "Pet friendly",
+      "Al aire libre",
+      "Vista a las sierras",
+      "Estacionamiento",
+      "Accesible"
+    ],
+    "services": [
+      "Cabañas de campo",
+      "Visita a la granja y animales",
+      "Piscina y asadores",
+      "Senderos rurales"
+    ],
+    "priceLevel": "$$",
+    "featured": true,
+    "validationStatus": "verificado",
+    "validationNote": "Información de la Guía Oficial. Pendiente de validación 2026/2027.",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/mEw7hGt6gHw1eqrm6"
+  },
+  {
+    "id": "paraiso-colla-collagasta",
+    "name": "Paraíso Colla",
+    "category": "dormir",
+    "shortDescription": "Descanso rural y cabañas serranas en Collagasta.",
+    "description": "Hospedaje y casas de campo en Collagasta. Entorno sereno con vista a los cerros, sombra y naturaleza para desconectar de la rutina.",
+    "address": "Ruta Nº 22, Collagasta",
+    "locality": "Collagasta",
+    "lat": -28.372,
+    "lng": -65.741,
+    "image": "/uploads/fray_1795695595206_paraiso_colla_1795695612212.webp",
+    "gallery": [
+      "/uploads/fray_1795695595206_paraiso_colla_1795695612212.webp"
+    ],
+    "openingHours": "Consultas y reservas por WhatsApp.",
+    "phone": "3834-403667",
+    "whatsapp": "5493834403667",
+    "tags": [
+      "Vista a las sierras",
+      "Pet friendly",
+      "Estacionamiento",
+      "Al aire libre"
+    ],
+    "services": [
+      "Casas y cabañas de campo",
+      "Parque arbolado",
+      "Asadores",
+      "Paz serrana"
+    ],
+    "priceLevel": "$$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Información de la Guía Oficial. Pendiente de validación 2026/2027.",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/AGQ5x6mApApEZZZb9"
+  },
+  {
+    "id": "terrazas-del-huayra",
+    "name": "Terrazas del Huayra",
+    "category": "dormir",
+    "shortDescription": "Cabañas con terrazas panorámicas a las sierras en La Carrera.",
+    "description": "Complejo de cabañas en altura sobre RP 41 en La Carrera. Vistas panorámicas privilegiadas del valle, piscina y asadores individuales.",
+    "address": "Ruta Nº 41, La Carrera",
+    "locality": "La Carrera",
+    "lat": -28.344,
+    "lng": -65.7225,
+    "image": "/uploads/fray_1795694456721_terrazas_del_huayra_1795694473379.webp",
+    "gallery": [
+      "/uploads/fray_1795694456721_terrazas_del_huayra_1795694473379.webp"
+    ],
+    "openingHours": "Recepción y reservas por teléfono.",
+    "phone": "3834-238505",
+    "whatsapp": "5493834238505",
+    "tags": [
+      "Vista a las sierras",
+      "Piscina",
+      "Estacionamiento",
+      "Wi-Fi"
+    ],
+    "services": [
+      "Terrazas con vista panorámica",
+      "Piscina",
+      "Asadores individuales",
+      "Equipamiento completo"
+    ],
+    "priceLevel": "$$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Información de la Guía Oficial. Pendiente de validación 2026/2027.",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/b4fA3BHPJGKWjQQH9"
+  },
+  {
+    "id": "hospedaje-las-pirquitas",
+    "name": "Hospedaje Las Pirquitas",
+    "category": "dormir",
+    "shortDescription": "Hospedaje cálido a metros del dique y el río.",
+    "description": "Hospedaje familiar en Villa Las Pirquitas. Excelente ubicación para quienes practican pesca o kayak, y familias que buscan tranquilidad.",
+    "address": "Villa Las Pirquitas",
+    "locality": "Villa Las Pirquitas",
+    "lat": -28.28,
+    "lng": -65.7305,
+    "image": "/uploads/fray_1795695947132_hospedaje_las_pirquitas_1795695964808.webp",
+    "gallery": [
+      "/uploads/fray_1795695947132_hospedaje_las_pirquitas_1795695964808.webp"
+    ],
+    "openingHours": "Atención y reservas por WhatsApp.",
+    "phone": "3834-367835",
+    "whatsapp": "5493834367835",
+    "tags": [
+      "Con niños",
+      "Estacionamiento",
+      "Vista a las sierras",
+      "Económico"
+    ],
+    "services": [
+      "Habitaciones y departamentos",
+      "Cochera",
+      "Patio con asador",
+      "Asesoramiento turístico"
+    ],
+    "priceLevel": "$",
+    "validationStatus": "verificado",
+    "validationNote": "Información de la Guía Oficial. Pendiente de validación 2026/2027.",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/GfBp7NASanTyQC9T9"
+  },
+  {
+    "id": "finca-pacara-hostel",
+    "name": "Finca Pacará Hostel de Campo",
+    "category": "dormir",
+    "shortDescription": "Hostel de campo y retiro en una finca arbolada en La Falda.",
+    "description": "Hostel campestre en La Falda de San Antonio. Ofrece habitaciones compartidas y privadas en una casona histórica rodeada de pacarás y frutales.",
+    "address": "Falda de San Antonio",
+    "locality": "La Falda de San Antonio",
+    "lat": -28.417,
+    "lng": -65.728,
+    "image": "/uploads/fray_1795694195035_finca_pacara_hostel_de_campo_1795694212529.webp",
+    "gallery": [
+      "/uploads/fray_1795694195035_finca_pacara_hostel_de_campo_1795694212529.webp"
+    ],
+    "openingHours": "Recepción y reservas por teléfono.",
+    "phone": "3834-519232",
+    "whatsapp": "5493834519232",
+    "tags": [
+      "Al aire libre",
+      "Pet friendly",
+      "Económico",
+      "Estacionamiento",
+      "Wi-Fi"
+    ],
+    "services": [
+      "Habitaciones privadas y compartidas",
+      "Cocina equipada",
+      "Fogón nocturno",
+      "Parque de frutales"
+    ],
+    "priceLevel": "$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Información de la Guía Oficial. Pendiente de validación 2026/2027.",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/MjGiwTTPMsnqkmLu6"
+  },
+  {
+    "id": "nina-juana-alojamiento",
+    "name": "Niña Juana",
+    "category": "dormir",
+    "shortDescription": "Hospedaje con encanto tradicional en San Antonio.",
+    "description": "Alojamiento boutique con calidez de hogar y detalles de diseño tradicional en San Antonio. Jardines interiores y descanso asegurado.",
+    "address": "Calle Juan Lavalle S/N, San Antonio",
+    "locality": "San Antonio",
+    "lat": -28.406,
+    "lng": -65.736,
+    "image": "/uploads/fray_1795694170114_nina_juana_1795694187726.webp",
+    "gallery": [
+      "/uploads/fray_1795694170114_nina_juana_1795694187726.webp"
+    ],
+    "openingHours": "Atención y reservas por WhatsApp.",
+    "phone": "3834-676767",
+    "whatsapp": "5493834676767",
+    "tags": [
+      "Wi-Fi",
+      "Estacionamiento",
+      "Con niños"
+    ],
+    "services": [
+      "Suites confortables",
+      "Desayuno casero",
+      "Jardín privado",
+      "Atención personalizada"
+    ],
+    "priceLevel": "$$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Información de la Guía Oficial. Pendiente de validación 2026/2027.",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/H7urk2WLxvbH5JDy9"
+  },
+  {
+    "id": "posada-pomancillo",
+    "name": "Posada Pomancillo",
+    "category": "dormir",
+    "shortDescription": "Posada serrana y relax absoluto en Pomancillo.",
+    "description": "Hospedaje serrano en Pomancillo sobre la Ruta 22. Privacidad, vista abierta a las cumbres y silencio reparador. Desayuno incluido.",
+    "address": "Pomancillo",
+    "locality": "Pomancillo",
+    "lat": -28.32,
+    "lng": -65.72,
+    "image": "/uploads/fray_1795693210766_posada_pomancillo_1795693228522.webp",
+    "gallery": [
+      "/uploads/fray_1795693210766_posada_pomancillo_1795693228522.webp"
+    ],
+    "openingHours": "Consultas y reservas por WhatsApp.",
+    "phone": "3834-572860",
+    "whatsapp": "5493834572860",
+    "tags": [
+      "Estacionamiento",
+      "Con niños",
+      "Accesible",
+      "Vista a las sierras",
+      "Wi-Fi"
+    ],
+    "services": [
+      "Habitaciones con vista",
+      "Piscina de verano",
+      "Asadores",
+      "Paseos serranos"
+    ],
+    "priceLevel": "$$",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Información de la Guía Oficial. Pendiente de validación 2026/2027.",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/EQnN5cUNaqvd3dyE9"
+  },
+  {
+    "id": "guillermina-zarate-textil",
+    "name": "Guillermina Zárate e Hijas (Artesanías Textiles)",
+    "category": "historia",
+    "shortDescription": "Maestra artesana nacional: ponchos de vicuña hilados en telar criollo.",
+    "description": "Taller de la distinguida maestra artesana Guillermina Zárate e Hijas, orgullo cultural de Fray Mamerto Esquiú. Confeccionan piezas únicas en telar criollo, hiladas a mano con fibra de vicuña y lana de oveja.",
+    "address": "Ruta Provincial Nº 41, La Tercena",
+    "locality": "La Tercena",
+    "lat": -28.3685,
+    "lng": -65.731,
+    "image": "",
+    "gallery": [],
+    "openingHours": "Atención y visitas coordinadas por WhatsApp.",
+    "phone": "3834-670761",
+    "whatsapp": "5493834670761",
+    "tags": [
+      "Accesible",
+      "Con niños",
+      "Estacionamiento"
+    ],
+    "services": [
+      "Demostración de telar criollo",
+      "Venta de ponchos y prendas de vicuña",
+      "Artesanías textiles tradicionales"
+    ],
+    "priceLevel": "$$$",
+    "featured": true,
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "Información de la Guía Oficial. Pendiente de validación 2026/2027.",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú"
+  },
+  {
+    "id": "tienda-artesanias-trapiche",
+    "name": "Tienda de Artesanías (Trapiche Azucarero)",
+    "category": "historia",
+    "shortDescription": "Tienda de regalos, artesanías y productos regionales en el Trapiche.",
+    "description": "Punto de venta oficial de artesanías de Fray Mamerto Esquiú ubicado en el Complejo del Trapiche Azucarero. Cerámica, tejidos, dulces caseros y souvenirs.",
+    "address": "Complejo Trapiche Azucarero, La Falda de San Antonio",
+    "locality": "La Falda de San Antonio",
+    "lat": -28.3782,
+    "lng": -65.7282,
+    "image": "",
+    "gallery": [],
+    "openingHours": "Todos los días de 09:00 a 13:00 y de 17:00 a 21:00 hs.",
+    "phone": "383-4491020",
+    "whatsapp": "5493834491020",
+    "tags": [
+      "Accesible",
+      "Con niños",
+      "Económico",
+      "Estacionamiento"
+    ],
+    "services": [
+      "Venta de artesanías locales",
+      "Productos regionales certificados",
+      "Atención e informes turísticos"
+    ],
+    "priceLevel": "$",
+    "validationStatus": "verificado",
+    "validationNote": "Punto de información y venta municipal permanente.",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú"
+  },
+  {
+    "id": "plaza-parque-chacarero",
+    "name": "Plaza Parque Chacarero",
+    "category": "historia",
+    "shortDescription": "Espacio público de encuentro y recreación en San Antonio.",
+    "description": "Espacio público de encuentro y recreación en San Antonio, escenario de propuestas culturales, espectáculos, actividades comunitarias y encuentros familiares del departamento.",
+    "address": "San Antonio",
+    "locality": "San Antonio",
+    "lat": -28.4067,
+    "lng": -65.7381,
+    "image": "/uploads/fray_1795662104093_plaza_parque_chacarero_1795662121543.webp",
+    "gallery": [
+      "/uploads/fray_1795662104093_plaza_parque_chacarero_1795662121543.webp"
+    ],
+    "openingHours": "",
+    "phone": "",
+    "whatsapp": "",
+    "tags": [
+      "Al aire libre",
+      "Con niños",
+      "Pet friendly"
+    ],
+    "services": [
+      "Espacio público de encuentro y recreación"
+    ],
+    "secondaryCategories": [
+      "visitar"
+    ],
+    "subCategory": "Plazas y espacios públicos",
+    "localityId": "san-antonio",
+    "validationStatus": "pendiente_validacion",
+    "validationNote": "No se obtuvo un pin de Google Maps verificado; corroborar ubicación exacta y equipamiento actual.",
+    "sourceGuide": "Visita Fray · Catálogo Qué visitar (2026)",
+    "googleMapsUrl": "https://maps.app.goo.gl/maxHzxfvgr4miboi8"
+  },
+  {
+    "id": "vertedero-dique-pirquitas",
+    "name": "Vertedero y Mirador Dique Las Pirquitas",
+    "category": "naturaleza",
+    "shortDescription": "Vista icónica del embalse, vertedero en flor y cascada panorámica.",
+    "description": "Punto de observación imprescindible sobre el vertedero en forma de tulipán del embalse Las Pirquitas. En épocas de cota alta, el agua cae en cascada generando un espectáculo visual y sonoro impactante.",
+    "address": "",
+    "locality": "Las Pirquitas",
+    "lat": -28.279,
+    "lng": -65.73,
+    "image": "/assets/aistudio/vertedero__camara_png_0f9de3fb.webp",
+    "gallery": [
+      "/assets/aistudio/vertedero__camara_png_0f9de3fb.webp"
+    ],
+    "openingHours": "",
+    "phone": "383-4491020",
+    "whatsapp": "5493834491020",
+    "tags": [
+      "Al aire libre",
+      "Vista a las sierras",
+      "Con niños",
+      "Económico",
+      "Estacionamiento"
+    ],
+    "services": [
+      "Mirador fotográfico",
+      "Cartelería explicativa",
+      "Balcones de observación"
+    ],
+    "priceLevel": "$",
+    "featured": true,
+    "validationStatus": "verificado",
+    "validationNote": "Atractivo natural y mirador permanente.",
+    "sourceGuide": "Guía Turística Oficial Fray Mamerto Esquiú",
+    "googleMapsUrl": "https://maps.app.goo.gl/6HMZY2BCMHpr3HpF8",
+    "safetyWarning": "Mantener las medidas preventivas necesarias y de riesgo al recorrer la zona del vertedero y los miradores."
+  },
+  {
+    "id": "place-1796212320767",
+    "name": "Cleta - Café de Especialidad",
+    "category": "merendar",
+    "shortDescription": "Desayunos, meriendas, bebidas, tostones, ensaladas , sándwiches y una variedad de propuestas de pastelería y panaderia, para disfrutar en cualquier momento del día.",
+    "description": "Cleta es una cafeteria de especialidad que combina el buen café, sabores ricos y una propuesta gastronómica moderna, en un espacio pensado para disfrutar, compartir y sentirse cómodo. \nUn lugar ideal para reunirse, compartir algo rico o simplemente disfrutar de un buen café. 🤎☕",
+    "address": "Ruta  provincial 41",
+    "locality": "San Antonio",
+    "lat": -28.3846,
+    "lng": -65.7335,
+    "image": "/uploads/fray_1796212235982_cleta_cafe_de_especialidad_1796212253753.webp",
+    "gallery": [
+      "/uploads/fray_1796212235982_cleta_cafe_de_especialidad_1796212253753.webp"
+    ],
+    "openingHours": "Lunes a viernes: de 7:00 a 22:30 hs.  Sábados y domingos: de 8:00 a 23:30 hs.",
+    "phone": "383 455-3897",
+    "whatsapp": "549383 455-3897",
+    "tags": [
+      "Abierto ahora",
+      "Con niños",
+      "Accesible",
+      "Estacionamiento",
+      "Al aire libre",
+      "Acepta Mercado Pago"
+    ],
+    "services": [
+      "Atención turística"
+    ],
+    "instagram": "@Cletacafe_",
+    "priceLevel": "$",
+    "validationStatus": "verificado",
+    "validationNote": "Verificado por Municipalidad 2026/2027",
+    "sourceGuide": "Guía Turística FME 2026",
+    "googleMapsUrl": "https://maps.app.goo.gl/FTrbZ5oFxMyWFEJ38"
+  }
+]

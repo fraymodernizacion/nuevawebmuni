@@ -145,6 +145,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             $user->can('manage-colonies') => 'admin.colonies.index',
             $user->can('view-colony-roster') && ! $user->hasAnyModulePermission(['colonies_attendance']) => 'admin.colonies.roster',
             $user->can('manage-workshops') => 'admin.workshops.index',
+            $user->can('manage-tourism') => 'tourism.admin',
             $user->can('manage-education') => 'education.secretary.index',
             $user->canUseIntakeManagement() => 'admin.intake.index',
             $user->canUseIntakeDepartmentPanel() => 'intake.department.index',
@@ -252,4 +253,5 @@ Route::prefix('admin/correos/{module}')->name('admin.mail.')->middleware(['auth'
 require __DIR__.'/colonies.php';
 require __DIR__.'/education.php';
 require __DIR__.'/workshops.php';
+require __DIR__.'/tourism.php';
 require __DIR__.'/settings.php';

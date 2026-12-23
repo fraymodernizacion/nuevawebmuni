@@ -1,0 +1,19 @@
+{
+  "name": "Visitá Fray - Guía Oficial de Turismo",
+  "short_name": "Visitá Fray",
+  "description": "Guía Oficial de Turismo 2026-2027 de la Municipalidad de Fray Mamerto Esquiú, Catamarca.",
+  "start_url": "/turismo/",
+  "scope": "/turismo/",
+  "display": "standalone",
+  "background_color": "#0284c7",
+  "theme_color": "#0284c7",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

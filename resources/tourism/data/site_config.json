@@ -1,0 +1,448 @@
+{
+  "hero": {
+    "title": "FRAY TURISMO",
+    "bgImage": "/images/dique-las-pirquitas.webp",
+    "tagline": "Naturaleza · Historia · Paisaje",
+    "subtitle": "Un lugar para descubrir, disfrutar y volver a visitar.",
+    "showSearch": true,
+    "quickBadges": [
+      {
+        "id": "qb-imperdibles",
+        "label": "Imperdibles",
+        "target": "seccion-imperdibles-fray",
+        "colorBg": "bg-emerald-500/80",
+        "iconName": "Landmark",
+        "sublabel": "Sitios ícono",
+        "actionType": "scroll"
+      },
+      {
+        "id": "qb-dique",
+        "label": "Dique & Sierras",
+        "target": "naturaleza",
+        "colorBg": "bg-teal-500/80",
+        "iconName": "Mountain",
+        "sublabel": "Naturaleza",
+        "actionType": "category"
+      },
+      {
+        "id": "qb-mapa",
+        "label": "Mapa & Cerca",
+        "target": "mapa",
+        "colorBg": "bg-sky-500/80",
+        "iconName": "MapPin",
+        "sublabel": "Geolocalización",
+        "actionType": "tab"
+      },
+      {
+        "id": "qb-esquiu",
+        "label": "Huellas del Beato",
+        "target": "seccion-recorrido-esquiu",
+        "colorBg": "bg-amber-500/80",
+        "iconName": "Headphones",
+        "sublabel": "Audioguías",
+        "actionType": "scroll"
+      }
+    ],
+    "seasonBadge": "Guía Oficial de Verano",
+    "locationBadge": "Catamarca · Argentina",
+    "showQuickBadges": true,
+    "searchPlaceholder": "¿Qué querés hacer? (ej. río, kayak, dique, cabañas, empanadas)"
+  },
+  "footer": {
+    "email": "Prensafray@gmail.com",
+    "phone": "383 4491020",
+    "address": "San José de Piedra Blanca, Catamarca, Argentina",
+    "appName": "Fray Turismo",
+    "tagline": "Guía Turística Oficial 2026 - 2027",
+    "whatsapp": "5493834491020",
+    "secretaria": "Dirección de Prensa y Difusión",
+    "websiteUrl": "https://fraymamertoesquiu.org.ar",
+    "facebookUrl": "https://www.facebook.com/FrayMamertoEsquiuMunicipalidad/",
+    "instagramUrl": "https://www.instagram.com/fray_municipalidad/",
+    "copyrightText": "© 2026–2027 Municipalidad de Fray Mamerto Esquiú. Todos los derechos reservados.",
+    "localitiesText": "San José de Piedra Blanca · La Tercena · San Antonio · Las Pirquitas · La Carrera · Collagasta · Pomancillo",
+    "municipalTitle": "Municipalidad de Fray Mamerto Esquiú"
+  },
+  "version": 1,
+  "queHacer": {
+    "badge": "Propuestas destacadas",
+    "title": "Qué hacer en Fray",
+    "subtitle": "Eventos, paseos y actividades programadas para disfrutar",
+    "activityPills": [
+      {
+        "id": "ap-kayak",
+        "emoji": "🚣",
+        "label": "Kayak en el Dique",
+        "targetCategory": "naturaleza"
+      },
+      {
+        "id": "ap-empanadas",
+        "emoji": "🥟",
+        "label": "Ruta de la Empanada",
+        "targetCategory": "comer"
+      },
+      {
+        "id": "ap-trekking",
+        "emoji": "🥾",
+        "label": "Trekking Casa de Piedra",
+        "targetCategory": "senderos"
+      },
+      {
+        "id": "ap-iglesias",
+        "emoji": "⛪",
+        "label": "Circuito de Templos",
+        "targetCategory": "religioso"
+      },
+      {
+        "id": "ap-cabanias",
+        "emoji": "🏡",
+        "label": "Cabañas con pileta",
+        "targetCategory": "dormir"
+      }
+    ],
+    "featuredEventIds": [
+      "evt-1",
+      "evt-2"
+    ]
+  },
+  "emblemaFe": {
+    "badge": "Patrimonio & Fe",
+    "title": "Fray, Tierra de Milagros",
+    "bodyText": "Cuna del Beato Fray Mamerto Esquiú, nuestra tierra guarda un profundo legado de fe, historia y devoción. Descubrí templos centenarios, calvarios, espacios de oración y la Casa Natal del Beato, recorriendo caminos donde la espiritualidad, la cultura y las tradiciones permanecen vivas.\n\nViví una experiencia que invita al encuentro, la reflexión y la renovación de la fe.",
+    "isVisible": true
+  },
+  "updatedAt": "2026-12-02T13:57:21.042Z",
+  "categories": {
+    "items": [
+      {
+        "id": "visitar",
+        "color": "from-emerald-700 to-teal-800",
+        "emoji": "📸",
+        "label": "Imperdibles & Visitas",
+        "bgLight": "bg-emerald-50 text-emerald-900 border-emerald-200",
+        "iconName": "Camera",
+        "isVisible": true,
+        "sortOrder": 1,
+        "shortLabel": "Qué Visitar",
+        "description": "Monumentos, casas natales, diques y miradores de Fray"
+      },
+      {
+        "id": "comer",
+        "color": "from-amber-600 to-orange-700",
+        "emoji": "🥟",
+        "label": "Gastronomía & Sabores",
+        "bgLight": "bg-amber-50 text-amber-900 border-amber-200",
+        "iconName": "Utensils",
+        "isVisible": true,
+        "sortOrder": 2,
+        "shortLabel": "Dónde Comer",
+        "description": "Empanadas al barro, asados, parrilladas y comida criolla"
+      },
+      {
+        "id": "merendar",
+        "color": "from-orange-600 to-amber-700",
+        "emoji": "☕",
+        "label": "Cafés & Casas de Té",
+        "bgLight": "bg-orange-50 text-orange-900 border-orange-200",
+        "iconName": "Coffee",
+        "isVisible": true,
+        "sortOrder": 3,
+        "shortLabel": "Meriendas",
+        "description": "Tortas caseras, té en hebras y delicias serranas"
+      },
+      {
+        "id": "campings",
+        "color": "from-cyan-600 to-teal-700",
+        "emoji": "🏊",
+        "label": "Piletas y Campings",
+        "bgLight": "bg-cyan-50 text-cyan-900 border-cyan-200",
+        "iconName": "Waves",
+        "isVisible": true,
+        "sortOrder": 4,
+        "shortLabel": "Campings",
+        "description": "Piletas recreativas, campings municipales y espacios al aire libre"
+      },
+      {
+        "id": "dormir",
+        "color": "from-teal-600 to-emerald-700",
+        "emoji": "🏡",
+        "label": "Cabañas & Alojamientos",
+        "bgLight": "bg-teal-50 text-teal-900 border-teal-200",
+        "iconName": "Bed",
+        "isVisible": true,
+        "sortOrder": 5,
+        "shortLabel": "Dónde Dormir",
+        "description": "Cabañas con pileta, posadas coloniales y campings"
+      },
+      {
+        "id": "religioso",
+        "color": "from-sky-700 to-indigo-800",
+        "emoji": "⛪",
+        "label": "Turismo Religioso & Fe",
+        "bgLight": "bg-sky-50 text-sky-900 border-sky-200",
+        "iconName": "Landmark",
+        "isVisible": true,
+        "sortOrder": 6,
+        "shortLabel": "Ruta de Fe",
+        "description": "Templos del 1700, santuarios y la huella de Fray Mamerto Esquiú"
+      },
+      {
+        "id": "naturaleza",
+        "color": "from-cyan-600 to-teal-700",
+        "emoji": "🌊",
+        "label": "Río, Dique & Paisajes",
+        "bgLight": "bg-cyan-50 text-cyan-900 border-cyan-200",
+        "iconName": "Trees",
+        "isVisible": false,
+        "sortOrder": 7,
+        "shortLabel": "Naturaleza",
+        "description": "Dique Las Pirquitas, balnearios sobre el Río del Valle"
+      },
+      {
+        "id": "senderos",
+        "color": "from-emerald-700 to-green-800",
+        "emoji": "🥾",
+        "label": "Sierras & Senderos",
+        "bgLight": "bg-emerald-50 text-emerald-900 border-emerald-200",
+        "iconName": "Mountain",
+        "isVisible": false,
+        "sortOrder": 8,
+        "shortLabel": "Trekking",
+        "description": "Caminatas a Casa de Piedra y trekking en Sierra de Gracián"
+      },
+      {
+        "id": "actividades",
+        "color": "from-blue-600 to-cyan-700",
+        "emoji": "🚣",
+        "label": "Kayak, Bici & Aventura",
+        "bgLight": "bg-blue-50 text-blue-900 border-blue-200",
+        "iconName": "Compass",
+        "isVisible": false,
+        "sortOrder": 9,
+        "shortLabel": "Actividades",
+        "description": "Deportes náuticos en el dique, cabalgatas y cicloturismo"
+      }
+    ],
+    "title": "Explorá Fray por Categoría",
+    "subtitle": "Encontrá atractivos, gastronomía, naturaleza y servicios"
+  },
+  "conoceFray": {
+    "badge": "Identidad Territorial",
+    "title": "Conocé Fray Mamerto Esquiú",
+    "pillars": [
+      {
+        "id": "naturaleza",
+        "title": "FRAY ES NATURALEZA",
+        "phrase": "Valles encajonados entre la imponente Sierra de Gracián y el Río del Valle, custodiados por el espejo verde esmeralda del Dique Las Pirquitas.",
+        "gradient": "from-emerald-950 via-teal-900 to-sky-950",
+        "iconName": "Trees",
+        "subtitle": "Sierras, agua y Chaco Serrano",
+        "accentBadge": "bg-emerald-600 text-white",
+        "targetCategory": "naturaleza"
+      },
+      {
+        "id": "historia",
+        "title": "FRAY ES HISTORIA",
+        "phrase": "Desde la Merced de Allpatauca en 1621 y el antiguo poblado de Piedra Blanca, hasta el primer trapiche e industrias coloniales del valle.",
+        "gradient": "from-amber-950 via-emerald-950 to-teal-950",
+        "iconName": "Landmark",
+        "subtitle": "De Allpatauca a la cuna del Beato",
+        "accentBadge": "bg-amber-600 text-white",
+        "targetCategory": "historia"
+      },
+      {
+        "id": "fe",
+        "title": "FRAY ES FE",
+        "phrase": "Cuna de Fray Mamerto Esquiú (1826), templo histórico de San José (1780), el Santuario del Señor de los Milagros y las Campanas del Rosario.",
+        "gradient": "from-teal-950 via-cyan-950 to-blue-950",
+        "iconName": "Sparkles",
+        "subtitle": "Tierra de Milagros y devoción",
+        "accentBadge": "bg-cyan-600 text-white",
+        "targetCategory": "historia"
+      },
+      {
+        "id": "cultura",
+        "title": "FRAY ES CULTURA",
+        "phrase": "El aroma a empanadas recién horneadas en barro, telares criollos con manos maestras, música folclórica en las peñas y calidez pueblerina.",
+        "gradient": "from-emerald-950 via-teal-900 to-amber-950",
+        "iconName": "HeartHandshake",
+        "subtitle": "Sabores, telares y tradición viva",
+        "accentBadge": "bg-emerald-700 text-white",
+        "targetCategory": "comer"
+      },
+      {
+        "id": "experiencia",
+        "title": "FRAY ES EXPERIENCIA",
+        "phrase": "Ascensos a la mítica Casa de Piedra en la Sierra de Gracián, travesías en kayak, cicloturismo serrano y meriendas bajo los nogales.",
+        "gradient": "from-teal-950 via-emerald-900 to-sky-950",
+        "iconName": "Compass",
+        "subtitle": "Aventura, senderismo y desconexión",
+        "accentBadge": "bg-teal-600 text-white",
+        "targetCategory": "senderos"
+      }
+    ],
+    "subtitle": "El departamento donde confluyen la fe, la geografía y la historia grande de Catamarca",
+    "leadParagraph": "En el corazón del Valle Central de Catamarca, Fray Mamerto Esquiú te invita a descubrir un territorio lleno de historia, tradiciones y paisajes naturales.\n\nEntre serranías, caminos históricos, pueblos y valles fértiles, se encuentra la tierra natal del Beato Fray Mamerto Esquiú, protagonista de la historia constitucional argentina.\n\nEl Río del Valle, la Sierra de Gracián y el emblemático Dique Las Pirquitas forman parte de un entorno privilegiado para disfrutar de la naturaleza, el turismo religioso, las actividades al aire libre y la gastronomía local.\n\nCada localidad conserva su propia identidad, sus costumbres y la calidez de su gente, haciendo de Fray un destino ideal para recorrer, descansar y vivir nuevas experiencias.\n\nDescubrí Fray, un lugar que tiene mucho para contar y mucho más para disfrutar."
+  },
+  "imperdibles": {
+    "badge": "Patrimonio & Postales Únicas",
+    "items": [
+      {
+        "placeId": "casa-natal-esquiu",
+        "isVisible": true,
+        "customBadge": "Patrimonio de la Nación",
+        "customImage": "/images/casa-natal-esquiu.webp",
+        "customTitle": "Casa Natal de Fray Mamerto Esquiú",
+        "customTagline": "Monumento Histórico Nacional con su templete protector",
+        "customHighlight": "Paredes de adobe originales de 1826 conservadas dentro de un imponente templete.",
+        "customPhotoNote": "Fotografía oficial · Templete y fachada colonial",
+        "customBadgeColor": "bg-gradient-to-r from-amber-600 to-amber-700 text-white"
+      },
+      {
+        "placeId": "monumento-esquiu",
+        "isVisible": true,
+        "customBadge": "Patrimonio de Fray",
+        "customImage": "/images/monumento-beato-esquiu.webp",
+        "customTitle": "Monumento al Beato Mamerto Esquiú",
+        "customTagline": "Escultura de Antonio Emilio Forner y las tres arcadas",
+        "customHighlight": "Imponente figura de 2,30 m con arcadas franciscanas al pie de las sierras.",
+        "customPhotoNote": "Fotografía oficial · Cartel y Acceso al Monumento",
+        "customBadgeColor": "bg-gradient-to-r from-teal-600 to-cyan-700 text-white"
+      },
+      {
+        "placeId": "dique-las-pirquitas",
+        "isVisible": true,
+        "customBadge": "Ícono Natural y Paisajístico",
+        "customImage": "/images/dique-las-pirquitas.webp",
+        "customTitle": "Dique Las Pirquitas",
+        "customTagline": "Espejo de agua esmeralda, murallón y Club Náutico",
+        "customHighlight": "Uno de los embalses más bellos del NOA, ideal para kayak, pesca y atardeceres serranos.",
+        "customPhotoNote": "Fotografía oficial · Vista panorámica del Dique",
+        "customBadgeColor": "bg-gradient-to-r from-emerald-600 to-teal-700 text-white"
+      }
+    ],
+    "title": "Imperdibles de Fray",
+    "subtitle": "Los atractivos fundamentales que todo visitante debe conocer"
+  },
+  "tourismOffices": {
+    "title": "Oficinas de Turismo",
+    "offices": [
+      {
+        "id": "turismo-san-jose",
+        "nombre": "Oficina de Turismo de San José (Casa Natal)",
+        "horarios": [
+          {
+            "dias": "Todos los días",
+            "desde": "08:00",
+            "hasta": "20:00"
+          }
+        ],
+        "telefono": "+54 9 3834 78-2725",
+        "ubicacion": "Casa Natal del Beato Mamerto Esquiú, San José de Piedra Blanca, Fray Mamerto Esquiú, Catamarca, Argentina",
+        "nombre_boton": "Turismo San José",
+        "whatsapp_url": "https://wa.me/5493834782725",
+        "google_maps_url": "https://maps.app.goo.gl/uPSTtDTTPk1Ci1un7",
+        "referencia_corta": "Casa Natal · Piedra Blanca"
+      },
+      {
+        "id": "turismo-trapiche",
+        "nombre": "Oficina de Turismo del Trapiche Azucarero",
+        "horarios": [
+          {
+            "dias": "Lunes a viernes",
+            "tramos": [
+              {
+                "desde": "08:00",
+                "hasta": "14:00"
+              },
+              {
+                "desde": "15:00",
+                "hasta": "19:00"
+              }
+            ]
+          },
+          {
+            "dias": "Sábados, domingos y feriados",
+            "desde": "08:00",
+            "hasta": "20:00"
+          }
+        ],
+        "telefono": "+54 9 3834 78-2725",
+        "ubicacion": "Trapiche Azucarero, antiguo Camino Real, Piedra Blanca, Fray Mamerto Esquiú, Catamarca, Argentina",
+        "nombre_boton": "Turismo Trapiche",
+        "whatsapp_url": "https://wa.me/5493834782725",
+        "google_maps_url": null,
+        "referencia_corta": "Camino Real · Piedra Blanca"
+      },
+      {
+        "id": "turismo-las-moras",
+        "nombre": "Oficina de Turismo Las Moras",
+        "horarios": [
+          {
+            "dias": "Lunes a viernes",
+            "tramos": [
+              {
+                "desde": "08:00",
+                "hasta": "13:00"
+              },
+              {
+                "desde": "14:00",
+                "hasta": "18:00"
+              }
+            ]
+          },
+          {
+            "dias": "Sábados, domingos y feriados",
+            "desde": "08:00",
+            "hasta": "20:00"
+          }
+        ],
+        "telefono": "+54 9 3834 78-2725",
+        "ubicacion": "Paseo Las Moras, Villa Las Pirquitas, Fray Mamerto Esquiú, Catamarca, Argentina",
+        "nombre_boton": "Turismo Las Moras",
+        "whatsapp_url": "https://wa.me/5493834782725",
+        "google_maps_url": "https://maps.app.goo.gl/MW1HUEGpGNuoLMWc7",
+        "referencia_corta": "Paseo Las Moras · Las Pirquitas"
+      }
+    ],
+    "sharedPhone": "+54 9 3834 78-2725"
+  },
+  "deletedPlaceIds": [
+    "casona-piedra-blanca",
+    "parrilla-el-quincho",
+    "astor-pizza-in-te-glia",
+    "buena-vida-resto"
+  ],
+  "recorridoEsquiu": {
+    "badge": "Circuito Histórico & de Fe",
+    "stops": [
+      {
+        "tip": "Recorré el templete y observá el crucifijo original y los muros de adobe.",
+        "order": 1,
+        "placeId": "casa-natal-esquiu",
+        "distanceFromPrevious": ""
+      },
+      {
+        "tip": "Observá la pila bautismal de piedra tallada y el retablo de madera dorada.",
+        "order": 2,
+        "placeId": "iglesia-san-jose",
+        "distanceFromPrevious": "100 m desde Casa Natal"
+      },
+      {
+        "tip": "Subí las escalinatas al mirador para una vista panorámica de todo el valle.",
+        "order": 3,
+        "placeId": "monumento-esquiu",
+        "distanceFromPrevious": "150 m desde Casa Natal"
+      }
+    ],
+    "title": "Tras las Huellas del Beato",
+    "subtitle": "Seguí los pasos del orador de la Constitución en su tierra natal",
+    "highlights": [
+      "Casa Natal del Beato",
+      "Pila bautismal de 1826",
+      "Mirador panorámico 360°"
+    ],
+    "introDescription": "Un itinerario de fe y memoria que conecta la Casa Natal, el templo de San José donde fue bautizado y el mirador con el monumento serrano.",
+    "audioGuidePlaceId": "casa-natal-esquiu"
+  }
+}

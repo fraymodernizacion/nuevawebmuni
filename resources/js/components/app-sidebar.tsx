@@ -13,6 +13,7 @@ import {
     LayoutGrid,
     Package2,
     Palette,
+    MapPin,
     RadioTower,
     ScanLine,
     Sun,
@@ -56,6 +57,7 @@ import { index as workshopAttendance } from '@/routes/admin/workshops/scanner';
 import { index as crewWorkIndex } from '@/routes/crew/work';
 import { index as secretaryIndex } from '@/routes/education/secretary';
 import { index as intakeDepartmentIndex } from '@/routes/intake/department';
+import { admin as tourismAdmin } from '@/routes/tourism';
 import type { NavItem } from '@/types';
 import type { Auth } from '@/types/auth';
 
@@ -101,6 +103,7 @@ const mainNavItems: NavItem[] = [
         href: colonyScanner(),
         icon: ScanLine,
     },
+    { title: 'Turismo', href: tourismAdmin(), icon: MapPin, fullPage: true },
     { title: 'Talleres Municipales', href: workshopsIndex(), icon: Palette },
     {
         title: 'Asistencia de Talleres',
@@ -204,6 +207,9 @@ export function AppSidebar() {
                 (auth.user?.role !== 'citizen' &&
                     canUseModule(auth.user, 'news_management'))) &&
             (item.title !== 'Usuarios' || canManageUsers) &&
+            (item.title !== 'Turismo' ||
+                (auth.user?.role !== 'citizen' &&
+                    canUseModule(auth.user, 'tourism_management'))) &&
             (item.title !== 'Talleres Municipales' ||
                 (auth.user?.role !== 'citizen' &&
                     canUseModule(auth.user, 'workshops_management'))) &&

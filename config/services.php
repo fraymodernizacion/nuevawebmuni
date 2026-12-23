@@ -42,4 +42,7 @@ return [
         'check_if_exists' => env('BUILDERBOT_CHECK_IF_EXISTS', false),
     ],
 
+    'tourism' => [
+        'routes_key' => env('GOOGLE_MAPS_API_KEY'),
+    ],
 ];

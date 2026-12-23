@@ -1,0 +1,97 @@
+[
+  {
+    "id": "audio-casa-natal",
+    "placeId": "casa-natal-esquiu",
+    "title": "Casa Natal del Beato Fray Mamerto Esquiú",
+    "subtitle": "El hogar de adobe donde nació la voz de la Constitución Nacional",
+    "duration": "0:55 min",
+    "audioSeconds": 55,
+    "coverImage": "/images/casa-natal-esquiu.webp",
+    "shortSummary": "Descubrí la humilde casa de adobe donde nació Fray Mamerto Esquiú el 11 de mayo de 1826, orador de la Constitución Nacional.",
+    "narrativeText": "Estás frente a la humilde casa donde, el 11 de mayo de 1826, nació Fray Mamerto Esquiú. Observá sus paredes de adobe y la sencillez de sus habitaciones. Aquí transcurrieron los primeros años de quien dedicaría su vida a la fe, al servicio de los demás y a la búsqueda de la paz y la unidad de los argentinos.\n\nSu histórico Sermón de la Constitución, pronunciado en 1853, lo convirtió en una figura fundamental de nuestra historia nacional.\n\nDeclarada Monumento Histórico Nacional en 1935, esta vivienda conserva la memoria del religioso franciscano que, el 4 de septiembre de 2021, fue proclamado Beato.\n\nHoy, recorrer su casa natal es encontrarse con sus raíces, su humildad y un legado de fe que permanece vivo en el corazón de los catamarqueños.",
+    "historicalFacts": [
+      "Monumento Histórico Nacional desde 1935.",
+      "Construida enteramente con adobes amasados con paja y barro local.",
+      "Fray Mamerto Esquiú fue beatificado solemnemente el 4 de septiembre de 2021 en este mismo departamento.",
+      "Conserva intacta la habitación natalicia con su puerta original de algarrobo."
+    ],
+    "nextPlaceId": "iglesia-san-jose",
+    "nextPlaceReason": "A sólo 3 minutos en auto podés visitar la histórica Iglesia de San José (año 1780), donde fue bautizado el Beato Esquiú.",
+    "audioUrl": "/assets/aistudio/1124__1__1__0772d55b.MP3"
+  },
+  {
+    "id": "audio-dique-pirquitas",
+    "placeId": "dique-las-pirquitas",
+    "title": "Dique y Embalse Las Pirquitas",
+    "subtitle": "La joya hídrica y paisajística entre las sierras del Ambato y Gracián",
+    "duration": "3:15 min",
+    "audioSeconds": 195,
+    "coverImage": "/images/dique-las-pirquitas.webp",
+    "shortSummary": "Conocé la historia de una de las obras de ingeniería más emblemáticas de Catamarca y su ecosistema serrano.",
+    "narrativeText": "Estás contemplando el Dique Las Pirquitas, el embalse más importante del Valle Central de Catamarca, emplazado a más de 800 metros sobre el nivel del mar. Inaugurado a mediados del siglo XX, esta colosal obra transformó la geografía del departamento Fray Mamerto Esquiú.\n\nEl muro de contención embalsa las aguas del Río del Valle, creando un lago artificial de tonalidades esmeralda que contrasta con el paisaje agreste de las sierras. Su función es vital: provee agua potable, riego para los campos productivos y generación de energía hidroeléctrica.\n\nDurante los meses estivales, el dique se convierte en el corazón del turismo activo: decenas de kayaks navegan sus aguas tranquilas, mientras que los pescadores prueban suerte con pejerreyes y carpas. En lo alto del vertedero podés contemplar el salto de agua en época de crecidas, un espectáculo de fuerza natural inigualable.",
+    "historicalFacts": [
+      "Capacidad de embalse superior a 65 hectómetros cúbicos de agua pura de deshielo.",
+      "Su vertedero en forma de tulipán o embudo es una atracción fotográfica icónica.",
+      "Hábitat de garzas blancas, patos silvestres y sauces criollos en sus orillas."
+    ],
+    "nextPlaceId": "aventura-nautica-kayak",
+    "nextPlaceReason": "A pocos metros sobre la costa podés alquilar kayaks y tablas de SUP en el Parador Náutico."
+  },
+  {
+    "id": "audio-iglesia-sanjose",
+    "placeId": "iglesia-san-jose",
+    "title": "Iglesia Parroquial de San José de Piedra Blanca",
+    "subtitle": "Monumento Histórico Nacional y sede de la beatificación del Beato Esquiú",
+    "duration": "0:58 min",
+    "audioSeconds": 58,
+    "coverImage": "/images/iglesia-san-jose.webp",
+    "shortSummary": "Descubrí el histórico templo de Piedra Blanca que resguarda el púlpito del Sermón de la Constitución de 1853.",
+    "narrativeText": "Estás frente a la histórica Iglesia Parroquial de San José de Piedra Blanca, un lugar donde la fe y la historia argentina se encuentran.\n\nSu construcción comenzó durante las primeras décadas del siglo XIX y fue finalizada casi 50 años después, utilizando materiales de la antigua Iglesia Matriz de Catamarca.\n\nEn su interior se conserva un verdadero tesoro histórico: el púlpito desde el cual Fray Mamerto Esquiú pronunció su célebre Sermón de la Constitución el 9 de julio de 1853.\n\nDeclarado Monumento Histórico Nacional en 1979, este templo fue también protagonista de un acontecimiento inolvidable: la ceremonia de beatificación de Fray Mamerto Esquiú el 4 de septiembre de 2021.\n\nHoy, sus muros guardan siglos de historia, oración y devoción, siendo un símbolo de la identidad y la profunda fe de nuestro pueblo.",
+    "historicalFacts": [
+      "Conserva en su interior el púlpito original desde donde Fray Mamerto Esquiú pronunció el Sermón de la Constitución (9 de julio de 1853).",
+      "Declarada Monumento Histórico Nacional en 1979.",
+      "Fue escenario de la ceremonia de beatificación de Fray Mamerto Esquiú el 4 de septiembre de 2021."
+    ],
+    "nextPlaceId": "monumento-esquiu",
+    "nextPlaceReason": "Subiendo la colina a 4 minutos podés ascender al Mirador y Monumento del Beato para una vista panorámica.",
+    "audioUrl": "/assets/aistudio/Iglesia_San_Jose_9a2448d7.MP3"
+  },
+  {
+    "id": "audio-trapiche",
+    "placeId": "trapiche-azucarero",
+    "title": "Ruinas del Primer Trapiche Azucarero",
+    "subtitle": "Los orígenes de la industria azucarera argentina (1808)",
+    "duration": "0:42 min",
+    "audioSeconds": 42,
+    "coverImage": "/uploads/fray_1795661768300_ruinas_del_primer_trapiche_azuca_1795661785119.webp",
+    "shortSummary": "Relato oficial sobre el trapiche construido en 1808 por Don Antonio Molas del Viso, hito fundacional de la industria azucarera argentina.",
+    "narrativeText": "Detenete un momento y observá estos antiguos muros. Estás frente a uno de los lugares donde comenzó a escribirse la historia de la industria azucarera argentina.\n\nCorría el año 1808, dos años antes de la Revolución de Mayo, cuando Don Antonio Molas del Viso impulsó la construcción de este trapiche, destinado al procesamiento de la caña de azúcar.\n\nHoy, más de dos siglos después, estos muros conservan la memoria de aquellos tiempos y nos recuerdan que Fray Mamerto Esquiú fue protagonista de una importante página de la historia productiva de nuestro país.\n\nEstás en Fray, estás recorriendo la historia argentina.",
+    "historicalFacts": [
+      "Construido en 1808, dos años antes de la Revolución de Mayo.",
+      "Impulsado por Don Antonio Molas del Viso para el procesamiento de la caña de azúcar.",
+      "Hito fundacional de la historia productiva y la industria azucarera argentina en Fray Mamerto Esquiú."
+    ],
+    "nextPlaceId": "pan-y-cafe-la-callecita",
+    "nextPlaceReason": "A pocos minutos en Piedra Blanca podés disfrutar un café o merienda en Pan y Café.",
+    "audioUrl": "/audio/audioguia-trapiche-azucarero.mp3"
+  },
+  {
+    "id": "audio-monumento",
+    "placeId": "monumento-esquiu",
+    "title": "Monumento al Beato Fray Mamerto Esquiú",
+    "subtitle": "Obra monumental en la sierra de Gracián con vista panorámica al Valle Central",
+    "duration": "0:51 min",
+    "audioSeconds": 51,
+    "coverImage": "/images/monumento-beato-esquiu.webp",
+    "shortSummary": "Inaugurado en 1976 en lo alto de la sierra de Gracián, este monumento de Antonio Emilio Forner domina todo el Valle Central de Catamarca.",
+    "narrativeText": "Desde lo alto de esta lomada de la sierra de Gracián, el Monumento a Fray Mamerto Esquiú se eleva sobre el paisaje de su tierra natal.\n\nInaugurada el 12 de diciembre de 1976, esta obra fue realizada por el escultor Antonio Emilio Forner. La imagen del religioso mide 2 metros con 30 centímetros y pesa más de 2.000 kilos; su traslado hasta este lugar representó un verdadero desafío para aquella época.\n\nDetenete un momento, observá la figura del Beato y contemplá la vista panorámica del Valle Central de Catamarca.\n\nEste monumento no solo rinde homenaje al ilustre franciscano, sino también a su legado de humildad, fraternidad, fe y unidad nacional. Un lugar de encuentro, reflexión y profunda conexión con la identidad de nuestro pueblo.",
+    "historicalFacts": [
+      "Inaugurado el 12 de diciembre de 1976, obra del escultor Antonio Emilio Forner.",
+      "La estatua mide 2,30 metros de altura y pesa más de 2.000 kilos.",
+      "Emplazado en una lomada de la sierra de Gracián con vista panorámica del Valle Central de Catamarca."
+    ],
+    "nextPlaceId": "paluma-cerveceria",
+    "nextPlaceReason": "Para terminar el día en Piedra Blanca, podés disfrutar de Paluma Cervecería.",
+    "audioUrl": "/assets/aistudio/Monumento_a_Fray_43f5aaa4.MP3"
+  }
+]

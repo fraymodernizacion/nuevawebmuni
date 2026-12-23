@@ -39,6 +39,8 @@ import { index as news } from '@/routes/news';
 import { index as procurements } from '@/routes/procurements';
 import { index as workshops } from '@/routes/workshops';
 
+const tourismGuideUrl = '/turismo/';
+
 export type Procedure = {
     key: 'colonias' | 'escuela' | 'talleres';
     label: string;
@@ -178,6 +180,12 @@ function entries(
         sepelio.url(),
         'Servicios',
         'fallecimiento familiar falleció funeral cobertura',
+    );
+    add(
+        'Guía de Turismo',
+        tourismGuideUrl,
+        'Turismo',
+        'lugares mapa agenda audioguías qué visitar',
     );
     add(
         'Parque Botánico',
@@ -349,7 +357,13 @@ export function CitizenSearch(props: CitizenProps) {
 
 export function CitizenHeader() {
     const [menu, setMenu] = useState(false);
-    const nav = useWebsite().menu;
+    const configuredMenu = useWebsite().menu;
+    const nav = [
+        { id: 'tourism-guide', title: 'Turismo', url: tourismGuideUrl },
+        ...configuredMenu.filter(
+            ({ url }) => url?.replace(/\/$/, '') !== '/turismo',
+        ),
+    ];
 
     return (
         <header
