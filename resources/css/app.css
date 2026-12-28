@@ -249,6 +249,8 @@
     }
 
     .colony-credential-sheet {
+        max-width: 190mm;
+        margin-inline: auto;
         grid-template-columns: repeat(2, 90mm);
         grid-auto-rows: 60mm;
         justify-content: center;

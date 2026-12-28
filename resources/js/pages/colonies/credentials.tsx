@@ -75,7 +75,7 @@ export default function Credentials({
             className="mx-auto max-w-5xl px-4 py-5 sm:px-6 print:max-w-none print:p-0"
         >
             <Head title={'Credenciales de Colonias ' + year} />
-            <A4PrintStyle />
+            <A4PrintStyle sideMargin={5} />
             <header className="mb-5 grid gap-5 rounded-2xl bg-[#103b51] p-5 text-white sm:p-7 print:hidden">
                 <div className="grid gap-2">
                     <p className="flex items-center gap-2 text-sm font-medium text-emerald-100">
