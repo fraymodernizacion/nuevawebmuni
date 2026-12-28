@@ -9,6 +9,7 @@ import {
     UsersRound,
 } from 'lucide-react';
 import { useState } from 'react';
+import A4PrintStyle from '@/components/colonies/a4-print-style';
 import AttendanceHistory from '@/components/colonies/attendance-history';
 import type { AttendanceVisit } from '@/components/colonies/attendance-history';
 import { Field } from '@/components/colonies/registration-form';
@@ -67,7 +68,11 @@ function AgeRoster({
     onBack: () => void;
 }) {
     return (
-        <section className="grid gap-4 rounded-lg border p-4 print:border-0 print:p-0">
+        <section
+            data-colony-print
+            className="grid gap-4 rounded-lg border p-4 print:block print:border-0 print:p-0"
+        >
+            <A4PrintStyle orientation="landscape" />
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h2 className="font-bold">Planilla por edades</h2>
@@ -109,8 +114,8 @@ function AgeRoster({
                 const schedules = [...Object.keys(days), null];
 
                 return (
-                    <div key={code} className="grid gap-3">
-                        <h3 className="font-bold">{name}</h3>
+                    <div key={code} className="grid gap-3 print:block">
+                        <h3 className="font-bold print:hidden">{name}</h3>
                         {schedules.map((schedule) => {
                             const scheduled = venue.filter((row) =>
                                 schedule === null
@@ -143,9 +148,9 @@ function AgeRoster({
                             return (
                                 <section
                                     key={schedule ?? 'other'}
-                                    className="grid gap-3 rounded-md border p-3"
+                                    className="grid gap-3 rounded-md border p-3 print:block print:border-0 print:p-0"
                                 >
-                                    <h4 className="font-semibold">
+                                    <h4 className="font-semibold print:hidden">
                                         {days[schedule ?? ''] ??
                                             'Sin jornada asignada'}
                                     </h4>
@@ -156,15 +161,29 @@ function AgeRoster({
                                         )
                                         .map(({ label, participants }) => (
                                             <div
-                                                className="overflow-x-auto print:overflow-visible"
+                                                className="overflow-x-auto print:mt-3 print:overflow-visible"
                                                 key={label}
                                             >
-                                                <table className="w-full text-left text-sm">
-                                                    <caption className="py-2 text-left font-semibold">
+                                                <table className="colony-print-table w-full text-left text-sm">
+                                                    <caption className="py-2 text-left font-semibold print:hidden">
                                                         {label} ·{' '}
                                                         {participants.length}
                                                     </caption>
                                                     <thead>
+                                                        <tr className="hidden print:table-row">
+                                                            <th colSpan={6}>
+                                                                {name} ·{' '}
+                                                                {days[
+                                                                    schedule ??
+                                                                        ''
+                                                                ] ??
+                                                                    'Sin jornada asignada'}{' '}
+                                                                · {label} ·{' '}
+                                                                {
+                                                                    participants.length
+                                                                }
+                                                            </th>
+                                                        </tr>
                                                         <tr className="border-b">
                                                             <th
                                                                 scope="col"
@@ -481,7 +500,7 @@ export default function ColonyStatistics({
     }
 
     return (
-        <div className="grid gap-5">
+        <div className="grid gap-5 print:block">
             <section className="grid gap-4 rounded-xl border bg-card p-4 shadow-xs sm:p-5 print:hidden">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div className="grid gap-1">
@@ -903,7 +922,11 @@ export default function ColonyStatistics({
                     </p>
                 )}
             </section>
-            <section className="grid gap-3 rounded-xl border bg-card p-4 shadow-xs sm:p-5 print:border-0 print:p-0 print:shadow-none">
+            <section
+                data-colony-print
+                className="grid gap-3 rounded-xl border bg-card p-4 shadow-xs sm:p-5 print:block print:border-0 print:p-0 print:shadow-none"
+            >
+                <A4PrintStyle />
                 <p className="hidden text-lg font-bold print:block">
                     Colonias de Verano {year}
                 </p>
@@ -966,7 +989,7 @@ export default function ColonyStatistics({
                     )}
                 </div>
                 {segment.length > 0 ? (
-                    <div className="grid divide-y rounded-md border text-sm">
+                    <div className="grid divide-y rounded-md border text-sm print:mt-3 print:block">
                         {segment.map((row) => (
                             <div
                                 key={row.id}

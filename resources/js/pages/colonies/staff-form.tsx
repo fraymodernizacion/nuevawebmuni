@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
+import A4PrintStyle from '@/components/colonies/a4-print-style';
 import AttendanceHistory from '@/components/colonies/attendance-history';
 import type { AttendanceVisit } from '@/components/colonies/attendance-history';
 import CredentialCard from '@/components/colonies/credential-card';
@@ -79,9 +80,6 @@ export default function StaffForm({
     return (
         <div className="grid gap-5 p-4 md:p-7 print:block print:p-0">
             <Head title={title} />
-            {printMode === 'credencial' && (
-                <style>{'@page { size: 90mm 60mm; margin: 0; }'}</style>
-            )}
             <div className="grid gap-3 print:hidden">
                 <Heading title={title} />
                 <div className="flex flex-wrap gap-2">
@@ -185,6 +183,7 @@ export default function StaffForm({
                     data-colony-print
                     className="hidden text-black print:block"
                 >
+                    <A4PrintStyle />
                     {printMode === 'credencial' ? (
                         <CredentialCard
                             year={season.year}

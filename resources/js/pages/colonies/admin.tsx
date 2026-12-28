@@ -13,12 +13,15 @@ import {
     Printer,
     ScanLine,
     Search,
+    UserPlus,
     UsersRound,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import A4PrintStyle from '@/components/colonies/a4-print-style';
 import AttendanceCamera from '@/components/colonies/attendance-camera';
 import type { AttendanceVisit } from '@/components/colonies/attendance-history';
+import AttendanceUserForm from '@/components/colonies/attendance-user-form';
 import { control, Field } from '@/components/colonies/registration-form';
 import ColonyStatistics, {
     Counts,
@@ -91,6 +94,7 @@ type View =
     | 'transport'
     | 'emergency'
     | 'attendance'
+    | 'attendance-users'
     | 'settings';
 
 const views: Record<View, string> = {
@@ -100,6 +104,7 @@ const views: Record<View, string> = {
     transport: 'Línea Fray',
     emergency: 'Emergencias',
     attendance: 'Asistencia',
+    'attendance-users': 'Usuarios de asistencia',
     settings: 'Sedes y temporada',
 };
 
@@ -110,6 +115,7 @@ const viewIcons = {
     transport: BusFront,
     emergency: PhoneCall,
     attendance: CalendarCheck,
+    'attendance-users': UserPlus,
     settings: CalendarDays,
 };
 
@@ -530,6 +536,29 @@ export default function ColonyAdmin({
             : filtered;
     const present = visible.filter((row) => row.attendance.includes(date));
     const printable = view === 'attendance' ? present : visible;
+    const printColumns: Array<{
+        label: string;
+        value: (row: Row) => string | number;
+        nowrap?: boolean;
+    }> = [
+        { label: 'Nombre', value: (row) => row.name },
+        { label: 'DNI', value: (row) => row.dni, nowrap: true },
+        { label: 'Edad', value: (row) => row.age, nowrap: true },
+        { label: 'Sede', value: (row) => locations[row.location] },
+        { label: 'Localidad', value: (row) => row.locality },
+        { label: 'Jornada', value: (row) => days[row.days ?? ''] ?? '' },
+        ...(view === 'list'
+            ? [{ label: 'Tutor', value: (row: Row) => row.guardian || '—' }]
+            : []),
+        { label: 'Teléfono', value: (row) => row.phone || '—', nowrap: true },
+        {
+            label: 'Observaciones',
+            value: (row) =>
+                [row.transport ? 'Línea Fray' : '', ...row.medical]
+                    .filter(Boolean)
+                    .join(' · '),
+        },
+    ];
     const attendanceTotals = new Map<string, number>();
     visible.forEach((row) =>
         row.attendance.forEach((value) =>
@@ -623,7 +652,7 @@ export default function ColonyAdmin({
     }
 
     return (
-        <div className="grid min-w-0 gap-4 bg-municipal-surface/60 px-4 py-4 sm:gap-6 md:px-7 md:py-6 dark:bg-background print:bg-white print:p-0">
+        <div className="grid min-w-0 gap-4 bg-municipal-surface/60 px-4 py-4 sm:gap-6 md:px-7 md:py-6 dark:bg-background print:block print:bg-white print:p-0">
             <Head title={`Panel de Colonias ${season.year}`} />
             <header className="relative isolate overflow-hidden rounded-2xl bg-[#092f3d] px-5 py-5 text-white shadow-sm sm:px-7 sm:py-8 lg:px-9 lg:py-10 print:hidden">
                 <img
@@ -688,7 +717,7 @@ export default function ColonyAdmin({
                 </div>
             </header>
             <Link
-                className="inline-flex min-h-11 w-fit items-center rounded-xl border bg-card px-4 text-sm font-semibold text-foreground"
+                className="inline-flex min-h-11 w-fit items-center rounded-xl border bg-card px-4 text-sm font-semibold text-foreground print:hidden"
                 href={mailSettings('colonias')}
             >
                 Correos automáticos
@@ -751,7 +780,9 @@ export default function ColonyAdmin({
                 </p>
             )}
 
-            {view === 'settings' ? (
+            {view === 'attendance-users' ? (
+                <AttendanceUserForm />
+            ) : view === 'settings' ? (
                 <SeasonSettings
                     season={season}
                     records={records}
@@ -1285,6 +1316,7 @@ export default function ColonyAdmin({
                         data-colony-print
                         className="hidden text-black print:block"
                     >
+                        <A4PrintStyle orientation="landscape" />
                         <div className="mb-4 flex items-center gap-3">
                             <img
                                 src="/assets/optimized/fme-04.png"
@@ -1294,26 +1326,25 @@ export default function ColonyAdmin({
                             <div>
                                 <p>Municipalidad de Fray Mamerto Esquiú</p>
                                 <h1 className="text-xl font-bold">
-                                    {views[view]} · Colonias {season.year}
+                                    {view === 'medical'
+                                        ? 'Planilla de cuidados'
+                                        : views[view]}{' '}
+                                    · Colonias {season.year}
                                 </h1>
                                 {view === 'attendance' && <p>{date}</p>}
                             </div>
                         </div>
-                        <table className="w-full border-collapse text-left text-xs">
+                        <table className="colony-print-table text-left">
                             <thead>
                                 <tr>
-                                    {[
-                                        'Nombre',
-                                        'DNI',
-                                        'Edad',
-                                        'Sede',
-                                        'Localidad',
-                                        'Jornada',
-                                        'Tel. responsable',
-                                        'Observaciones',
-                                    ].map((label) => (
+                                    {printColumns.map(({ label, nowrap }) => (
                                         <th
-                                            className="border p-1.5"
+                                            scope="col"
+                                            className={
+                                                nowrap
+                                                    ? 'whitespace-nowrap'
+                                                    : undefined
+                                            }
                                             key={label}
                                         >
                                             {label}
@@ -1327,30 +1358,20 @@ export default function ColonyAdmin({
                                         key={row.id}
                                         className="break-inside-avoid"
                                     >
-                                        {[
-                                            row.name,
-                                            row.dni,
-                                            row.age,
-                                            locations[row.location],
-                                            row.locality,
-                                            days[row.days ?? ''] ?? '',
-                                            row.phone,
-                                            [
-                                                row.transport
-                                                    ? 'Línea Fray'
-                                                    : '',
-                                                ...row.medical,
-                                            ]
-                                                .filter(Boolean)
-                                                .join(' · '),
-                                        ].map((value, index) => (
-                                            <td
-                                                className="border p-1.5"
-                                                key={index}
-                                            >
-                                                {value}
-                                            </td>
-                                        ))}
+                                        {printColumns.map(
+                                            ({ label, value, nowrap }) => (
+                                                <td
+                                                    className={
+                                                        nowrap
+                                                            ? 'whitespace-nowrap'
+                                                            : undefined
+                                                    }
+                                                    key={label}
+                                                >
+                                                    {value(row)}
+                                                </td>
+                                            ),
+                                        )}
                                     </tr>
                                 ))}
                             </tbody>

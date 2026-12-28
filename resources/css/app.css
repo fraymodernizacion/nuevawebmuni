@@ -211,10 +211,53 @@
         display: none;
     }
 
+    body:has([data-colony-print]) [data-slot='sidebar-wrapper'],
     body:has([data-colony-print]) [data-slot='sidebar-inset'] {
+        display: block;
+        min-height: 0;
         margin: 0;
+        overflow: visible;
         background: white;
         box-shadow: none;
+    }
+
+    [data-colony-print] {
+        color: black;
+        background: white;
+    }
+
+    .colony-print-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 10pt;
+        overflow-wrap: anywhere;
+    }
+
+    .colony-print-table thead {
+        display: table-header-group;
+        break-inside: avoid;
+    }
+
+    .colony-print-table tr {
+        break-inside: avoid;
+    }
+
+    .colony-print-table :is(th, td) {
+        border: 0.2mm solid #aaa;
+        padding: 1.5mm;
+        vertical-align: top;
+    }
+
+    .colony-credential-sheet {
+        grid-template-columns: repeat(2, 90mm);
+        grid-auto-rows: 60mm;
+        justify-content: center;
+        gap: 4mm;
+        break-inside: avoid;
+    }
+
+    .colony-credential-sheet:not(:last-child) {
+        break-after: page;
     }
 }
 

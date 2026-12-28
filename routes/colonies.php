@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ColonyAttendanceScannerController;
+use App\Http\Controllers\Admin\ColonyAttendanceUserController;
 use App\Http\Controllers\Admin\ColonyController;
 use App\Http\Controllers\CitizenAccessController;
 use App\Http\Controllers\ColonyFormDraftController;
@@ -45,6 +46,7 @@ Route::prefix('admin/colonias')->name('admin.colonies.')
         Route::patch('temporada', [ColonyController::class, 'settings'])->name('settings');
         Route::get('exportar', [ColonyController::class, 'export'])->name('download');
         Route::get('credenciales', [ColonyController::class, 'credentials'])->name('credentials');
+        Route::post('usuarios-asistencia', ColonyAttendanceUserController::class)->name('attendance-users.store');
         Route::get('reinscripciones', [ColonyController::class, 'renewals'])->name('renewals');
         Route::post('reinscripciones/buscar', [ColonyController::class, 'searchPrevious'])->middleware('throttle:40,1')->name('search-previous');
         Route::get('reinscripciones/{previous}', [ColonyController::class, 'renew'])->whereNumber('previous')->name('renew');

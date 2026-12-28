@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, IdCard, Printer } from 'lucide-react';
 import { useState } from 'react';
 import type { ComponentProps } from 'react';
+import A4PrintStyle from '@/components/colonies/a4-print-style';
 import CredentialCard from '@/components/colonies/credential-card';
 import { Field } from '@/components/colonies/registration-form';
 import { Button } from '@/components/ui/button';
@@ -69,13 +70,12 @@ export default function Credentials({
     }
 
     return (
-        <main className="mx-auto max-w-5xl px-4 py-5 sm:px-6 print:max-w-none print:p-0">
+        <main
+            data-colony-print
+            className="mx-auto max-w-5xl px-4 py-5 sm:px-6 print:max-w-none print:p-0"
+        >
             <Head title={'Credenciales de Colonias ' + year} />
-            <style>
-                {
-                    '@page { size: A4 portrait; margin: 10mm; } @media print { .colony-credential-sheet { grid-template-columns: repeat(2, 90mm); grid-auto-rows: 60mm; gap: 4mm; break-inside: avoid; } .colony-credential-sheet:not(:last-child) { break-after: page; } }'
-                }
-            </style>
+            <A4PrintStyle />
             <header className="mb-5 grid gap-5 rounded-2xl bg-[#103b51] p-5 text-white sm:p-7 print:hidden">
                 <div className="grid gap-2">
                     <p className="flex items-center gap-2 text-sm font-medium text-emerald-100">
