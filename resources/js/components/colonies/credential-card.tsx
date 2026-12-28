@@ -19,7 +19,7 @@ type CredentialCardProps = {
     };
 };
 
-function ageGroup(age: number, campo: boolean) {
+export function ageGroup(age: number, campo: boolean) {
     if (age < 6 || age > 11) {
         return null;
     }

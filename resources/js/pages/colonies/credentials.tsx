@@ -1,9 +1,10 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, IdCard, Printer } from 'lucide-react';
+import { ArrowLeft, IdCard } from 'lucide-react';
 import { useState } from 'react';
 import type { ComponentProps } from 'react';
 import A4PrintStyle from '@/components/colonies/a4-print-style';
 import CredentialCard from '@/components/colonies/credential-card';
+import PdfDownloadButton from '@/components/colonies/pdf-download-button';
 import { Field } from '@/components/colonies/registration-form';
 import { Button } from '@/components/ui/button';
 import { index } from '@/routes/admin/colonies';
@@ -100,14 +101,16 @@ export default function Credentials({
                             <ArrowLeft aria-hidden="true" /> Volver al panel
                         </Link>
                     </Button>
-                    <Button
-                        type="button"
-                        className="bg-white text-[#103b51] hover:bg-emerald-50"
+                    <PdfDownloadButton
+                        variant="secondary"
                         disabled={!batch.length}
-                        onClick={() => window.print()}
-                    >
-                        <Printer aria-hidden="true" /> Imprimir o guardar PDF
-                    </Button>
+                        filename={`colonias-${year}-credenciales.pdf`}
+                        generate={async () => {
+                            const { credentialPdf } =
+                                await import('@/lib/colony-pdf');
+                            return credentialPdf(batch, locations, year);
+                        }}
+                    />
                 </div>
             </header>
             {records.length === 0 ? (

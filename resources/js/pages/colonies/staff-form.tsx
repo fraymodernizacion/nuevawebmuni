@@ -1,9 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
-import { useState } from 'react';
 import A4PrintStyle from '@/components/colonies/a4-print-style';
 import AttendanceHistory from '@/components/colonies/attendance-history';
 import type { AttendanceVisit } from '@/components/colonies/attendance-history';
-import CredentialCard from '@/components/colonies/credential-card';
+import PdfDownloadButton from '@/components/colonies/pdf-download-button';
 import RegistrationForm from '@/components/colonies/registration-form';
 import type {
     Child,
@@ -59,7 +58,6 @@ export default function StaffForm({
         family: Partial<Family>;
     } | null;
 }) {
-    const [printMode, setPrintMode] = useState<'ficha' | 'credencial'>('ficha');
     const title = renewal
         ? 'Reinscripción · ' + season.year
         : record
@@ -70,12 +68,30 @@ export default function StaffForm({
     const detail = (value: string | boolean | null) =>
         typeof value === 'boolean' ? (value ? 'Sí' : 'No') : value || '—';
 
-    function print(mode: typeof printMode) {
-        setPrintMode(mode);
-        requestAnimationFrame(() =>
-            requestAnimationFrame(() => window.print()),
-        );
-    }
+    const credential = record &&
+        child &&
+        family && {
+            name: child.childName,
+            dni: child.childDni,
+            age: record.age,
+            location: record.location,
+            days: record.days,
+            dayLabel: record.dayLabel,
+            blood_type: child.bloodType,
+            transport: child.usesLineaFray,
+            special: [
+                child.hasChronicDisease,
+                child.isAllergic,
+                child.takesMedication,
+                child.hasDietaryRestriction,
+                child.hasPhysicalLimitation,
+            ].some(Boolean),
+            guardian: family.guardianName,
+            phone: family.guardianPhone,
+            emergency: family.emergencyName,
+            emergencyPhone: family.emergencyPhone,
+            qr: record.qr,
+        };
 
     return (
         <div className="grid gap-5 p-4 md:p-7 print:block print:p-0">
@@ -93,17 +109,26 @@ export default function StaffForm({
                             <Button
                                 variant="outline"
                                 type="button"
-                                onClick={() => print('ficha')}
+                                onClick={() => window.print()}
                             >
                                 Imprimir ficha
                             </Button>
-                            <Button
-                                variant="outline"
-                                type="button"
-                                onClick={() => print('credencial')}
-                            >
-                                Imprimir credencial QR
-                            </Button>
+                            {credential && (
+                                <PdfDownloadButton
+                                    label="Descargar credencial PDF A4"
+                                    variant="outline"
+                                    filename={`colonias-${season.year}-credencial.pdf`}
+                                    generate={async () => {
+                                        const { credentialPdf } =
+                                            await import('@/lib/colony-pdf');
+                                        return credentialPdf(
+                                            [credential],
+                                            locations,
+                                            season.year,
+                                        );
+                                    }}
+                                />
+                            )}
                         </>
                     )}
                 </div>
@@ -184,146 +209,105 @@ export default function StaffForm({
                     className="hidden text-black print:block"
                 >
                     <A4PrintStyle />
-                    {printMode === 'credencial' ? (
-                        <CredentialCard
-                            year={season.year}
-                            venue={locations[record.location]}
-                            record={{
-                                name: child.childName,
-                                dni: child.childDni,
-                                age: record.age,
-                                location: record.location,
-                                days: record.days,
-                                dayLabel: record.dayLabel,
-                                blood_type: child.bloodType,
-                                transport: child.usesLineaFray,
-                                special: [
+                    <div className="border border-black p-5">
+                        <header className="mb-4 flex items-center gap-3">
+                            <img
+                                src="/assets/optimized/fme-04.png"
+                                alt=""
+                                className="size-12 object-contain"
+                            />
+                            <div>
+                                <p className="font-bold">
+                                    Municipalidad de Fray Mamerto Esquiú
+                                </p>
+                                <h1>
+                                    Colonias de Verano {season.year} · Ficha de
+                                    inscripción
+                                </h1>
+                            </div>
+                        </header>
+                        <h2 className="text-lg font-bold">{child.childName}</h2>
+                        <p>
+                            DNI {child.childDni} · {record.age} años ·{' '}
+                            {locations[record.location]}
+                        </p>
+                        <p>
+                            Grupo sanguíneo {child.bloodType} · Línea Fray{' '}
+                            {detail(child.usesLineaFray)}
+                        </p>
+                        <p>
+                            Responsable {family.guardianName} ·{' '}
+                            {family.guardianPhone}
+                        </p>
+                        <p>
+                            Emergencia {family.emergencyName} ·{' '}
+                            {family.emergencyPhone}
+                        </p>
+                        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t pt-3 text-sm">
+                            {Object.entries({
+                                Nacimiento: child.childDob,
+                                Género:
+                                    child.childGenderOther || child.childGender,
+                                Domicilio: [
+                                    child.childAddress,
+                                    child.childAddressNumber,
+                                    child.childNeighborhood,
+                                ]
+                                    .filter(Boolean)
+                                    .join(', '),
+                                'DNI del responsable': family.guardianDni,
+                                'Vínculo del responsable':
+                                    family.guardianRelationOther ||
+                                    family.guardianRelation,
+                                'Domicilio del responsable':
+                                    family.guardianAddressSame
+                                        ? 'El mismo del participante'
+                                        : [
+                                              family.guardianAddress,
+                                              family.guardianAddressNumber,
+                                              family.guardianNeighborhood,
+                                          ]
+                                              .filter(Boolean)
+                                              .join(', '),
+                                Correo: family.guardianEmail,
+                                'Teléfono alternativo': family.guardianLandline,
+                                'DNI del contacto de emergencia':
+                                    family.emergencyDni,
+                                'Vínculo del contacto de emergencia':
+                                    family.emergencyRelationOther ||
+                                    family.emergencyRelation,
+                                'Enfermedad crónica':
+                                    child.chronicDiseaseDetails ||
                                     child.hasChronicDisease,
-                                    child.isAllergic,
+                                Alergias:
+                                    child.allergyDetails || child.isAllergic,
+                                Medicación:
+                                    child.medicationDetails ||
                                     child.takesMedication,
+                                'Restricción alimentaria':
+                                    child.dietaryDetails ||
                                     child.hasDietaryRestriction,
+                                'Limitación física':
+                                    child.physicalLimitationDetails ||
                                     child.hasPhysicalLimitation,
-                                ].some(Boolean),
-                                guardian: family.guardianName,
-                                phone: family.guardianPhone,
-                                emergency: family.emergencyName,
-                                emergencyPhone: family.emergencyPhone,
-                                qr: record.qr,
-                            }}
-                        />
-                    ) : (
-                        <div className="border border-black p-5">
-                            <header className="mb-4 flex items-center gap-3">
-                                <img
-                                    src="/assets/optimized/fme-04.png"
-                                    alt=""
-                                    className="size-12 object-contain"
-                                />
-                                <div>
-                                    <p className="font-bold">
-                                        Municipalidad de Fray Mamerto Esquiú
-                                    </p>
-                                    <h1>
-                                        Colonias de Verano {season.year} · Ficha
-                                        de inscripción
-                                    </h1>
+                                'Obra social':
+                                    child.insuranceDetails ||
+                                    child.hasInsurance,
+                                'Profesional de cabecera': child.doctorName,
+                                'Teléfono del profesional': child.doctorPhone,
+                                'Atención médica': family.authMedical,
+                                Participación: family.authActivities,
+                                'Uso de imagen': family.authImage,
+                                'Declaración jurada': family.affidavitAccepted,
+                                Comprobante: record.reference,
+                            }).map(([label, value]) => (
+                                <div key={label} className="break-inside-avoid">
+                                    <dt className="font-semibold">{label}</dt>
+                                    <dd>{detail(value)}</dd>
                                 </div>
-                            </header>
-                            <h2 className="text-lg font-bold">
-                                {child.childName}
-                            </h2>
-                            <p>
-                                DNI {child.childDni} · {record.age} años ·{' '}
-                                {locations[record.location]}
-                            </p>
-                            <p>
-                                Grupo sanguíneo {child.bloodType} · Línea Fray{' '}
-                                {detail(child.usesLineaFray)}
-                            </p>
-                            <p>
-                                Responsable {family.guardianName} ·{' '}
-                                {family.guardianPhone}
-                            </p>
-                            <p>
-                                Emergencia {family.emergencyName} ·{' '}
-                                {family.emergencyPhone}
-                            </p>
-                            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t pt-3 text-sm">
-                                {Object.entries({
-                                    Nacimiento: child.childDob,
-                                    Género:
-                                        child.childGenderOther ||
-                                        child.childGender,
-                                    Domicilio: [
-                                        child.childAddress,
-                                        child.childAddressNumber,
-                                        child.childNeighborhood,
-                                    ]
-                                        .filter(Boolean)
-                                        .join(', '),
-                                    'DNI del responsable': family.guardianDni,
-                                    'Vínculo del responsable':
-                                        family.guardianRelationOther ||
-                                        family.guardianRelation,
-                                    'Domicilio del responsable':
-                                        family.guardianAddressSame
-                                            ? 'El mismo del participante'
-                                            : [
-                                                  family.guardianAddress,
-                                                  family.guardianAddressNumber,
-                                                  family.guardianNeighborhood,
-                                              ]
-                                                  .filter(Boolean)
-                                                  .join(', '),
-                                    Correo: family.guardianEmail,
-                                    'Teléfono alternativo':
-                                        family.guardianLandline,
-                                    'DNI del contacto de emergencia':
-                                        family.emergencyDni,
-                                    'Vínculo del contacto de emergencia':
-                                        family.emergencyRelationOther ||
-                                        family.emergencyRelation,
-                                    'Enfermedad crónica':
-                                        child.chronicDiseaseDetails ||
-                                        child.hasChronicDisease,
-                                    Alergias:
-                                        child.allergyDetails ||
-                                        child.isAllergic,
-                                    Medicación:
-                                        child.medicationDetails ||
-                                        child.takesMedication,
-                                    'Restricción alimentaria':
-                                        child.dietaryDetails ||
-                                        child.hasDietaryRestriction,
-                                    'Limitación física':
-                                        child.physicalLimitationDetails ||
-                                        child.hasPhysicalLimitation,
-                                    'Obra social':
-                                        child.insuranceDetails ||
-                                        child.hasInsurance,
-                                    'Profesional de cabecera': child.doctorName,
-                                    'Teléfono del profesional':
-                                        child.doctorPhone,
-                                    'Atención médica': family.authMedical,
-                                    Participación: family.authActivities,
-                                    'Uso de imagen': family.authImage,
-                                    'Declaración jurada':
-                                        family.affidavitAccepted,
-                                    Comprobante: record.reference,
-                                }).map(([label, value]) => (
-                                    <div
-                                        key={label}
-                                        className="break-inside-avoid"
-                                    >
-                                        <dt className="font-semibold">
-                                            {label}
-                                        </dt>
-                                        <dd>{detail(value)}</dd>
-                                    </div>
-                                ))}
-                            </dl>
-                        </div>
-                    )}
+                            ))}
+                        </dl>
+                    </div>
                 </section>
             )}
         </div>

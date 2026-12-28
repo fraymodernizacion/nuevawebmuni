@@ -12,6 +12,7 @@ import { useState } from 'react';
 import A4PrintStyle from '@/components/colonies/a4-print-style';
 import AttendanceHistory from '@/components/colonies/attendance-history';
 import type { AttendanceVisit } from '@/components/colonies/attendance-history';
+import PdfDownloadButton from '@/components/colonies/pdf-download-button';
 import { Field } from '@/components/colonies/registration-form';
 import { Button } from '@/components/ui/button';
 import { credentials, download, edit } from '@/routes/admin/colonies';
@@ -67,12 +68,74 @@ function AgeRoster({
     year: number;
     onBack: () => void;
 }) {
+    const columns = [
+        { label: 'Participante', width: 24 },
+        { label: 'DNI', width: 10 },
+        { label: 'Localidad', width: 17 },
+        { label: 'Jornada', width: 21 },
+        { label: 'Línea Fray', width: 12 },
+        { label: 'Atención especial', width: 16 },
+    ];
+    const tables = Object.entries(locations).flatMap(([code, name]) => {
+        const venue = rows.filter((row) => row.location === code);
+        const ranges =
+            code === 'EVITA'
+                ? [
+                      [6, 7],
+                      [8, 9],
+                      [10, 11],
+                  ]
+                : [
+                      [6, 8],
+                      [9, 11],
+                  ];
+        return [...Object.keys(days), null].flatMap((schedule) => {
+            const scheduled = venue.filter((row) =>
+                schedule === null
+                    ? !days[row.days ?? '']
+                    : row.days === schedule,
+            );
+            const groups = ranges.map(([min, max]) => ({
+                label: min + ' a ' + max + ' años',
+                participants: scheduled.filter(
+                    (row) => row.age >= min && row.age <= max,
+                ),
+            }));
+            groups.push({
+                label: 'Otras edades',
+                participants: scheduled.filter(
+                    (row) =>
+                        !ranges.some(
+                            ([min, max]) => row.age >= min && row.age <= max,
+                        ),
+                ),
+            });
+            const scheduleLabel =
+                days[schedule ?? ''] ?? 'Sin jornada asignada';
+            return groups
+                .filter(({ participants }) => participants.length > 0)
+                .map(({ label, participants }) => ({
+                    key: [code, schedule, label].join('|'),
+                    title: [
+                        name,
+                        scheduleLabel,
+                        label,
+                        participants.length,
+                    ].join(' · '),
+                    rows: participants.map((row) => [
+                        row.name,
+                        row.dni,
+                        row.locality,
+                        days[row.days ?? ''] ?? 'Sin asignar',
+                        row.transport ? 'Sí' : '—',
+                        row.medical.length ? 'Sí' : '—',
+                    ]),
+                }));
+        });
+    });
+
     return (
-        <section
-            data-colony-print
-            className="grid gap-4 rounded-lg border p-4 print:block print:border-0 print:p-0"
-        >
-            <A4PrintStyle orientation="landscape" />
+        <section className="grid gap-4 rounded-lg border p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h2 className="font-bold">Planilla por edades</h2>
@@ -80,204 +143,61 @@ function AgeRoster({
                         Colonias de Verano {year}
                     </p>
                 </div>
-                <div className="flex flex-wrap gap-2 print:hidden">
+                <div className="flex flex-wrap gap-2">
                     <Button type="button" variant="outline" onClick={onBack}>
                         Volver al resumen
                     </Button>
-                    <Button
-                        type="button"
-                        disabled={!rows.length}
-                        onClick={() => window.print()}
-                    >
-                        <Printer /> Imprimir planilla
-                    </Button>
+                    <PdfDownloadButton
+                        disabled={!tables.length}
+                        filename={`colonias-${year}-planilla-por-edades.pdf`}
+                        generate={async () => {
+                            const { tablePdf } =
+                                await import('@/lib/colony-pdf');
+                            return tablePdf(
+                                'Planilla por edades',
+                                year,
+                                columns,
+                                tables,
+                            );
+                        }}
+                    />
                 </div>
             </div>
-            {Object.entries(locations).map(([code, name]) => {
-                const venue = rows.filter((row) => row.location === code);
-
-                if (!venue.length) {
-                    return null;
-                }
-
-                const ranges =
-                    code === 'EVITA'
-                        ? [
-                              [6, 7],
-                              [8, 9],
-                              [10, 11],
-                          ]
-                        : [
-                              [6, 8],
-                              [9, 11],
-                          ];
-                const schedules = [...Object.keys(days), null];
-
-                return (
-                    <div key={code} className="grid gap-3 print:block">
-                        <h3 className="font-bold print:hidden">{name}</h3>
-                        {schedules.map((schedule) => {
-                            const scheduled = venue.filter((row) =>
-                                schedule === null
-                                    ? !days[row.days ?? '']
-                                    : row.days === schedule,
-                            );
-
-                            if (!scheduled.length) {
-                                return null;
-                            }
-
-                            const groups = ranges.map(([min, max]) => ({
-                                label: min + ' a ' + max + ' años',
-                                participants: scheduled.filter(
-                                    (row) => row.age >= min && row.age <= max,
-                                ),
-                            }));
-                            groups.push({
-                                label: 'Otras edades',
-                                participants: scheduled.filter(
-                                    (row) =>
-                                        !ranges.some(
-                                            ([min, max]) =>
-                                                row.age >= min &&
-                                                row.age <= max,
-                                        ),
-                                ),
-                            });
-
-                            return (
-                                <section
-                                    key={schedule ?? 'other'}
-                                    className="grid gap-3 rounded-md border p-3 print:block print:border-0 print:p-0"
-                                >
-                                    <h4 className="font-semibold print:hidden">
-                                        {days[schedule ?? ''] ??
-                                            'Sin jornada asignada'}
-                                    </h4>
-                                    {groups
-                                        .filter(
-                                            (item) =>
-                                                item.participants.length > 0,
-                                        )
-                                        .map(({ label, participants }) => (
-                                            <div
-                                                className="overflow-x-auto print:mt-3 print:overflow-visible"
-                                                key={label}
-                                            >
-                                                <table className="colony-print-table w-full text-left text-sm">
-                                                    <caption className="py-2 text-left font-semibold print:hidden">
-                                                        {label} ·{' '}
-                                                        {participants.length}
-                                                    </caption>
-                                                    <thead>
-                                                        <tr className="hidden print:table-row">
-                                                            <th colSpan={6}>
-                                                                {name} ·{' '}
-                                                                {days[
-                                                                    schedule ??
-                                                                        ''
-                                                                ] ??
-                                                                    'Sin jornada asignada'}{' '}
-                                                                · {label} ·{' '}
-                                                                {
-                                                                    participants.length
-                                                                }
-                                                            </th>
-                                                        </tr>
-                                                        <tr className="border-b">
-                                                            <th
-                                                                scope="col"
-                                                                className="p-2"
-                                                            >
-                                                                Participante
-                                                            </th>
-                                                            <th
-                                                                scope="col"
-                                                                className="p-2"
-                                                            >
-                                                                DNI
-                                                            </th>
-                                                            <th
-                                                                scope="col"
-                                                                className="p-2"
-                                                            >
-                                                                Localidad
-                                                            </th>
-                                                            <th
-                                                                scope="col"
-                                                                className="p-2"
-                                                            >
-                                                                Jornada
-                                                            </th>
-                                                            <th
-                                                                scope="col"
-                                                                className="p-2"
-                                                            >
-                                                                Línea Fray
-                                                            </th>
-                                                            <th
-                                                                scope="col"
-                                                                className="p-2"
-                                                            >
-                                                                Atención
-                                                                especial
-                                                            </th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {participants.map(
-                                                            (row) => (
-                                                                <tr
-                                                                    key={row.id}
-                                                                    className="border-b print:break-inside-avoid"
-                                                                >
-                                                                    <td className="p-2">
-                                                                        {
-                                                                            row.name
-                                                                        }
-                                                                    </td>
-                                                                    <td className="p-2 tabular-nums">
-                                                                        {
-                                                                            row.dni
-                                                                        }
-                                                                    </td>
-                                                                    <td className="p-2">
-                                                                        {
-                                                                            row.locality
-                                                                        }
-                                                                    </td>
-                                                                    <td className="p-2">
-                                                                        {days[
-                                                                            row.days ??
-                                                                                ''
-                                                                        ] ??
-                                                                            'Sin asignar'}
-                                                                    </td>
-                                                                    <td className="p-2">
-                                                                        {row.transport
-                                                                            ? 'Sí'
-                                                                            : '—'}
-                                                                    </td>
-                                                                    <td className="p-2">
-                                                                        {row
-                                                                            .medical
-                                                                            .length
-                                                                            ? 'Sí'
-                                                                            : '—'}
-                                                                    </td>
-                                                                </tr>
-                                                            ),
-                                                        )}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        ))}
-                                </section>
-                            );
-                        })}
-                    </div>
-                );
-            })}
+            {tables.map((table) => (
+                <div
+                    className="overflow-x-auto rounded-md border p-3"
+                    key={table.key}
+                >
+                    <table className="w-full text-left text-sm">
+                        <caption className="py-2 text-left font-semibold">
+                            {table.title}
+                        </caption>
+                        <thead>
+                            <tr className="border-b">
+                                {columns.map(({ label }) => (
+                                    <th className="p-2" key={label} scope="col">
+                                        {label}
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {table.rows.map((row) => (
+                                <tr className="border-b" key={row[1]}>
+                                    {row.map((value, index) => (
+                                        <td
+                                            className="p-2"
+                                            key={columns[index].label}
+                                        >
+                                            {value}
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            ))}
         </section>
     );
 }

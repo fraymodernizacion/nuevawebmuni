@@ -10,7 +10,6 @@ import {
     Phone,
     PhoneCall,
     Plus,
-    Printer,
     ScanLine,
     Search,
     UserPlus,
@@ -18,10 +17,10 @@ import {
 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
-import A4PrintStyle from '@/components/colonies/a4-print-style';
 import AttendanceCamera from '@/components/colonies/attendance-camera';
 import type { AttendanceVisit } from '@/components/colonies/attendance-history';
 import AttendanceUserForm from '@/components/colonies/attendance-user-form';
+import PdfDownloadButton from '@/components/colonies/pdf-download-button';
 import { control, Field } from '@/components/colonies/registration-form';
 import ColonyStatistics, {
     Counts,
@@ -536,23 +535,34 @@ export default function ColonyAdmin({
             : filtered;
     const present = visible.filter((row) => row.attendance.includes(date));
     const printable = view === 'attendance' ? present : visible;
-    const printColumns: Array<{
+    const pdfColumns: Array<{
         label: string;
         value: (row: Row) => string | number;
-        nowrap?: boolean;
+        width: number;
     }> = [
-        { label: 'Nombre', value: (row) => row.name },
-        { label: 'DNI', value: (row) => row.dni, nowrap: true },
-        { label: 'Edad', value: (row) => row.age, nowrap: true },
-        { label: 'Sede', value: (row) => locations[row.location] },
-        { label: 'Localidad', value: (row) => row.locality },
-        { label: 'Jornada', value: (row) => days[row.days ?? ''] ?? '' },
+        { label: 'Nombre', width: 16, value: (row) => row.name },
+        { label: 'DNI', width: 8, value: (row) => row.dni },
+        { label: 'Edad', width: 5, value: (row) => row.age },
+        { label: 'Sede', width: 12, value: (row) => locations[row.location] },
+        { label: 'Localidad', width: 11, value: (row) => row.locality },
+        {
+            label: 'Jornada',
+            width: 12,
+            value: (row) => days[row.days ?? ''] ?? '',
+        },
         ...(view === 'list'
-            ? [{ label: 'Tutor', value: (row: Row) => row.guardian || '—' }]
+            ? [
+                  {
+                      label: 'Tutor',
+                      width: 13,
+                      value: (row: Row) => row.guardian || '—',
+                  },
+              ]
             : []),
-        { label: 'Teléfono', value: (row) => row.phone || '—', nowrap: true },
+        { label: 'Teléfono', width: 11, value: (row) => row.phone || '—' },
         {
             label: 'Observaciones',
+            width: 18,
             value: (row) =>
                 [row.transport ? 'Línea Fray' : '', ...row.medical]
                     .filter(Boolean)
@@ -1003,17 +1013,47 @@ export default function ColonyAdmin({
                                             </Link>
                                         </Button>
                                     )}
-                                    <Button
-                                        type="button"
+                                    <PdfDownloadButton
                                         variant={
                                             view === 'medical'
                                                 ? 'default'
                                                 : 'outline'
                                         }
-                                        onClick={() => window.print()}
-                                    >
-                                        <Printer /> Imprimir planilla
-                                    </Button>
+                                        filename={`colonias-${season.year}-${view === 'list' ? 'inscriptos' : view}.pdf`}
+                                        generate={async () => {
+                                            const { tablePdf } =
+                                                await import('@/lib/colony-pdf');
+                                            const title =
+                                                view === 'medical'
+                                                    ? 'Planilla de cuidados'
+                                                    : views[view];
+                                            return tablePdf(
+                                                title,
+                                                season.year,
+                                                pdfColumns,
+                                                [
+                                                    {
+                                                        title:
+                                                            view ===
+                                                            'attendance'
+                                                                ? date
+                                                                : undefined,
+                                                        rows: printable.map(
+                                                            (row) =>
+                                                                pdfColumns.map(
+                                                                    ({
+                                                                        value,
+                                                                    }) =>
+                                                                        value(
+                                                                            row,
+                                                                        ),
+                                                                ),
+                                                        ),
+                                                    },
+                                                ],
+                                            );
+                                        }}
+                                    />
                                 </>
                             )}
                         </div>
@@ -1312,71 +1352,6 @@ export default function ColonyAdmin({
                             </article>
                         ))}
                     </div>
-                    <section
-                        data-colony-print
-                        className="hidden text-black print:block"
-                    >
-                        <A4PrintStyle orientation="landscape" />
-                        <div className="mb-4 flex items-center gap-3">
-                            <img
-                                src="/assets/optimized/fme-04.png"
-                                alt=""
-                                className="size-12 object-contain"
-                            />
-                            <div>
-                                <p>Municipalidad de Fray Mamerto Esquiú</p>
-                                <h1 className="text-xl font-bold">
-                                    {view === 'medical'
-                                        ? 'Planilla de cuidados'
-                                        : views[view]}{' '}
-                                    · Colonias {season.year}
-                                </h1>
-                                {view === 'attendance' && <p>{date}</p>}
-                            </div>
-                        </div>
-                        <table className="colony-print-table text-left">
-                            <thead>
-                                <tr>
-                                    {printColumns.map(({ label, nowrap }) => (
-                                        <th
-                                            scope="col"
-                                            className={
-                                                nowrap
-                                                    ? 'whitespace-nowrap'
-                                                    : undefined
-                                            }
-                                            key={label}
-                                        >
-                                            {label}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {printable.map((row) => (
-                                    <tr
-                                        key={row.id}
-                                        className="break-inside-avoid"
-                                    >
-                                        {printColumns.map(
-                                            ({ label, value, nowrap }) => (
-                                                <td
-                                                    className={
-                                                        nowrap
-                                                            ? 'whitespace-nowrap'
-                                                            : undefined
-                                                    }
-                                                    key={label}
-                                                >
-                                                    {value(row)}
-                                                </td>
-                                            ),
-                                        )}
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </section>
                 </>
             )}
         </div>
